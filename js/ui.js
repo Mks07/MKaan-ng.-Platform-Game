@@ -455,7 +455,7 @@
     var showMove = playing && touchEnabled;
     var tc = $('touch-controls');
     if (tc) tc.classList.toggle('hidden', !showMove);
-    ['btn-left', 'btn-right', 'btn-jump', 'btn-select'].forEach(function (id) {
+    ['btn-left', 'btn-right', 'btn-jump'].forEach(function (id) {
       var b = $(id);
       if (b) b.classList.toggle('hidden', !showMove);
     });

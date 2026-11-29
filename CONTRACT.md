@@ -85,12 +85,12 @@ enabled  setEnabled(bool)  play(ad | null, hiz = 1)  stop()  duck(ms)  trackFor(
 Engine.init(canvas)  start(update, render)  stop()  resize()  overlaps(a, b)
 Engine.canvas  ctx  dpr  scale  step  running
 Input.left  right  jump                              // basılı mı
-Input.jumpPressed  pausePressed  selectPressed       // bu adımda basıldı mı
+Input.jumpPressed  pausePressed       // bu adımda basıldı mı
 Input.preventKeys  endFrame()  reset()
 ```
 
 `update(dt)` sabit 1/60 sn; `render(ctx)` 960x540 mantıksal koordinatta. Kutular `{ x, y, w, h }`, sol-üst.
-DOM butonları: `btn-left`, `btn-right`, `btn-jump`, `btn-select` (`btn-pause` UI'dadır).
+DOM butonları: `btn-left`, `btn-right`, `btn-jump` (`btn-pause` UI'dadır).
 
 ## Entities
 

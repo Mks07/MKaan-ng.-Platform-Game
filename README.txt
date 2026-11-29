@@ -59,9 +59,8 @@ devam eder):
   Aşama 2 - Boşluk Doldurma   : Cümledeki boşluğa gelen kelimeyi seç.
   Aşama 3 - Cümle Kurma       : Cümlenin kelimelerini doğru sırayla seç.
 Seçim: Balonun ALTINDAN zıplayıp kafayla vurun. Üstünden atlamak, üstüne
-düşmek ya da yanından geçmek seçim sayılmaz. Akıllı tahtada ayrıca
-ekrandaki "Seç" butonu, yakında sarı parlayan balonu seçer (telefon ve
-tablette bu buton yoktur).
+düşmek ya da yanından geçmek seçim sayılmaz. Yakındaki
+balon sarı parlar.
 Boşluk doldurma ve cümle kurma içerikleri data/sentences.js dosyasındadır.
 
 Tuğlalar ve gökyüzü: Tuğlalara alttan kafayla vurulunca kırılır. Ahşap
@@ -107,8 +106,6 @@ Klavye:
 Akıllı tahta / dokunmatik ekran / fare:
   Sol alttaki  ◀ ▶  butonları : yürümek
   Sağ alttaki  ▲   butonu     : zıplamak
-  Sağ alttaki  Seç butonu     : yakında sarı parlayan balonu seçmek
-                                 (telefon ve tablette yoktur)
   Sağ üstteki  ❚❚  butonu     : duraklatmak
 Dokunmatik butonlar Ayarlar > "Dokunmatik butonları göster" ile gizlenebilir
 (klavye kullanılan bilgisayarlarda ekranı sadeleştirir).

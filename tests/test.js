@@ -311,8 +311,6 @@
       I.jump = true; I.jumpPressed = true; var L0 = run.lives, c0 = Math.floor(b.cx / T); step(22); I.reset(); p.x = w.spawn.x; p.y = w.spawn.y; p.vx = p.vy = 0; p.jumpFromX = null; step(15); if (run.lives < L0) log("  can kaybi B" + (i + 1) + " asama " + ph + " sutun " + c0 + " dusme=" + (gy / T) + " karo=" + w.tileAt(c0, gy / T) + " cokenblok=" + !!w.crumbleAt[c0 + "," + (gy / T)] + " y=" + p.y.toFixed(0) + " sure=" + run.timeLeft.toFixed(0) + " state=" + Game.state);
       if (run.resolved.length === before && run.phase === ph && run.sIndex === si && !run.allFound) {
         jumpFail++;
-        // Yedek: Seç düğmesi
-        p.x = b.cx - p.w / 2; p.y = gy - p.h; p.vy = 0; I.selectPressed = true; step(1);
       }
     }
     var errors = run.errors, flagState = Game.state;

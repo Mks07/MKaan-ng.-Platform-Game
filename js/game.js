@@ -862,14 +862,10 @@
     if (run.noticeTimer > 0) run.noticeTimer = Math.max(0, run.noticeTimer - dt);
 
     // Seçim: balona ALTINDAN zıplayıp kafayla vurmak (bilgisayar + dokunmatik).
-    // Dokunmatik ekranlarda ayrıca "Seç" butonu yakındaki parlayan balonu seçer.
     // Bütün aşamalar bitince yalnızca bonus balonları seçilebilir.
     {
       var b = hasFn(world, 'touchingBubble') ? world.touchingBubble() : null;
       var bumped = !!b;
-      if (!b && inputFlag('selectPressed')) {
-        b = world.selectable || (hasFn(world, 'selectableBubble') ? world.selectableBubble() : null);
-      }
       if (b && run.allFound && !b.bonus) b = null;
       if (b && run.resolved.indexOf(b) < 0 && !isWrongLocked(b)) {
         if (bumped && p) p.vy = Math.max(p.vy, 40); // kafa vurunca hafifçe sekme

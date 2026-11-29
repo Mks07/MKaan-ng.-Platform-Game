@@ -29,14 +29,12 @@
     jump: false,
     jumpPressed: false,
     pausePressed: false,
-    selectPressed: false,   // Enter veya ekrandaki "Seç" butonu (bu karede basıldı mı)
     // Game false yaparsa Space/ok tuşlarında preventDefault yapılmaz
     preventKeys: true,
 
     endFrame: function () {
       Input.jumpPressed = false;
       Input.pausePressed = false;
-      Input.selectPressed = false;
     },
 
     reset: function () {
@@ -47,7 +45,6 @@
       Input.left = Input.right = Input.jump = false;
       Input.jumpPressed = false;
       Input.pausePressed = false;
-      Input.selectPressed = false;
       clearPressedClasses();
     }
   };
@@ -95,17 +92,13 @@
       if (!e.repeat) Input.pausePressed = true;
       return;
     }
-    if (a === "select") {
-      if (!e.repeat) Input.selectPressed = true;
-      return;
-    }
     keysHeld[a] = true;
     recompute();
   }
 
   function onKeyUp(e) {
     var a = actionForKey(e);
-    if (!a || a === "pause" || a === "select") return;
+    if (!a || a === "pause") return;
     keysHeld[a] = false;
     recompute();
   }
@@ -207,19 +200,6 @@
       bindTouchButton("btn-left", "left");
       bindTouchButton("btn-right", "right");
       bindTouchButton("btn-jump", "jump");
-      // "Seç" butonu: her dokunuş tek bir seçimdir
-      var sel = document.getElementById("btn-select");
-      if (sel) {
-        sel.addEventListener("pointerdown", function (e) {
-          try { e.preventDefault(); } catch (err) { /* yok say */ }
-          Input.selectPressed = true;
-          try { sel.classList.add("pressed"); } catch (err) { /* yok say */ }
-        });
-        ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
-          sel.addEventListener(ev, function () { try { sel.classList.remove("pressed"); } catch (err) { /* yok say */ } });
-        });
-        sel.addEventListener("contextmenu", function (e) { try { e.preventDefault(); } catch (err) { /* yok say */ } });
-      }
       return Engine;
     },
 

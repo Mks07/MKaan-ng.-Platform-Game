@@ -1,7 +1,7 @@
 # 0010 - Mobilde Seç butonu yok
 
 - Tarih: 2026-11-29
-- Durum: Tamamlandı
+- Durum: Yerine geçen: 0011
 - Yedek: yok (küçük değişiklik, git geçmişi var)
 
 ## İstek

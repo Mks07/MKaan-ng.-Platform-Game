@@ -1314,7 +1314,7 @@
       }
     }
 
-    // Seçilebilir balon (Enter / Seç ile seçilir) ve vurgusu
+    // Yakındaki balon ve vurgusu
     this.selectable = this.selectableBubble();
     for (i = 0; i < this.bubbles.length; i++) this.bubbles[i].highlight = this.bubbles[i] === this.selectable;
 
@@ -1600,7 +1600,7 @@
 
   // Oyuncu isim etiketi: player.name varsa (giriş yapan öğrenci) kuşun başının üstünde yazılır.
   // ------------------------------------------------------------------
-  // Seçim: oyuncunun yakınındaki (ya da tam üstündeki) balon Enter / "Seç" ile seçilir
+  // Oyuncunun yakınındaki balon: yalnızca vurgu ("Altından zıpla") için
   // ------------------------------------------------------------------
   World.prototype.selectableBubble = function () {
     var p = this.player;

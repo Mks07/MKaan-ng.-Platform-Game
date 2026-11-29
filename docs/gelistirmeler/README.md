@@ -27,4 +27,5 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0007](0007-bonus-hamburger-bayrak-avatar-sure.md) | 2026-11-29 | Gökyüzü bonusu, hamburger, bayrak puanı, insan avatarları, 4 dakika | Tamamlandı |
 | [0008](0008-veri-dosyalari-depoda.md) | 2026-11-29 | Öğrenci veri dosyaları depoya eklendi | Tamamlandı |
 | [0009](0009-vercel-hazirligi.md) | 2026-11-29 | Vercel yayın hazırlığı | Tamamlandı |
-| [0010](0010-mobilde-sec-butonu-yok.md) | 2026-11-29 | Mobilde Seç butonu yok | Tamamlandı |
+| [0010](0010-mobilde-sec-butonu-yok.md) | 2026-11-29 | Mobilde Seç butonu yok | Yerine geçen: 0011 |
+| [0011](0011-sec-butonu-kaldirildi.md) | 2026-11-29 | Seç butonu tamamen kaldırıldı | Tamamlandı |

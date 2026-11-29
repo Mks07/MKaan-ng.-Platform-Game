@@ -74,7 +74,6 @@ UI butonları -> handlers (game.js) -> durum değişimi
 ## Kullanılmayan kod (güvenme)
 
 - `handlers` içindeki `onPlay` ve `onReset`: bağlı buton yok. `UI.showSettingsMessage` yalnız `onReset`'ten çağrılır.
-- `js/engine.js`'teki klavye `"select"` dalı: `actionForKey` bunu hiç döndürmez; Enter **seçmez** (yorumlar yanıltıcı).
 - `player.stomped`: `Game` okumaz.
 - `CONFIG.MAX_JUMP_UP_TILES`, `CONFIG.MAX_GAP_TILES`, `CONFIG.ROWS`: tasarım notudur, kod okumaz.
 - Bölümlerdeki `distractors`: okunmaz (bkz. `docs/OYUN-AKISI.md`, aşama 1).

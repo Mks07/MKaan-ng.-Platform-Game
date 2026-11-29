@@ -56,7 +56,7 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 
 - Kafa vurma (`touchingBubble`): oyuncu yükseliyor (`vy < 0`), zıplama balonun altından başlamış
   (`jumpFromX`, 4 px pay), gövde ortası balon ortasının altında. Yandan değmek ya da üstüne düşmek seçmez.
-- Dokunmatik: `btn-select`, `Input.selectPressed` ile yakındaki vurgulu balonu (`world.selectable`) seçer.
+- Yakındaki balon yalnızca vurgulanır (`world.selectable`); seçim hep kafa vurarak olur.
 
 | Sonuç | Etki |
 |---|---|
@@ -105,7 +105,6 @@ sahne bitince ve `startLevel`'da geri açılır.
 | Yürü | oklar, A / D | `btn-left`, `btn-right` |
 | Zıpla (uzun basınca yüksek) | Boşluk, yukarı ok, W | `btn-jump` |
 | Duraklat | P, Esc (devam için de) | `btn-pause` |
-| Seç | yok | `btn-select` (telefon ve tablette CSS ile gizli) |
 
 - Form alanında ve Ctrl/Alt/Meta ile basışlar yok sayılır. Çoklu dokunma ve butondan butona kaydırma desteklenir.
 - `btn-pause` dokunmatik butonlar kapalıyken de görünür. Tercih anahtarı: `kelimeKosusu.touchButtons`.
