@@ -542,3 +542,9 @@ button {
 .hud-target.long .t-sub, .hud-target.xlong .t-sub { flex-basis: 100%; text-align: center; font-size: 0.72em; }
 .hud-target.long { font-size: clamp(19px, 2.2vw, 32px); }
 .hud-target.xlong { font-size: clamp(18px, 1.95vw, 28px); }
+
+/* Telefon ve tablette "Seç" butonu yok: balon alttan zıplayarak seçilir.
+   Büyük dokunmatik ekranlarda (akıllı tahta) buton kalır. */
+@media (hover: none) and (pointer: coarse) and (max-width: 1400px) {
+  #btn-select { display: none; }
+}

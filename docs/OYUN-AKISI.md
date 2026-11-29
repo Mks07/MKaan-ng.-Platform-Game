@@ -105,7 +105,7 @@ sahne bitince ve `startLevel`'da geri açılır.
 | Yürü | oklar, A / D | `btn-left`, `btn-right` |
 | Zıpla (uzun basınca yüksek) | Boşluk, yukarı ok, W | `btn-jump` |
 | Duraklat | P, Esc (devam için de) | `btn-pause` |
-| Seç | yok | `btn-select` |
+| Seç | yok | `btn-select` (telefon ve tablette CSS ile gizli) |
 
 - Form alanında ve Ctrl/Alt/Meta ile basışlar yok sayılır. Çoklu dokunma ve butondan butona kaydırma desteklenir.
 - `btn-pause` dokunmatik butonlar kapalıyken de görünür. Tercih anahtarı: `kelimeKosusu.touchButtons`.

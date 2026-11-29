@@ -25,7 +25,7 @@ Tek dosya: `style.css`. Dış yazı tipi ve kaynak yok. Ekranların ne zaman aç
 ## Bölümlerin sırası
 
 Genel butonlar, ekran katmanları, bölüm haritası, ayarlar, HUD, dokunmatik butonlar, bölüm sonu,
-animasyonlar, ekran boyutları (media query), girişler, öğretmen raporu, aşamalar / Seç butonu.
+animasyonlar, ekran boyutları (media query), girişler, öğretmen raporu, aşamalar / Seç butonu, mobilde Seç gizleme.
 
 Kırılımlar: `max-width: 1100px`; `max-height: 520px` (yatay telefon);
 `max-width: 700px` ile `max-height: 520px` birlikte; `max-width: 600px`.

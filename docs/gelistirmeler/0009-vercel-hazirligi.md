@@ -1,7 +1,7 @@
 # 0009 - Vercel yayın hazırlığı
 
 - Tarih: 2026-11-29
-- Durum: Kısmen (yayın, kullanıcının Vercel hesabından başlatılır)
+- Durum: Tamamlandı (yayında: ingplatformgame.vercel.app)
 - Yedek: yok
 
 ## İstek
@@ -30,4 +30,4 @@ Oyun kodu değişmedi. `index.html` bağlantılarının büyük/küçük harfi d
 Yok.
 
 ## Açık kalanlar
-Vercel'de içe aktarma ve yayın adresinin denenmesi.
+Yok.
