@@ -1,0 +1,42 @@
+// Ortak sabitler. Tüm dosyalar bunu kullanır. Değiştirirseniz bölüm tasarımları etkilenir.
+window.CONFIG = {
+  WIDTH: 960,            // mantıksal canvas genişliği (px)
+  HEIGHT: 540,           // mantıksal canvas yüksekliği (px)
+  TILE: 36,              // karo boyutu (px)
+  ROWS: 15,              // her bölüm haritası 15 satır (15*36 = 540)
+
+  GRAVITY: 1800,         // px/s^2
+  MAX_FALL: 900,         // px/s
+  RUN_SPEED: 220,        // px/s
+  ACCEL: 1600,           // px/s^2 (yerde)
+  AIR_ACCEL: 1100,       // px/s^2 (havada)
+  JUMP_VELOCITY: -660,   // px/s  -> en fazla ~121 px (3.3 karo) yükselir
+  JUMP_CUT: 0.45,        // zıplama tuşu erken bırakılırsa dikey hız bu oranla çarpılır
+  COYOTE: 0.1,           // s
+  JUMP_BUFFER: 0.12,     // s
+  STOMP_BOUNCE: -480,    // düşmana üstten basınca
+
+  PLAYER_W: 24,
+  PLAYER_H: 30,
+  INVULN: 1.5,           // hasar sonrası dokunulmazlık (s)
+  LIVES: 10,
+  LEVEL_TIME: 240,       // her bölümün süresi (s)
+  BIG_W: 28,             // hamburger yiyince kutu (tek karoluk geçide sığar)
+  BIG_H: 35,
+
+  // Bölüm tasarımı için güvenli sınırlar
+  MAX_JUMP_UP_TILES: 3,  // bir yüzeyden en fazla 3 karo yukarıdaki yüzeye çıkılabilir
+  MAX_GAP_TILES: 3,      // aynı yükseklikte en fazla 3 karo boşluk atlanabilir
+
+  ENEMY_SLOW: 50,        // px/s
+  ENEMY_FAST: 110,       // px/s
+  MOVING_PLATFORM_SPEED: 60, // px/s
+  CRUMBLE_DELAY: 0.5,    // s (basıldıktan sonra düşme)
+  CRUMBLE_RESPAWN: 3,    // s
+
+  WRONG_COOLDOWN: 1.5,   // yanlış balona tekrar dokunma beklemesi (s)
+  POINTS_CORRECT: 100,
+  POINTS_BONUS: 200,     // gökyüzü bonus sorusu
+  POINTS_STAR: 10,       // gökyüzü yıldızı
+  POINTS_PER_SECOND: 5
+};

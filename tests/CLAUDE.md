@@ -1,0 +1,48 @@
+# tests/ - test ve ekran görüntüsü (tek kaynak)
+
+Gerekenler: Git Bash, perl, cygpath, Microsoft Edge. Node gerekmez. Oyun dosyaları değişmez.
+
+```
+bash tests/calistir.sh test                      # bütün testler
+bash tests/calistir.sh ses                       # müzik ve efektler (~45 sn, gerçek zaman)
+bash tests/calistir.sh shot-1-school shot-9-sky  # görüntü: shot-<bölüm>-<sahne>
+WS=740,360 bash tests/calistir.sh shot-4-sky     # başka pencere boyutu
+TEST_OUT=/yol bash tests/calistir.sh test        # başka çıktı klasörü
+```
+
+Sahneler: ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, avatars (ve `shot-1-menu`).
+Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi olabilir; projeye koyma.
+
+## Çıktıyı okuma
+
+Çıktı `SONUÇ: GEÇTİ` (çıkış 0) ya da nedenleriyle `SONUÇ: KALDI` (çıkış 1) ile biter; koşullar `degerlendir.pl` içindedir:
+
+- 16 bölümün hepsi `ok`; hiçbir satırda `HATA` ya da `ISTISNA` yok.
+- `gok[...]` içinde ulaşılan/toplam eşit; `tugla` satırlarında sonuç parantezdeki beklenene eşit.
+- `kilitliyken okul: state=playing entering=false`; gökyüzünde canavar 0, `KAM` yok.
+- Her `oyna` satırında `son=levelEnd yanlis=0 kafaVurulamayan=0`, `zaman durdu=true`, `can=10` (`CONFIG.LIVES`).
+- `konsol hatalari: 0`.
+- `icerik` satırları: 8 temanın ve bölümlerin hepsi `ok` (words, sentences, levels uyumu). Tek doğru cevap elle denetlenir.
+- `yukseklik[4: 3: 2:]`: balonların zemine uzaklığı (satır). Çoğu 4 olmalı.
+- `ses`: her parça `ok`, `farkli parca` tam, satır sonundaki parantez beklenendir, `ayar dugmesi: false false`.
+
+## Nasıl çalışır
+
+`calistir.sh`, `index.html`'den geçici `test.html` üretir: `<base>` ve hata yakalayıcı (`__errs`) ekler,
+`Engine.start`'ı `__u`/`__r` kancasına çevirir, sona `test.js`'i koyar. `test.js` kareleri elle yürütür.
+
+- `staticTests`: satır sayısı ve uzunluk, P/F, okul alanı, kapıların aşılamaması, tuğlalı ve tuğlasız
+  ulaşılabilirlik (gerçek `Player.update` ile `explore`), balon erişimi, gökyüzü erişimi (yalnız rapor).
+- `featureTests`: hamburger, küçülme, yıldız, bonus, bayrak puanı, avatar.
+- `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
+- `playLevel`: her bölümü uçtan uca oynar, okula girer.
+
+## Sınamadıkları
+
+Canavar çarpışması (listeler boşaltılır), UI ekranları, giriş ve rapor, `SaveData` ayrıntısı, kulakla dinleme ve sesli okuma,
+dokunmatik, mobil yerleşim. Hareketli platform ve çöken blok `explore`'da durağandır.
+
+## Tuzaklar
+
+- `index.html` içindeki `<head>` ya da `<script src="js/game.js"></script>` yazımı değişirse düzenek bozulur.
+- 27 satır ve 12 gök satırı `test.js`'te elle yazılıdır; `SKY_ROWS` değişirse güncelle.

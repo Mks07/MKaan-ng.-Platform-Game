@@ -1,0 +1,117 @@
+# Oyun akışı
+
+Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-FIZIK.md`.
+
+## Durumlar
+
+`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `levelEnd`, `gameOver`.
+Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
+
+```
+menu -> login -> map (öğrenci) | report (öğretmen)      menu <-> settings
+map -> startLevel -> playing <-> paused
+playing -> levelEnd | gameOver -> tekrar / sonraki / map
+```
+
+- Girişsiz harita açılmaz (`showMap` menüye döner). Haritadaki Çıkış `logout` yapar.
+- Ayarlar kapanınca her zaman menüye dönülür.
+- Kilitli bölüm `onSelectLevel` içinde de reddedilir.
+
+## Giriş
+
+- Öğrenci: `findStudent`, `normName` ile karşılaştırır (tr-TR büyük harf, `İ` yerine `I`, boşluk sadeleştirme) ve
+  listedeki özgün yazımı döndürür. Ardından `SaveData.setUser`, `SaveData.markLogin`.
+- Öğretmen: `ADMIN_PASSWORD` ile düz karşılaştırma. Kod tarayıcıdadır; gerçek güvenlik sağlamaz.
+
+## Bölüm kurulumu (`startLevel`)
+
+Tema bul, `World.fromLevel`, `checkWorld`, balonları `level.regions` ile `phaseBubbles`'a ayır (hepsi `gone`),
+`run` oluştur, `populateMonsters`, `assignEnemyNames`, oyuncu adı ve avatarı, `setupPhase(0)`.
+
+`run` alanları: `index`, `level`, `theme`, `color`, `world`, `phases`, `phase`, `phaseBubbles`, `assign`;
+aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sentences`, `sIndex`, `built`;
+`learned`, `lives`, `score`, `errors`, `timeLimit`, `timeLeft`, `hintTimer`, `hintText`, `noticeTimer`, `noticeText`,
+`allFound`, `resolved`, `wrongLock`.
+
+## Üç aşama (`setupPhase`, `handleBubble`)
+
+| Aşama | Kaynak | Soru sayısı | Balonlar |
+|---|---|---|---|
+| 1 Kelime Eşleştirme | tema kelimeleri | `wordCount` | hedefler + bölgedeki **kalan bütün balonlar** çeldirici |
+| 2 Boşluk Doldurma | `SENTENCES[tema].fill` | `fillCount` | cevaplar + aynı temadan çeldiriciler, hepsi `en` |
+| 3 Cümle Kurma | `SENTENCES[tema].build` | `buildCount` cümle | cümlenin kelimeleri + `buildDistractors` çeldirici |
+
+- `distractors` alanı okunmaz; aşama 1'de çeldirici sayısını haritadaki balon sayısı belirler.
+- `mixed` yalnız aşama 1'i etkiler: her soruda yön rastgele seçilir, `refreshBubbleTexts` metinleri çevirir.
+- Aşama 2'de cevabı temanın `en` değerleriyle birebir eşleşmeyen soru elenir.
+- Aşama 3'te `parseSentence` sondaki noktalama işaretini ayırır, tekrarlı kelimesi olan cümleyi eler. En az 2 kelime,
+  en çok (bölge balon sayısı - `buildDistractors`). Her cümlede `setupSentence` balonları yeniden dağıtır.
+- Aşama 2 ya da 3'te uygun soru kalmazsa aşama atlanır (`phaseDone`).
+- `fillBubbles` altında zemin olan balonlara öncelik verir, artan balonları gizler.
+
+**Aşama bitince (`phaseDone`):** `openGate(k)`; kontrol noktası kapının 2 sütun sağı (en alttaki iki satırın zemin
+olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `openFlag` (`allFound`, `flag.open`).
+
+## Balon seçimi
+
+- Kafa vurma (`touchingBubble`): oyuncu yükseliyor (`vy < 0`), zıplama balonun altından başlamış
+  (`jumpFromX`, 4 px pay), gövde ortası balon ortasının altında. Yandan değmek ya da üstüne düşmek seçmez.
+- Dokunmatik: `btn-select`, `Input.selectPressed` ile yakındaki vurgulu balonu (`world.selectable`) seçer.
+
+| Sonuç | Etki |
+|---|---|
+| Doğru (`markRight`) | `POINTS_CORRECT` puan (aşama 3'te her kelime için), sesli okuma |
+| Yanlış (`markWrong`) | can -1, `errors` +1, 2 sn doğru cevap ipucu, `WRONG_COOLDOWN` bekleme (`wrongLock`) |
+
+## Can, puan, yıldız
+
+- Can kaybı: yanlış balon; canavar ya da diken (`takeHit`, sonra `INVULN`); çukur (`fellOut`, sonra `respawnPlayer`).
+- Can ya da süre biterse `gameOver`; puan ve yıldız kaydedilmez, deneme kaydedilir.
+- Canavar ezmek ve tuğla kırmak puan vermez.
+- Can her azaldığında büyümüş karakter küçülür (`shrinkPlayer`).
+- Gökyüzü yıldızı `POINTS_STAR`, bonus sorusu `POINTS_BONUS`; `run.bonusPoints` içinde toplanır.
+- `winLevel`: süre bonusu = yukarı yuvarlanan kalan saniye x `POINTS_PER_SECOND` (yalnız süreli bölümde).
+- Yıldız: 0 yanlış 3; 1 yanlış 2; fazlası 1. Yıldızı **yalnız yanlış balon** düşürür.
+- En az 1 yıldız sonraki bölümü açar.
+
+## Gökyüzü bonusu (isteğe bağlı)
+
+`setupBonus` her bölgede bir soru kurar: tabelada Türkçe kelime, 3 altın balonda İngilizce seçenek. Doğru: puan ve
+sesli okuma. Yanlış: yalnız o bonus kapanır; can ve `errors` değişmez. Hiç çıkılmasa da bölüm biter; aşamalar bittikten
+sonra da seçilebilir. Bonus balonları (`b.bonus`) `phaseBubbles` içine girmez.
+
+## Okula giriş
+
+`allFound` iken oyuncu bayrak kutusuna ya da okul kapısına değince `startEntering`. Bayrağa değildiyse önce `flagPoints` puanı
+verilir (`run.flagPoints`) ve `flag` evresinde 0,8 sn direkte durulur. `updateEntering` evreleri:
+`walk` (kapıya yürür; 5 sn'de varamazsa kapıya konur), `in` (0,8 sn küçülüp kaybolur), `close` (0,7 sn kapı kapanır),
+sonra `winLevel`. Bu sırada süre, hasar ve girdi durur; duraklatma çalışır. `showTouchButtons(false)` butonları gizler;
+sahne bitince ve `startLevel`'da geri açılır.
+
+## Ekranlar ve HUD
+
+- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover.
+  `UI.showScreen(null)` hepsini kapatır.
+- `pushHUD` oyun sürerken her adımda `UI.updateHUD` çağırır. Hedef şeridi önceliği: okula gir > ipucu > bildirim > soru.
+- Can göstergesi: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
+- `target.key` değişmedikçe şerit yeniden çizilmez (`hudCache`). Metin 26 karakteri geçince `long`, 46'yı geçince `xlong`.
+- Süre yalnız süreli bölümde görünür; son 10 saniyede uyarı rengi.
+- Bölüm sonu listesinde `learned` (kelimeler ve cümleler) sesli okuma butonuyla gösterilir.
+
+## Girdi
+
+| İş | Klavye | Dokunmatik |
+|---|---|---|
+| Yürü | oklar, A / D | `btn-left`, `btn-right` |
+| Zıpla (uzun basınca yüksek) | Boşluk, yukarı ok, W | `btn-jump` |
+| Duraklat | P, Esc (devam için de) | `btn-pause` |
+| Seç | yok | `btn-select` |
+
+- Form alanında ve Ctrl/Alt/Meta ile basışlar yok sayılır. Çoklu dokunma ve butondan butona kaydırma desteklenir.
+- `btn-pause` dokunmatik butonlar kapalıyken de görünür. Tercih anahtarı: `kelimeKosusu.touchButtons`.
+- Pencere odağı gidince ya da sekme gizlenince `Input.reset`; sekme gizlenirse oyun duraklar.
+
+## Ses
+
+Efektler, müzik ve ayarlar: `docs/SES-VE-MUZIK.md`. Tarayıcı sesi ilk etkileşimde açar (`unlock`).
+Konuşma yerel sesi yeğler, hız 0,9. Ses kapalıysa hiçbiri çalmaz; tercih bütün öğrenciler için ortaktır.

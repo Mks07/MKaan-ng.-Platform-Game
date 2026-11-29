@@ -1,0 +1,663 @@
+// Kelime Koşusu - DOM arayüzü (window.UI)
+// Ekranlar index.html içindeki #screen-* bölümleridir. Oyun mantığı game.js'tedir;
+// UI yalnızca gösterir ve buton olaylarını UI.init(handlers) ile verilen işleyicilere iletir.
+(function () {
+  'use strict';
+
+  var TAG = '[Kelime Koşusu / UI]';
+  var SCREEN_IDS = {
+    menu: 'screen-menu',
+    map: 'screen-map',
+    settings: 'screen-settings',
+    pause: 'screen-pause',
+    levelend: 'screen-levelend',
+    gameover: 'screen-gameover',
+    student: 'screen-student',
+    admin: 'screen-admin',
+    report: 'screen-report'
+  };
+  var lastReport = null; // CSV için son rapor verisi
+
+  var handlers = {};
+  var touchEnabled = true;
+  var playing = false;
+  var hudCache = {};
+  var currentScreen = null;
+  var warned = {};
+
+  function $(id) {
+    var el = document.getElementById(id);
+    if (!el && !warned[id]) {
+      warned[id] = true;
+      console.error(TAG + ' index.html içinde #' + id + ' bulunamadı.');
+    }
+    return el;
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = String(text);
+    return e;
+  }
+
+  // Sound çağrıları: tanımsızsa oyunu bozmadan konsola yazar.
+  function snd(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var S = window.Sound;
+    if (!S || typeof S[fn] !== 'function') {
+      if (!warned['Sound.' + fn]) {
+        warned['Sound.' + fn] = true;
+        console.error(TAG + ' Sound.' + fn + '() tanımsız (js/audio.js sözleşmeye uymuyor ya da yüklenmedi).');
+      }
+      return;
+    }
+    try { return S[fn].apply(S, args); } catch (e) { console.error(TAG + ' Sound.' + fn + '() hata verdi:', e); }
+  }
+
+  function fire(name) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var h = handlers[name];
+    if (typeof h !== 'function') {
+      console.error(TAG + ' "' + name + '" işleyicisi tanımlı değil (UI.init ile verilmeli).');
+      return;
+    }
+    try { h.apply(null, args); } catch (e) { console.error(TAG + ' "' + name + '" işleyicisi hata verdi:', e); }
+  }
+
+  function bind(id, handlerName) {
+    var b = $(id);
+    if (!b) return;
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      fire(handlerName);
+    });
+  }
+
+  function findTheme(id) {
+    var list = window.THEMES || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+
+  function starsText(container, n, total) {
+    for (var i = 0; i < total; i++) {
+      container.appendChild(el('span', i < n ? 'on' : 'off', '★'));
+    }
+  }
+
+  // ---------- Genel ----------
+  function setupGlobalListeners() {
+    // Her kullanıcı etkileşiminde ses bağlamını aç (ilk tıklama dahil).
+    var unlock = function () { snd('unlock'); };
+    document.addEventListener('pointerdown', unlock, true);
+    document.addEventListener('touchstart', unlock, true);
+    document.addEventListener('keydown', unlock, true);
+
+    // Tüm arayüz butonlarında tık sesi (dokunmatik oyun butonları ve 🔊 hariç).
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      var btn = t && t.closest ? t.closest('button') : null;
+      if (!btn || btn.disabled) return;
+      if (btn.classList.contains('touch-btn') && btn.id !== 'btn-pause') return;
+      if (btn.classList.contains('speak-btn')) return;
+      snd('click');
+    }, true);
+
+    // Sağ tık menüsü, metin seçimi ve sürükleme kapalı.
+    document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    document.addEventListener('selectstart', function (e) {
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; // yazı kutularında seçime izin ver
+      e.preventDefault();
+    });
+    document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    // iOS çift dokunmayla yakınlaştırma / iki parmak hareketlerini engelle.
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  }
+
+  function init(h) {
+    handlers = h || {};
+    setupGlobalListeners();
+
+    bind('menu-student', 'onStudentLoginOpen');
+    bind('menu-admin', 'onAdminLoginOpen');
+    bind('student-back', 'onLoginBack');
+    bind('admin-back', 'onLoginBack');
+    bind('report-back', 'onReportBack');
+    bind('menu-settings', 'onOpenSettings');
+
+    var sf = $('student-form');
+    if (sf) sf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var inp = $('student-name');
+      fire('onStudentLogin', inp ? inp.value : '');
+    });
+    var af = $('admin-form');
+    if (af) af.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var inp = $('admin-pass');
+      fire('onAdminLogin', inp ? inp.value : '');
+    });
+    var csv = $('report-csv');
+    if (csv) csv.addEventListener('click', function (e) { e.preventDefault(); downloadCSV(); });
+    var rt = $('report-table');
+    if (rt) rt.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-reset]') : null;
+      if (!b) return;
+      var name = b.getAttribute('data-reset');
+      var ok = false;
+      try { ok = window.confirm(name + ' adlı öğrencinin tüm ilerlemesi (yıldızlar, açılan bölümler, istatistikler) silinecek. Emin misiniz?'); } catch (er) { ok = false; }
+      if (ok) fire('onResetStudent', name);
+    });
+    bind('map-back', 'onMapBack');
+    bind('set-back', 'onCloseSettings');
+    bind('pause-resume', 'onResume');
+    bind('pause-restart', 'onRestart');
+    bind('pause-map', 'onToMap');
+    bind('end-retry', 'onRetry');
+    bind('end-next', 'onNext');
+    bind('end-map', 'onToMap');
+    bind('over-retry', 'onRetry');
+    bind('over-map', 'onToMap');
+    bind('btn-pause', 'onPause');
+
+    var s = $('set-sound');
+    if (s) s.addEventListener('click', function () {
+      fire('onSoundToggle', s.getAttribute('aria-pressed') !== 'true');
+    });
+    var mu = $('set-music');
+    if (mu) mu.addEventListener('click', function () {
+      fire('onMusicToggle', mu.getAttribute('aria-pressed') !== 'true');
+    });
+    var t = $('set-touch');
+    if (t) t.addEventListener('click', function () {
+      fire('onTouchToggle', t.getAttribute('aria-pressed') !== 'true');
+    });
+
+    var grid = $('map-grid');
+    if (grid) grid.addEventListener('click', function (e) {
+      var card = e.target && e.target.closest ? e.target.closest('.level-card') : null;
+      if (!card || card.disabled || card.classList.contains('locked')) return;
+      var idx = parseInt(card.getAttribute('data-index'), 10);
+      if (!isNaN(idx)) fire('onSelectLevel', idx);
+    });
+  }
+
+  function showScreen(name) {
+    for (var key in SCREEN_IDS) {
+      var e = $(SCREEN_IDS[key]);
+      if (e) e.classList.toggle('hidden', key !== name);
+    }
+    currentScreen = name || null;
+    if (name) {
+      var scr = $(SCREEN_IDS[name]);
+      if (scr) scr.scrollTop = 0;
+    }
+  }
+
+  function blurActive() {
+    try {
+      if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
+    } catch (e) { /* yok say */ }
+  }
+
+  function showError(msg) {
+    var e = $('menu-error');
+    if (!e) return;
+    e.textContent = msg;
+    e.classList.remove('hidden');
+  }
+
+  // ---------- Ana menü ----------
+  function showMenu() {
+    setPlaying(false);
+    showHUD(false);
+    showScreen('menu');
+  }
+
+  // ---------- Bölüm haritası ----------
+  // ---------- Girişler ----------
+  function showLogin(kind) {
+    setPlaying(false);
+    showHUD(false);
+    var inpId = kind === 'admin' ? 'admin-pass' : 'student-name';
+    var inp = $(inpId);
+    if (inp) inp.value = '';
+    var er = $(kind === 'admin' ? 'admin-error' : 'student-error');
+    if (er) er.classList.add('hidden');
+    showScreen(kind === 'admin' ? 'admin' : 'student');
+    if (inp) setTimeout(function () { try { inp.focus(); } catch (e) { /* yok say */ } }, 50);
+  }
+
+  function showLoginError(kind, msg) {
+    var er = $(kind === 'admin' ? 'admin-error' : 'student-error');
+    if (!er) return;
+    er.textContent = msg;
+    er.classList.remove('hidden');
+    er.classList.remove('shake'); void er.offsetWidth; er.classList.add('shake');
+    var inp = $(kind === 'admin' ? 'admin-pass' : 'student-name');
+    if (inp) { try { inp.focus(); inp.select(); } catch (e) { /* yok say */ } }
+  }
+
+  // ---------- Öğretmen raporu ----------
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function summarize(r, levels) {
+    var s = r.data || {};
+    var stars = s.stars || {};
+    var done = 0, totalStars = 0, totalBest = 0;
+    levels.forEach(function (lv) {
+      var st = stars[lv.id] || stars[String(lv.id)] || 0;
+      if (st > 0) done++;
+      totalStars += st;
+      totalBest += (s.best && (s.best[lv.id] || s.best[String(lv.id)])) || 0;
+    });
+    return { done: done, stars: totalStars, score: totalBest, plays: s.plays || 0, wins: s.wins || 0, mistakes: s.mistakes || 0,
+             lastPlayed: s.lastPlayed, lastLogin: s.lastLogin, starMap: stars, unlocked: s.unlocked || 1 };
+  }
+
+  // rows: [{ name, data: SaveData kaydı }]
+  function showReport(rows, levels) {
+    setPlaying(false);
+    showHUD(false);
+    levels = levels || window.LEVELS || [];
+    lastReport = { rows: rows || [], levels: levels };
+    var table = $('report-table');
+    if (table) {
+      table.innerHTML = '';
+      var thead = el('thead');
+      var hr = el('tr');
+      ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Son oynama'].forEach(function (h) {
+        hr.appendChild(el('th', null, h));
+      });
+      levels.forEach(function (lv) {
+        var th = el('th', 'lv-head', lv.id);
+        th.title = 'Bölüm ' + lv.id + ': ' + (lv.name || '');
+        hr.appendChild(th);
+      });
+      hr.appendChild(el('th', null, ''));
+      thead.appendChild(hr);
+      table.appendChild(thead);
+
+      var tbody = el('tbody');
+      var active = 0, sumDone = 0;
+      (rows || []).forEach(function (r) {
+        var m = summarize(r, levels);
+        if (m.plays > 0 || m.lastLogin) active++;
+        sumDone += m.done;
+        var tr = el('tr', m.plays === 0 && !m.lastLogin ? 'not-played' : null);
+        tr.appendChild(el('td', 'r-name', r.name));
+        var doneTd = el('td', 'r-done');
+        var bar = el('div', 'bar');
+        var fill = el('span');
+        fill.style.width = Math.round(100 * m.done / Math.max(1, levels.length)) + '%';
+        bar.appendChild(fill);
+        doneTd.appendChild(bar);
+        doneTd.appendChild(el('span', 'bar-txt', m.done + ' / ' + levels.length));
+        tr.appendChild(doneTd);
+        tr.appendChild(el('td', null, '★ ' + m.stars + ' / ' + levels.length * 3));
+        tr.appendChild(el('td', null, m.score));
+        tr.appendChild(el('td', null, m.plays ? (m.plays + ' (' + m.wins + ' başarılı)') : '—'));
+        tr.appendChild(el('td', null, m.plays ? m.mistakes : '—'));
+        tr.appendChild(el('td', 'r-date', m.plays ? fmtDate(m.lastPlayed) : (m.lastLogin ? 'Giriş: ' + fmtDate(m.lastLogin) : 'Henüz oynamadı')));
+        levels.forEach(function (lv) {
+          var st = m.starMap[lv.id] || m.starMap[String(lv.id)] || 0;
+          var open = lv.id <= m.unlocked;
+          var td = el('td', 'lv-cell s' + st + (open ? '' : ' locked'), st ? String(st) : (open ? '·' : ''));
+          td.title = 'Bölüm ' + lv.id + ': ' + (st ? st + ' yıldız' : (open ? 'açık, bitirilmedi' : 'kilitli'));
+          tr.appendChild(td);
+        });
+        var act = el('td');
+        var rb = el('button', 'btn btn-tiny btn-red', 'Sıfırla');
+        rb.type = 'button';
+        rb.setAttribute('data-reset', r.name);
+        act.appendChild(rb);
+        tr.appendChild(act);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+
+      var sum = $('report-summary');
+      if (sum) {
+        var n = (rows || []).length;
+        sum.textContent = 'Kayıtlı öğrenci: ' + n + ' · Giriş yapmış: ' + active +
+          ' · Sınıf ortalaması: ' + (n ? (sumDone / n).toFixed(1) : '0') + ' / ' + levels.length + ' bölüm';
+      }
+    }
+    showScreen('report');
+  }
+
+  function downloadCSV() {
+    if (!lastReport) return;
+    var levels = lastReport.levels;
+    var head = ['Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Son oynama', 'Son giriş'];
+    levels.forEach(function (lv) { head.push('B' + lv.id + ' yıldız'); });
+    var lines = [head];
+    lastReport.rows.forEach(function (r) {
+      var m = summarize(r, levels);
+      var row = [r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
+      levels.forEach(function (lv) { row.push(m.starMap[lv.id] || m.starMap[String(lv.id)] || 0); });
+      lines.push(row);
+    });
+    // Türkçe Excel için ; ayraç + UTF-8 BOM
+    var text = '﻿' + lines.map(function (row) {
+      return row.map(function (v) {
+        v = String(v == null ? '' : v);
+        return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(';');
+    }).join('\r\n');
+    try {
+      var blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      var d = new Date();
+      a.download = 'kelime-kosusu-rapor-' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    } catch (e) {
+      console.error(TAG + ' CSV indirilemedi:', e);
+    }
+  }
+
+  function showMap(save, userName) {
+    save = save || {};
+    setPlaying(false);
+    showHUD(false);
+    var mu = $('map-user');
+    if (mu) mu.textContent = userName ? '· 👤 ' + userName : '';
+    var grid = $('map-grid');
+    if (grid) {
+      grid.innerHTML = '';
+      var levels = window.LEVELS || [];
+      var unlocked = save.unlocked || 1;
+      var starsMap = save.stars || {};
+      var totalStars = 0;
+      for (var i = 0; i < levels.length; i++) {
+        var lv = levels[i];
+        if (!lv) continue;
+        var theme = findTheme(lv.themeId) || {};
+        var locked = lv.id > unlocked;
+        var stars = Math.max(0, Math.min(3, starsMap[lv.id] || starsMap[String(lv.id)] || 0));
+        totalStars += stars;
+
+        var card = el('button', 'level-card' + (locked ? ' locked' : ''));
+        card.type = 'button';
+        card.setAttribute('data-index', String(i));
+        card.style.setProperty('--c', theme.color || '#4F8EF7');
+        if (locked) {
+          card.disabled = true;
+          card.setAttribute('aria-disabled', 'true');
+        }
+        card.setAttribute('aria-label', 'Bölüm ' + lv.id + ': ' + (lv.name || '') + (locked ? ' (kilitli)' : ', ' + stars + ' yıldız'));
+
+        card.appendChild(el('span', 'lc-num', lv.id));
+        card.appendChild(el('span', 'lc-name', lv.name || theme.title || ('Bölüm ' + lv.id)));
+        card.appendChild(el('span', 'lc-en', theme.titleEn || ''));
+        if (locked) {
+          card.appendChild(el('span', 'lc-lock', '🔒'));
+        } else {
+          var st = el('span', 'lc-stars');
+          starsText(st, stars, 3);
+          card.appendChild(st);
+        }
+        grid.appendChild(card);
+      }
+      var tot = $('map-total');
+      if (tot) tot.textContent = '★ ' + totalStars + ' / ' + (levels.length * 3);
+    }
+    showScreen('map');
+  }
+
+  // ---------- Ayarlar ----------
+  function setToggle(id, on) {
+    var b = $(id);
+    if (!b) return;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = on ? 'Açık' : 'Kapalı';
+  }
+
+  function showSettings(opts) {
+    opts = opts || {};
+    setToggle('set-sound', opts.sound !== false);
+    setToggle('set-music', opts.music !== false);
+    setToggle('set-touch', opts.touch !== false);
+    var m = $('set-msg');
+    if (m) m.classList.add('hidden');
+    showScreen('settings');
+  }
+
+  function updateSettings(opts) {
+    opts = opts || {};
+    if ('sound' in opts) setToggle('set-sound', !!opts.sound);
+    if ('music' in opts) setToggle('set-music', !!opts.music);
+    if ('touch' in opts) setToggle('set-touch', !!opts.touch);
+  }
+
+  function showSettingsMessage(text) {
+    var m = $('set-msg');
+    if (!m) return;
+    m.textContent = text;
+    m.classList.remove('hidden');
+  }
+
+  // ---------- Dokunmatik butonlar ----------
+  function applyTouchVisibility() {
+    var showMove = playing && touchEnabled;
+    var tc = $('touch-controls');
+    if (tc) tc.classList.toggle('hidden', !showMove);
+    ['btn-left', 'btn-right', 'btn-jump', 'btn-select'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.classList.toggle('hidden', !showMove);
+    });
+    // Duraklat butonu oyun sırasında her zaman görünür.
+    var p = $('btn-pause');
+    if (p) p.classList.toggle('hidden', !playing);
+  }
+
+  function setTouchEnabled(on) {
+    touchEnabled = !!on;
+    applyTouchVisibility();
+  }
+
+  function setPlaying(on) {
+    playing = !!on;
+    applyTouchVisibility();
+    if (playing) blurActive();
+  }
+
+  // ---------- HUD ----------
+  function showHUD(on, color) {
+    var h = $('hud');
+    if (!h) return;
+    h.classList.toggle('hidden', !on);
+    if (color) h.style.setProperty('--theme', color);
+    if (on) hudCache = {};
+  }
+
+  function setText(id, text) {
+    if (hudCache[id] === text) return;
+    hudCache[id] = text;
+    var e = $(id);
+    if (e) e.textContent = text;
+  }
+
+  function renderTarget(t) {
+    var box = $('hud-target');
+    if (!box) return;
+    box.innerHTML = '';
+    box.classList.remove('hint', 'flag', 'ask', 'pop', 'long', 'xlong');
+    if (!t) return;
+    box.classList.add(t.kind || 'ask');
+    var len = String(t.word || t.text || '').length + String(t.label || '').length;
+    if (len > 46) box.classList.add('xlong');
+    else if (len > 26) box.classList.add('long');
+    if (t.kind === 'ask') {
+      if (t.label) box.appendChild(el('span', 't-label', t.label));
+      if (t.emoji) box.appendChild(el('span', 't-emoji', t.emoji));
+      box.appendChild(el('span', 't-word', t.word || ''));
+      if (t.sub) box.appendChild(el('span', 't-sub', t.sub));
+    } else {
+      box.appendChild(el('span', 't-word', t.text || ''));
+    }
+    // animasyonu yeniden başlat
+    void box.offsetWidth;
+    box.classList.add('pop');
+  }
+
+  // d: { lives, maxLives, score, time (sayı | null), progress "2/5", target {key, kind, label, word, sub, emoji, text} }
+  function updateHUD(d) {
+    if (!d) return;
+    var maxL = d.maxLives || 3;
+    var lives = Math.max(0, d.lives | 0);
+    var hearts = '';
+    if (maxL > 5) hearts = '❤️ × ' + lives; // çok canda kalpler yan yana HUD'a sığmaz
+    else for (var i = 0; i < Math.max(maxL, lives); i++) hearts += i < lives ? '❤️' : '🤍';
+    setText('hud-lives', hearts);
+    setText('hud-score', '⭐ ' + (d.score | 0));
+    setText('hud-progress', '🎯 ' + (d.progress || '0/0'));
+    if (d.stage != null) setText('hud-stage', d.stage);
+
+    var tEl = $('hud-time');
+    if (tEl) {
+      if (d.time == null) {
+        if (hudCache.timeVisible !== false) { tEl.classList.add('hidden'); hudCache.timeVisible = false; }
+      } else {
+        if (hudCache.timeVisible !== true) { tEl.classList.remove('hidden'); hudCache.timeVisible = true; }
+        var sec = Math.max(0, Math.ceil(d.time));
+        var mm = Math.floor(sec / 60), ss = sec % 60;
+        setText('hud-time', '⏱ ' + mm + ':' + (ss < 10 ? '0' : '') + ss);
+        var warn = sec <= 10;
+        if (hudCache.timeWarn !== warn) { tEl.classList.toggle('warn', warn); hudCache.timeWarn = warn; }
+      }
+    }
+
+    var key = d.target ? (d.target.key || JSON.stringify(d.target)) : '';
+    if (hudCache.targetKey !== key) {
+      hudCache.targetKey = key;
+      renderTarget(d.target);
+    }
+  }
+
+  // ---------- Duraklat ----------
+  function showPause() {
+    setPlaying(false);
+    showScreen('pause');
+  }
+
+  // ---------- Bölüm sonu ----------
+  // d: { title, stars, score, timeBonus, best, words:[{en,tr,emoji}], hasNext, color }
+  function showLevelEnd(d) {
+    d = d || {};
+    setPlaying(false);
+    showHUD(false);
+
+    var title = $('end-title');
+    if (title) title.textContent = d.title || (d.stars >= 3 ? 'Mükemmel! 🎉' : d.stars === 2 ? 'Çok iyi! 👏' : 'Bölüm tamam! 👍');
+
+    var starBox = $('end-stars');
+    if (starBox) {
+      starBox.innerHTML = '';
+      for (var i = 0; i < 3; i++) {
+        var s = el('span', 'star' + (i < d.stars ? ' on' : ''), '★');
+        s.style.animationDelay = (0.25 + i * 0.35) + 's';
+        starBox.appendChild(s);
+      }
+    }
+
+    var sc = $('end-score');
+    if (sc) {
+      sc.innerHTML = '';
+      sc.appendChild(document.createTextNode('Puan: ' + (d.score | 0)));
+      var extra = [];
+      if (d.timeBonus > 0) extra.push('Süre bonusu: +' + d.timeBonus);
+      if (d.flagPoints > 0) extra.push('Bayrak: +' + d.flagPoints);
+      if (d.bonusPoints > 0) extra.push('Gökyüzü: +' + d.bonusPoints);
+      if (d.best != null) extra.push('En iyi: ' + d.best);
+      if (extra.length) sc.appendChild(el('small', null, extra.join(' · ')));
+    }
+
+    var list = $('end-words');
+    if (list) {
+      list.innerHTML = '';
+      (d.words || []).forEach(function (w) {
+        if (!w) return;
+        var li = el('li');
+        var txt = el('span', 'w-text');
+        if (w.emoji) txt.appendChild(document.createTextNode(w.emoji + ' '));
+        txt.appendChild(el('span', 'w-en', w.en));
+        txt.appendChild(document.createTextNode(' — '));
+        txt.appendChild(el('span', 'w-tr', w.tr));
+        li.appendChild(txt);
+        var sp = el('button', 'speak-btn', '🔊');
+        sp.type = 'button';
+        sp.setAttribute('aria-label', w.en + ' kelimesini dinle');
+        sp.addEventListener('click', function (e) {
+          e.preventDefault();
+          snd('speak', w.en);
+        });
+        li.appendChild(sp);
+        list.appendChild(li);
+      });
+    }
+
+    var next = $('end-next');
+    if (next) next.classList.toggle('hidden', !d.hasNext);
+
+    var panel = document.querySelector('#screen-levelend .panel');
+    if (panel && d.color) panel.style.borderColor = d.color;
+
+    showScreen('levelend');
+  }
+
+  // ---------- Oyun bitti ----------
+  // d: { reason: "lives" | "time", color }
+  function showGameOver(d) {
+    d = d || {};
+    setPlaying(false);
+    showHUD(false);
+    var title = $('over-title');
+    var text = $('over-text');
+    if (title) title.textContent = d.reason === 'time' ? 'Süre doldu! ⏰' : 'Az kaldı! 💪';
+    if (text) {
+      text.textContent = d.reason === 'time'
+        ? 'Sorun değil! Kelimeleri artık daha iyi tanıyorsun. Bir daha denersen daha hızlı olacaksın.'
+        : 'Hata yapmak öğrenmenin bir parçası. Doğru cevapları gördün, şimdi tekrar dene. Başarabilirsin!';
+    }
+    var panel = document.querySelector('#screen-gameover .panel');
+    if (panel && d.color) panel.style.borderColor = d.color;
+    showScreen('gameover');
+  }
+
+  window.UI = {
+    init: init,
+    showScreen: showScreen,
+    showMenu: showMenu,
+    showMap: showMap,
+    showLogin: showLogin,
+    showLoginError: showLoginError,
+    showReport: showReport,
+    showSettings: showSettings,
+    updateSettings: updateSettings,
+    showSettingsMessage: showSettingsMessage,
+    showHUD: showHUD,
+    updateHUD: updateHUD,
+    showPause: showPause,
+    showLevelEnd: showLevelEnd,
+    showGameOver: showGameOver,
+    setTouchEnabled: setTouchEnabled,
+    setPlaying: setPlaying,
+    showError: showError,
+    blurActive: blurActive,
+    get currentScreen() { return currentScreen; }
+  };
+})();

@@ -1,0 +1,209 @@
+KELİME KOŞUSU — Öğretmen Kılavuzu
+=================================
+
+MEB 5. sınıf İngilizce dersi için İngilizce–Türkçe kelime eşleştirmeli bir
+2D platform oyunu. İnternet bağlantısı ve kurulum gerektirmez.
+
+
+1) OYUNU AÇMA
+-------------
+- "ingilizce-platform-oyunu" klasöründeki index.html dosyasına çift tıklayın.
+- Google Chrome veya Microsoft Edge önerilir (sesli okuma ve dokunmatik
+  destek en iyi bu tarayıcılarda çalışır).
+- Akıllı tahtada tam ekran için tarayıcıda F11 tuşuna basın.
+- Klasörü USB belleğe kopyalayıp başka bilgisayarda da aynı şekilde
+  açabilirsiniz. Klasördeki dosyaların yerini değiştirmeyin.
+- Ses gelmezse: Ayarlar'dan sesin "Açık" olduğunu ve bilgisayarın sesinin
+  kısık olmadığını kontrol edin. Tarayıcılar sesi ilk tıklamadan sonra açar.
+
+
+GİRİŞLER
+--------
+Açılış ekranında iki giriş vardır:
+
+Öğrenci Girişi:
+- Öğrenci adını yazar. Yalnızca data/students.js içindeki kayıtlı isimler
+  kabul edilir. Büyük/küçük harf ve i/İ farkı önemli değildir.
+- Kayıtlı olmayan bir isim yazılırsa giriş yapılmaz ve hata mesajı çıkar.
+- Her öğrencinin ilerlemesi (yıldızlar, açılan bölümler) ayrı tutulur.
+- Oyunda kuşun başının üstünde öğrencinin adı yazar. Öğrencinin kendi adı
+  canavarlara verilmez.
+- Bölüm haritasındaki "◀ Çıkış" ile öğrenci çıkış yapar.
+- Adı data/avatars.js içinde bulunan öğrenci kuş yerine kendi avatarıyla
+  oynar. Avatarlar kodla çizilir; renkleri bu dosyadan değişir.
+
+Öğretmen (Admin) Girişi:
+- Şifre data/students.js içindeki window.ADMIN_PASSWORD satırındadır.
+  Şifreyi değiştirmek için o satırda tırnak içini düzenleyin.
+- Rapor ekranında her öğrenci için şunlar görünür: bitirdiği bölüm sayısı,
+  toplam yıldız, toplam puan, deneme sayısı, yanlış cevap sayısı, son oynama
+  tarihi ve her bölümde aldığı yıldız (1–16 numaralı sütunlar).
+- "⬇ Excel (CSV)" butonu raporu Excel'de açılabilen bir dosya olarak indirir.
+- Satırdaki "Sıfırla" butonu o öğrencinin ilerlemesini siler (onay sorulur).
+
+Öğrenci listesini değiştirme: data/students.js dosyasını Not Defteri ile açıp
+window.STUDENTS listesine isim ekleyin ya da çıkarın (UTF-8 olarak kaydedin).
+
+ÖNEMLİ: Kayıtlar, oyunun açıldığı bilgisayardaki tarayıcıda tutulur. Rapor
+yalnızca o bilgisayarda (aynı tarayıcıda) oynayan öğrencileri gösterir.
+Farklı bilgisayarlarda oynanırsa her bilgisayarın raporu ayrı olur.
+Tarayıcı geçmişi/site verileri temizlenirse kayıtlar silinir.
+
+
+2) OYUN NASIL OYNANIR
+---------------------
+YENİ: Her bölüm 3 aşamadan oluşur. Aşamalar arasında kilitli bir kapı vardır;
+aşama bitince kapı açılır ve öğrenci sağa ilerler (düşerse kapının önünden
+devam eder):
+  Aşama 1 - Kelime Eşleştirme : Türkçe/İngilizce kelimenin karşılığını seç.
+  Aşama 2 - Boşluk Doldurma   : Cümledeki boşluğa gelen kelimeyi seç.
+  Aşama 3 - Cümle Kurma       : Cümlenin kelimelerini doğru sırayla seç.
+Seçim: Balonun ALTINDAN zıplayıp kafayla vurun. Üstünden atlamak, üstüne
+düşmek ya da yanından geçmek seçim sayılmaz. Telefonda/akıllı tahtada ayrıca
+ekrandaki "Seç" butonu, yakında sarı parlayan balonu seçer.
+Boşluk doldurma ve cümle kurma içerikleri data/sentences.js dosyasındadır.
+
+Tuğlalar ve gökyüzü: Tuğlalara alttan kafayla vurulunca kırılır. Ahşap
+bulutlara basarak gökyüzüne çıkılabilir; bulutlar kırılmaz ve alttan içinden
+geçilir. Gökyüzüne çıkmak zorunlu değildir. Bütün tuğlalar kırılsa bile bölüm
+bitirilebilir.
+
+Bölüm sonu: Üç aşama bitince okulun kilidi açılır. Öğrenci Türk bayrağının
+yanındaki AZİMLİ ORTAOKULU'na girerek bölümü bitirir. Okula girerken süre durur.
+
+Canavarlar: Her bölümde data/names.js listesindeki her ad için bir canavar
+vardır (giriş yapan öğrencinin kendi adı hariç). Yürüyen, koşan, uçan (arı /
+yarasa), zıplayan ve hayalet türleri vardır; şapka, taç, fiyonk gibi
+süsleri rastgele değişir. Bir canavara dokunmak 1 can götürür; canavarın
+üstüne zıplayıp basınca canavar ölür. İlk bölümlerdeki canavarlar yavaştır.
+
+Aşamalarda:
+- 1. aşamada ekranın üstünde bir kelime yazar. Örnek: "Bul: elma".
+  Öğrenci, bu kelimenin İngilizcesini (apple) taşıyan balona altından zıplar.
+- İleri bölümlerde soru ters yönde de gelebilir:
+  "Find: apple → Türkçesi?" Bu durumda balonlarda Türkçe kelimeler yazar.
+- Doğru balonda kelime ya da cümle sesli okunur ve puan kazanılır.
+- Yanlış balonda bir can gider ve doğru cevap birkaç saniye üstte gösterilir.
+- Dikenler, canavarlar ve çukurlar da can kaybettirir.
+- Canlar bitse ya da süre dolsa bile ceza yoktur; "Tekrar dene" ile bölüm
+  yeniden başlar.
+
+Yıldızlar:
+  3 yıldız: hiç yanlış balon seçmeden, süre dolmadan bitirmek
+  2 yıldız: en fazla 1 yanlış
+  1 yıldız: bölümü bitirmek
+Yıldızı yalnız yanlış balon düşürür; canavara çarpmak ya da düşmek düşürmez.
+Bir bölümden en az 1 yıldız alınınca sonraki bölüm açılır.
+
+
+3) KONTROLLER
+-------------
+Klavye:
+  Sola / sağa git : Sol ok, sağ ok  veya  A, D
+  Zıpla          : Boşluk, yukarı ok veya W  (uzun basınca daha yükseğe zıplar)
+  Duraklat       : P veya Esc
+
+Akıllı tahta / dokunmatik ekran / fare:
+  Sol alttaki  ◀ ▶  butonları : yürümek
+  Sağ alttaki  ▲   butonu     : zıplamak
+  Sağ alttaki  Seç butonu     : yakında sarı parlayan balonu seçmek
+  Sağ üstteki  ❚❚  butonu     : duraklatmak
+Dokunmatik butonlar Ayarlar > "Dokunmatik butonları göster" ile gizlenebilir
+(klavye kullanılan bilgisayarlarda ekranı sadeleştirir).
+
+Süre, bonus ve avatar:
+  Her bölümün süresi 4 dakikadır (js/config.js, LEVEL_TIME).
+  Gökyüzü isteğe bağlıdır: yıldız 10, altın balonlu bonus sorusu 200 puan.
+  Bonusta yanlış cevap can götürmez. Yukarı çıkılmasa da bölüm biter.
+  Hamburger tuğlaya alttan vuran karakter büyür, can kaybedince küçülür.
+  Aşamalar bitince bayrağa ne kadar yüksekten değilirse o kadar puan (100-500).
+  Öğrenci avatarının türü data/genders.js dosyasındadır ("kiz" / "erkek");
+  yeni öğrenciyi students.js ile birlikte oraya da yazın.
+
+Müzik ve ses:
+  Ayarlar > "Müzik" yalnız arka plan müziğini, "Ses" ise müzik dahil bütün
+  sesleri açar ya da kapatır. Kelimeler okunurken müzik kendiliğinden kısılır.
+
+
+4) KELİME EKLEME VE DEĞİŞTİRME
+-------------------------------
+Kelimeler data/words.js dosyasındadır. Dosyayı Not Defteri ile açabilirsiniz
+(Not Defteri'nde kaydederken kodlama "UTF-8" olmalıdır; aksi hâlde ç, ğ, ı,
+ö, ş, ü harfleri bozulur).
+
+Her tema şu şekildedir:
+
+  { id: "school", title: "Okul Hayatı", titleEn: "School Life", color: "#2F6FD6",
+    words: [
+      { en: "pencil", tr: "kurşun kalem", emoji: "✏️" },
+      { en: "book", tr: "kitap", emoji: "📕" },
+      ...
+    ] },
+
+Yeni bir kelime eklemek için ilgili temanın words listesine, diğer satırlar
+gibi bir satır ekleyin. Örnek:
+
+      { en: "apple", tr: "elma", emoji: "🍎" },
+
+Kurallar:
+- Her satırın sonunda virgül olmalı. Tırnak işaretleri (") eksik olmamalı.
+- en: İngilizce kelime, küçük harfle (özel isimler hariç), en fazla 12 harf.
+- tr: Türkçe karşılığı, tek ve net bir anlam, en fazla 14 harf.
+- emoji: isteğe bağlıdır; istemezseniz  { en: "apple", tr: "elma" },  yazın.
+- Aynı tema içinde aynı İngilizce ya da Türkçe kelime iki kez olmamalı.
+- Her temada 20 kelime vardır; en az 18 önerilir (bölümler rastgele seçer).
+- Bir kelimenin İngilizcesi ile Türkçesi aynı yazılmamalı.
+- Tema id'lerini (school, classroom, personal, family, neighbourhood,
+  world, nature, universe) ve sıralarını DEĞİŞTİRMEYİN.
+
+Cümleler data/sentences.js dosyasındadır; her temada 6 boşluk doldurma (fill)
+ve 6 cümle kurma (build) vardır. Örnek satırlar:
+
+      { s: "I write with a ___.", a: "pencil", tr: "Kurşun kalemle yazarım." },
+      { en: "This is my book.", tr: "Bu benim kitabım." },
+
+- fill: Boşluk ___ (üç alt çizgi) ile yazılır. a (cevap), aynı temanın
+  kelime listesindeki en ile harfi harfine aynı olmalı; değilse soru çıkmaz.
+- fill: Aynı temadaki başka bir kelime de boşluğa uymamalı.
+- build: Tek bir doğru sıra olmalı; en fazla 6 kelime önerilir. Bir kelime iki
+  kez geçerse cümle oyunda çıkmaz. Cümle içinde virgül kullanmayın.
+
+Değişiklikten sonra dosyayı kaydedip tarayıcıda sayfayı yenileyin (F5).
+Oyun açılmazsa büyük olasılıkla bir virgül ya da tırnak eksiktir; F12 ile
+açılan konsolda hata satırı görülebilir.
+
+
+5) İLERLEMEYİ SIFIRLAMA
+-----------------------
+Öğretmen Girişi > rapor ekranında ilgili öğrencinin satırındaki "Sıfırla"
+butonuna basın ve onaylayın. O öğrencinin tüm yıldızları silinir, yalnızca
+1. bölüm açık kalır.
+İlerleme o bilgisayardaki tarayıcıda saklanır. Farklı bir tarayıcıda ya da
+gizli pencerede oyun baştan başlar. Tarayıcı geçmişi/site verileri
+temizlenirse ilerleme de silinir.
+
+
+6) BÖLÜMLERİN ZORLUK YAPISI
+---------------------------
+16 bölüm vardır; 8 temanın her biri için 2 bölüm:
+  1–2   Okul Hayatı (School Life)
+  3–4   Sınıf Hayatı (Classroom Life)
+  5–6   Kişisel Hayat (Personal Life)
+  7–8   Aile Hayatı (Family Life)
+  9–10  Mahalle ve Şehir (Life in the Neighbourhood & City)
+  11–12 Dünyada Yaşam: yiyecekler (Life in the World)
+  13–14 Doğada Yaşam (Life in Nature)
+  15–16 Evren ve Gelecek (Life in the Universe & Future)
+
+Bölümler ilerledikçe zorluk kademeli olarak artar:
+- Bulunacak kelime, boşluk doldurma ve cümle sayısı artar.
+- Haritadaki balon sayısı arttıkça yanlış seçenekler çoğalır.
+- Canavarlar hızlanır.
+- İleri bölümlerde sorular karışık yönde gelir (TR→EN ve EN→TR).
+- Bazı bölümlerde süre sınırı vardır; kalan süre ek puan kazandırır.
+- Harita zorlaşır: çukurlar, dikenler, hızlı düşmanlar, hareketli ve
+  çöken platformlar.
+Her bölümün kelime sayısı, süresi ve karışık yönü js/levels.js dosyasında
+wordCount, timeLimit ve mixed değerleriyle tanımlıdır. Bölüm 3 aşamalı olduğu
+için oyundaki süre timeLimit değerinin 3 katıdır. Boşluk doldurma ve cümle
+sayıları js/stages.js dosyasındadır.

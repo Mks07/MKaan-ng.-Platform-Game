@@ -1,0 +1,31 @@
+# data/ - içerik kuralları
+
+Biçim ve müfredat ayrıntısı: `docs/ICERIK-VE-KAYIT.md`.
+
+## Gizli dosyalar
+
+`students.js`, `names.js`, `avatars.js`, `genders.js` gerçek öğrenci adları (ve öğretmen şifresi) içerir.
+İş gerektirmedikçe okuma; içeriğini ekrana, belgeye ya da kayda yazma.
+Depoya girmezler (`.gitignore`); kopyalanacak boş hâlleri `*.ornek.js` dosyalarıdır.
+
+## words.js
+
+- 8 tema, sabit id ve sıra: school, classroom, personal, family, neighbourhood, world, nature, universe.
+- Her temada 20 kelime. `en` en çok 12, `tr` en çok 14 karakter; `en` ile `tr` aynı olamaz; `emoji` isteğe bağlı.
+- `en` küçük harf (özel ad hariç). Tema içinde `en` ya da `tr` tekrarı yok (`uniqueWords` tekrarı sessizce atar).
+- Ülke bayrağı emojisi kullanma: Windows'ta harf olarak görünür.
+- Türkiye ile ilgili kelime ve cümle konmaz (öğretmen isteği, 0007); başka ülke kullan.
+
+## sentences.js
+
+- Anahtar tema id'sidir. Temada 6 `fill`, 6 `build`.
+- `fill`: `s` içinde tam bir `___`; `a` aynı temadaki bir `en` ile birebir aynı olmalı, yoksa soru **sessizce elenir**.
+  Aynı temanın başka hiçbir kelimesi boşlukta doğru sayılamamalı: balonlarda o kelimeler çeldirici olur.
+- `build`: tek doğru kelime sırası olmalı. Aynı kelime iki kez geçerse cümle **sessizce elenir**
+  (karşılaştırma büyük/küçük harf duyarlı). En çok 6 kelime önerilir; balon sayısına sığmayan cümle de elenir.
+- Sondaki `.` `?` `!` otomatik ayrılır. Ortadaki virgül kelimeye yapışık kalır; kullanma.
+
+## Değişiklikten sonra
+
+`bash tests/calistir.sh test`. Test uyumsuz soruyu bildirir; tek doğru cevap elle denetlenir.
+Tema id'si değişirse `js/levels.js` içindeki `themeId` de değişir.

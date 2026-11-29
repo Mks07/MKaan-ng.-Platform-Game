@@ -1,0 +1,152 @@
+# Geliştirici sözleşmesi: globaller, imzalar, veri şekilleri
+
+Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`. Yükleme sırası: `docs/MIMARI.md`.
+
+## Globaller
+
+| Global | Dosya |
+|---|---|
+| `CONFIG` | `js/config.js` |
+| `THEMES` | `data/words.js` |
+| `SENTENCES` | `data/sentences.js` |
+| `STUDENTS`, `ADMIN_PASSWORD` | `data/students.js` |
+| `ENEMY_NAMES` | `data/names.js` |
+| `AVATARS` | `data/avatars.js` |
+| `STUDENT_GENDERS` | `data/genders.js` |
+| `LEVELS` | `js/levels.js` (sonra `js/stages.js`, `js/sky.js` değiştirir) |
+| `SaveData` | `js/storage.js` |
+| `Sound` | `js/audio.js` |
+| `Music` | `js/music.js` |
+| `Engine`, `Input` | `js/engine.js` |
+| `Entities`, `World` | `js/entities.js` (`js/school.js` ekler) |
+| `UI` | `js/ui.js` |
+| `Game` | `js/game.js` |
+
+`Storage` ve `Audio` adları yasak. Tablo dışında global ekleme; eklersen buraya yaz.
+
+## Veri
+
+```js
+THEMES    = [{ id, title, titleEn, color, words: [{ en, tr, emoji? }] }]
+SENTENCES = { temaId: { fill: [{ s: "... ___ ...", a, tr }], build: [{ en, tr }] } }
+STUDENTS = [ad]   ADMIN_PASSWORD = metin   ENEMY_NAMES = [ad]
+AVATARS = { ad: { skin, skinShade, hair, beard, eyes, shirt, pants, shoes } }
+```
+
+Kurallar ve tema id'leri: `docs/ICERIK-VE-KAYIT.md`.
+
+## LEVELS
+
+```js
+// js/levels.js (ham)
+{ id, themeId, name, wordCount,
+  distractors,      // okunmaz
+  mixed,            // yalnız aşama 1
+  timeLimit,        // sn, 0 = süresiz; stages.js 3 ile çarpar
+  map }             // 15 eşit uzunlukta metin; sky.js sonrası 27 satır
+// js/stages.js ekler
+regions: [{ start, end }], gateCols: [sutun], fillCount, buildCount, buildDistractors,
+monsterFriendly, monsterSpeed
+// js/sky.js ekler
+skyRows
+```
+
+Karo karakterleri: `docs/HARITA-VE-FIZIK.md`.
+
+## SaveData
+
+```
+setUser(ad|null)  getUser()  load()  save(kayit)
+setLevelResult(levelId, stars, score)      recordAttempt(levelId, kazandi, yanlis)
+markLogin()  setSound(bool)  reset()       loadUser(ad)  resetUser(ad)
+kayit = { unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin }
+```
+
+`localStorage` erişimleri korumalıdır; yoksa bellekte çalışır. Anahtarlar: `docs/ICERIK-VE-KAYIT.md`.
+
+## Sound
+
+```
+enabled  setEnabled(bool)  unlock()  speak(metin, dil = "en-US")
+output(create) -> { ctx, master } | null
+jump() land() brick() stomp() crumble() correct() wrong() hurt() fall() gate() school()
+grow() shrink() collect() flag() win() star(i) lose() tick() click()
+```
+
+## Music
+
+```
+enabled  setEnabled(bool)  play(ad | null, hiz = 1)  stop()  duck(ms)  trackFor(temaSirasi)  tracks  renderTo(ctx, hedef, ad)
+```
+
+## Engine, Input
+
+```
+Engine.init(canvas)  start(update, render)  stop()  resize()  overlaps(a, b)
+Engine.canvas  ctx  dpr  scale  step  running
+Input.left  right  jump                              // basılı mı
+Input.jumpPressed  pausePressed  selectPressed       // bu adımda basıldı mı
+Input.preventKeys  endFrame()  reset()
+```
+
+`update(dt)` sabit 1/60 sn; `render(ctx)` 960x540 mantıksal koordinatta. Kutular `{ x, y, w, h }`, sol-üst.
+DOM butonları: `btn-left`, `btn-right`, `btn-jump`, `btn-select` (`btn-pause` UI'dadır).
+
+## Entities
+
+`Player(x, y)`, `Enemy(x, y, fast)`, `Monster(kind, x, y, opts)`, `WordBubble(cx, cy)`, `MovingPlatform(x, y, vertical)`,
+`CrumbleBlock(x, y)`, `Flag(x, y)`, `School(x, baseY)`, `drawTurkishFlag(ctx, x, y, G, t)`.
+
+- Varlıklar: `x, y, w, h`, `update(dt, world)`, `draw(ctx)` (kamera uygulanmış).
+- `Player` olayları (Game okur, sıfırlar): `hurt`, `fellOut`, `jumped`, `brickBroken`, `stomped`, `crumbled`, `landed`, `grew`, `starsGot`; `setBig(bool, world)`.
+- `World`: `breakBrick` kırılan karonun karakterini (`=` / `M`) ya da `false` döndürür; `flagPoints()`, `addPopup(x, y, metin, renk)`, `startEntering(bayraktaDur)`, `stars`, `popups`, `bonusSigns`.
+- `Entities.makeAvatar(ad, tur)` avatar renklerini ve `hairStyle` döndürür.
+  Diğer: `name`, `avatar`, `invuln`, `onGround`, `jumpFromX`, `takeHit(kaynak)`.
+- `Enemy` / `Monster`: `alive`, `squashed`, `squash()`, `name`, `palette`, `friendly`, `speed`.
+- `WordBubble`: `text`, `word`, `state` (`idle`, `correct`, `gone`), `cooldown`, `highlight`,
+  `setText(metin, kelime)`, `flashWrong()`, `markCorrect()`.
+- `Flag`: `open`, `baseY`. `School`: `open`, `door` (kutu), `doorK`, `doorTarget`, `baseY`.
+
+## World
+
+```
+World.fromLevel(level) -> world
+cols rows pixelWidth pixelHeight baseRow tiles spawn camera {x,y} time level
+player enemies bubbles platforms crumbles crumbleAt oneWay spikes flag school gates particles
+entering    // null | { phase, t, k }
+selectable  // vurgulu balon | null
+
+update(dt)  draw(ctx, renk)  respawnPlayer()
+tileAt(c, r)  isFullSolid(c, r)  isOneWayTile(c, r)  isSolid(c, r)
+breakBrick(c, r) -> bool          openGate(i)
+touchingBubble() -> balon|null    // alttan kafa vurulan
+selectableBubble() -> balon|null  // yakındaki
+startEntering() -> bool           updateEntering(dt) -> bitti mi
+populateMonsters(sayi, { friendly, speed })
+snapCamera()  updateCamera(dt)  cameraTarget()  cameraTargetY()  maxCameraY()
+```
+
+## UI
+
+```
+init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive()
+showMenu()  showLogin("student"|"admin")  showLoginError(tur, metin)
+showMap(kayit, ad)  showReport([{ name, data }], levels)
+showSettings({ sound, music, touch })  updateSettings({ sound, music, touch })  showSettingsMessage(metin)
+showHUD(acik, renk)
+updateHUD({ lives, maxLives, score, time|null, progress, stage, target })
+   target = { key, kind: "ask"|"hint"|"flag", label, word, sub, emoji, text } | null
+showPause()
+showLevelEnd({ title?, stars, score, timeBonus, best, words, hasNext, color })
+showGameOver({ reason: "lives"|"time", color })
+setTouchEnabled(bool)  setPlaying(bool)
+```
+
+`handlers`: `onStudentLoginOpen`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`,
+`onResetStudent`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
+`onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
+
+## Game
+
+`boot()`, `startLevel(index)`, `pause()`, `resume()`, salt okunur `state` ve `run`.
+Zorunlu API listesi `js/game.js` içinde `REQUIRED`; `boot` sırasında `checkContract` denetler.

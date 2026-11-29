@@ -1,0 +1,27 @@
+# Geliştirme kayıtları
+
+Projenin değişiklik geçmişi buradadır. Süreç kuralları: kök `CLAUDE.md`.
+
+## Kayıt nasıl açılır
+
+1. İndeksteki son numaraya 1 ekle: `NNNN-kisa-ad.md` (4 hane, küçük harf, Türkçe karaktersiz, tireli).
+2. `SABLON.md` dosyasını kopyala ve doldur. Satır numarası, öğrenci adı ve şifre yazma.
+3. Aşağıdaki tabloya satır ekle (en yeni en altta).
+4. Şimdiki durumu anlatan belgeleri ayrıca güncelle; kayıt onların yerine geçmez.
+
+Gerekir: kod, veri biçimi ya da davranış değişikliği; toplu içerik değişikliği; yapı ve süreç değişikliği.
+Gerekmez: yazım düzeltmesi, tek kelimelik içerik düzeltmesi.
+
+Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Yerine geçen: NNNN" yazılır.
+
+## İndeks
+
+| No | Tarih | Konu | Durum |
+|---|---|---|---|
+| [0001](0001-gokyuzu-tugla-okul.md) | 2026-11-29 | Gökyüzü katmanı, kırılır tuğla, Türk bayrağı ve okula giriş | Tamamlandı |
+| [0002](0002-belge-yapisi.md) | 2026-11-29 | MD belge yapısı ve geliştirme süreci | Tamamlandı |
+| [0003](0003-resmi-tymm-temalari.md) | 2026-11-29 | Resmî TYMM 5. sınıf temalarına geçiş, tek cevaplı boşluklar | Tamamlandı |
+| [0004](0004-muzik-ses-balon-yuksekligi.md) | 2026-11-29 | Müzik, ses efektleri, yükseltilen balonlar | Tamamlandı |
+| [0005](0005-can-sayisi.md) | 2026-11-29 | Can sayısı 10 | Tamamlandı |
+| [0006](0006-test-cikis-kodu-ve-ornek-adlar.md) | 2026-11-29 | Test çıkış kodu, içerik denetimi, örnek adların kaldırılması | Tamamlandı |
+| [0007](0007-bonus-hamburger-bayrak-avatar-sure.md) | 2026-11-29 | Gökyüzü bonusu, hamburger, bayrak puanı, insan avatarları, 4 dakika | Tamamlandı |

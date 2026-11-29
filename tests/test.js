@@ -1,0 +1,415 @@
+(function () {
+  var T = CONFIG.TILE, out = [], I = window.Input, DT = 1 / 60;
+  function log(s) { out.push(s); }
+  var errs = window.__errs;
+
+  function clean(w) { w.enemies = []; w.bubbles = []; }
+  function surface(w, c, r) { return w.isFullSolid(c, r) || w.isOneWayTile(c, r); }
+
+  // Gerçek Player.update ile zıplama/yürüme benzetimi üzerinden erişim
+  function explore(lv, opts) {
+    var w = World.fromLevel(lv);
+    var bubbles = w.bubbles.slice();
+    clean(w);
+    var r, c, k;
+    if (opts.noBricks) for (r = 0; r < w.rows; r++) for (c = 0; c < w.cols; c++) if (w.tiles[r][c] === "=" || w.tiles[r][c] === "M") w.tiles[r][c] = ".";
+    w.platforms.forEach(function (p) {
+      var pc = Math.round(p.x0 / T), pr = Math.round(p.y0 / T), n = p.vertical ? 3 : 7;
+      for (var q = 0; q < n; q++) for (var v = 0; v <= (p.vertical ? 3 : 0); v++)
+        if (w.tiles[pr - v][pc + q] === ".") w.tiles[pr - v][pc + q] = "-";
+    });
+    Object.keys(w.crumbleAt).forEach(function (key) { var a = key.split(","); w.tiles[+a[1]][+a[0]] = "-"; });
+    w.platforms = []; w.crumbles = []; w.oneWay = []; w.crumbleAt = {};
+    for (k = 0; k < (opts.open || 0); k++) w.openGate(k);
+    w.breakBrick = function () { return false; };
+    var spike = {};
+    w.spikes.forEach(function (s) { spike[s.col + "," + s.row] = 1; });
+    w.spikes = [];
+    var p = w.player, seen = {}, queue = [];
+    if (opts.big) p.setBig(true, w);
+    function push(cc, rr) { if (cc < 0 || cc >= w.cols) return; var key = cc + "," + rr; if (!seen[key] && !spike[cc + "," + (rr - 1)]) { seen[key] = 1; queue.push([cc, rr]); } }
+    function land() {
+      var rr = Math.round((p.y + p.h) / T);
+      var m = Math.floor((p.x + p.w / 2) / T), a = Math.floor(p.x / T), b = Math.floor((p.x + p.w - 0.01) / T);
+      if (surface(w, m, rr)) push(m, rr); else if (surface(w, a, rr)) push(a, rr); else if (surface(w, b, rr)) push(b, rr);
+    }
+    var sc = Math.floor((w.spawn.x + 12) / T);
+    for (r = 0; r < w.rows; r++) if (r * T >= w.spawn.y + CONFIG.PLAYER_H - 1 && surface(w, sc, r)) { push(sc, r); break; }
+    var acts = [];
+    [-1, 1].forEach(function (d) {
+      [0, 1].forEach(function (run) {
+        acts.push([d, run, 0, 99]);
+        [99, 8, 14, 22, 30].forEach(function (n) { acts.push([d, run, 1, n]); });
+      });
+      acts.push([d, 0, 2, 99]); // önce dik, sonra yana
+    });
+    while (queue.length) {
+      var s = queue.pop();
+      for (k = 0; k < acts.length; k++) {
+        var a = acts[k], d = a[0];
+        p.x = s[0] * T + (T - p.w) / 2; p.y = s[1] * T - p.h; p.vx = a[1] ? d * CONFIG.RUN_SPEED : 0; p.vy = 0;
+        p.onGround = true; p.ground = "tile"; p.coyote = 0; p.jumpBuffer = 0; p.canCut = false; p._outReported = false; p.fellOut = false;
+        I.reset();
+        for (var f = 0; f < 110; f++) {
+          var dir = a[2] === 2 ? (f > 12 ? d : 0) : (f < a[3] ? d : 0);
+          I.left = dir < 0; I.right = dir > 0;
+          I.jump = a[2] > 0; I.jumpPressed = a[2] > 0 && f === 0;
+          p.update(DT, w);
+          if (p.fellOut) break;
+          if (p.onGround && f > 0) {
+            land();
+            if (a[2] > 0 || f > 14) break;
+          }
+        }
+      }
+    }
+    I.reset();
+    return { seen: seen, w: w, bubbles: bubbles };
+  }
+  function maxCol(seen) { var m = 0; Object.keys(seen).forEach(function (k) { m = Math.max(m, +k.split(",")[0]); }); return m; }
+
+  function staticTests() {
+    LEVELS.forEach(function (lv, i) {
+      var L = "B" + lv.id + ": ", bad = [];
+      var W = lv.map[0].length;
+      if (lv.map.length !== 27) bad.push("satir " + lv.map.length);
+      if (lv.map.some(function (r) { return r.length !== W; })) bad.push("uzunluk");
+      var j = lv.map.join("");
+      var cnt = function (ch) { return j.split(ch).length - 1; };
+      if (cnt("P") !== 1 || cnt("F") !== 1) bad.push("P/F");
+      var fr, fc;
+      lv.map.forEach(function (r, y) { var k = r.indexOf("F"); if (k >= 0) { fr = y; fc = k; } });
+      for (var c = fc; c < fc + 13; c++) {
+        if (lv.map[fr + 1][c] !== "#") bad.push("okul zemini " + c);
+        for (var y = 12; y <= fr; y++) if (c > fc && lv.map[y][c] !== ".") bad.push("okul alani dolu " + c + "," + y + lv.map[y][c]);
+      }
+      var g = lv.gateCols;
+      var e0 = explore(lv, { noBricks: true, open: 0 });
+      var e1 = explore(lv, { noBricks: true, open: 1 });
+      var e2 = explore(lv, { noBricks: true, open: 2 });
+      var eb = explore(lv, { noBricks: false, open: 2 });
+      var eg = explore(lv, { noBricks: false, open: 0 });
+      if (maxCol(e0.seen) > g[0] || maxCol(eg.seen) > g[0]) bad.push("kapi1 asildi " + maxCol(e0.seen));
+      if (maxCol(e1.seen) > g[1]) bad.push("kapi2 asildi");
+      if (maxCol(e0.seen) < g[0] - 1) bad.push("kapi1e varilamiyor " + maxCol(e0.seen) + "/" + g[0]);
+      if (maxCol(e1.seen) < g[1] - 1) bad.push("kapi2ye varilamiyor " + maxCol(e1.seen) + "/" + g[1]);
+      if (maxCol(e2.seen) < fc + 8) bad.push("okula varilamiyor (tuglasiz) " + maxCol(e2.seen) + "/" + fc);
+      var ebig = explore(lv, { noBricks: true, open: 2, big: true });
+      if (maxCol(ebig.seen) < fc + 8) bad.push("buyukken okula varilamiyor " + maxCol(ebig.seen) + "/" + fc);
+      // hamburger: tek ve alttan vurulabilir
+      var burgers = 0, reach = false;
+      lv.map.forEach(function (row, y) {
+        for (var x = 0; x < row.length; x++) if (row[x] === "M") {
+          burgers++;
+          for (var d = 2; d <= 4; d++) if (eg.seen[x + "," + (y + d)]) reach = true;
+        }
+      });
+      if (burgers !== 1) bad.push("hamburger sayisi " + burgers);
+      if (!reach) bad.push("hamburgere ilk asamada erisilemiyor");
+      // bonus balonlari ve yildizlar
+      lv.regions.forEach(function (reg, ri) {
+        var nb = 0;
+        lv.map.forEach(function (row) { for (var x = reg.start; x <= reg.end; x++) if (row[x] === "B") nb++; });
+        if (nb !== 3) bad.push("bonus balonu bolge " + (ri + 1) + ": " + nb);
+      });
+      if (cnt("*") < 6) bad.push("yildiz az " + cnt("*"));
+      if (lv.timeLimit !== 240) bad.push("sure " + lv.timeLimit);
+      if (maxCol(eb.seen) < fc + 8) bad.push("okula varilamiyor (tuglali) " + maxCol(eb.seen) + "/" + fc);
+      // balonlar
+      var miss = [];
+      e2.bubbles.forEach(function (b) {
+        var bc = Math.floor(b.cx / T), br = Math.floor(b.cy / T), ok = false;
+        for (var d = 2; d <= 4; d++) if (e2.seen[bc + "," + (br + d)]) ok = true;
+        if (!ok) miss.push(bc + "," + br);
+      });
+      if (miss.length) bad.push("balon erisilemez: " + miss.join(" "));
+      // balonların zeminden yüksekliği (satır farkı)
+      var hs = { 2: 0, 3: 0, 4: 0 };
+      e2.bubbles.forEach(function (b) {
+        var bc = Math.floor(b.cx / T), br = Math.floor(b.cy / T);
+        for (var d = 1; d <= 5; d++) { var t = (lv.map[br + d] || "")[bc]; if (t === "#" || t === "S" || t === "C") { hs[d] = (hs[d] || 0) + 1; break; } }
+      });
+      // gökyüzü
+      var sky = lv.regions.map(function (reg) {
+        var tot = 0, hit = 0, top = 99;
+        for (var y = 0; y < 12; y++) for (var x = reg.start; x <= reg.end; x++) if (lv.map[y][x] === "-") {
+          tot++;
+          if (e2.seen[x + "," + y]) { hit++; top = Math.min(top, y); }
+        }
+        return hit + "/" + tot + " ust" + top;
+      });
+      log(L + (bad.length ? "HATA " + bad.join(" | ") : "ok") + " W=" + cnt("W") + " yukseklik[4:" + hs[4] + " 3:" + hs[3] + " 2:" + hs[2] + "] tugla=" + cnt("=") + " tas=" + cnt("S") + " gok[" + sky.join("; ") + "] sutun=" + W);
+    });
+  }
+
+  // words.js / sentences.js / levels.js uyumu: oyun uyumsuz soruyu sessizce elediği için burada yakalanır
+  function contentTests() {
+    var usable = {};
+    THEMES.forEach(function (t) {
+      var S = (window.SENTENCES || {})[t.id], bad = [], en = {}, tr = {}, ans = {};
+      if (!S) { log("HATA icerik " + t.id + ": sentences.js'te tema yok"); return; }
+      t.words.forEach(function (w) {
+        if (en[w.en] || tr[w.tr]) bad.push("tekrar kelime " + w.en);
+        en[w.en] = tr[w.tr] = 1;
+        if (w.en.length > 12) bad.push("en uzun: " + w.en);
+        if (w.tr.length > 14) bad.push("tr uzun: " + w.tr);
+        if (w.en.toLowerCase() === w.tr.toLowerCase()) bad.push("en=tr: " + w.en);
+      });
+      if (t.words.length < 18) bad.push("kelime az: " + t.words.length);
+      S.fill.forEach(function (f) {
+        if (f.s.split("___").length !== 2) bad.push("bosluk isareti: " + f.s);
+        if (!en[f.a]) bad.push("cevap temada yok: " + f.a);
+        if (ans[f.a]) bad.push("cevap tekrar: " + f.a);
+        ans[f.a] = 1;
+        if (!f.tr) bad.push("ceviri yok: " + f.s);
+      });
+      var lens = [];
+      S.build.forEach(function (b) {
+        var k = b.en.trim().replace(/[.?!]$/, "").split(/\s+/), seen = {};
+        k.forEach(function (x) { if (seen[x]) bad.push("kelime tekrar: " + b.en); seen[x] = 1; });
+        if (k.length < 2 || k.length > 6) bad.push("cumle uzunlugu: " + b.en);
+        if (!b.tr) bad.push("ceviri yok: " + b.en);
+        lens.push(k.length);
+      });
+      usable[t.id] = { words: t.words.length, fill: S.fill.length, lens: lens };
+      log((bad.length ? "HATA icerik " + t.id + ": " + bad.join(" | ") : "icerik " + t.id + ": ok " + t.words.length + "/" + S.fill.length + "/" + S.build.length));
+    });
+    Object.keys(window.SENTENCES || {}).forEach(function (k) {
+      if (!THEMES.some(function (t) { return t.id === k; })) log("HATA icerik: sentences.js'te fazla tema " + k);
+    });
+    var lb = [];
+    LEVELS.forEach(function (lv) {
+      var u = usable[lv.themeId];
+      if (!u) { lb.push("B" + lv.id + " temasi yok: " + lv.themeId); return; }
+      var n = lv.regions.map(function (reg) {
+        var k = 0;
+        lv.map.forEach(function (r) { for (var c = reg.start; c <= reg.end; c++) if (r[c] === "W") k++; });
+        return k;
+      });
+      if (n[0] < lv.wordCount) lb.push("B" + lv.id + " balon az");
+      if (u.fill < lv.fillCount || n[1] < lv.fillCount) lb.push("B" + lv.id + " bosluk sorusu az");
+      var max = n[2] - lv.buildDistractors;
+      if (u.lens.filter(function (x) { return x <= max; }).length < lv.buildCount) lb.push("B" + lv.id + " cumle az");
+    });
+    log((lb.length ? "HATA icerik bolumler: " + lb.join(" | ") : "icerik bolumler: ok"));
+    log("can sabiti: " + CONFIG.LIVES);
+  }
+
+  function brickTests() {
+    function mk(rows) { return World.fromLevel({ map: rows }); }
+    var rows = [];
+    for (var i = 0; i < 15; i++) rows.push("....................");
+    rows[14] = rows[13] = "####################";
+    rows[10] = ".....===............";
+    rows[12] = "..P.................";
+    function bricks(w) { return w.tiles.map(function (r) { return r.join(""); }).join("").split("=").length - 1; }
+    function jumpAt(x, y) {
+      var w = mk(rows), p = w.player, minY = 1e9; p.x = x; p.y = y;
+      for (var f = 0; f < 5; f++) { I.endFrame(); w.update(DT); }
+      var y0 = p.y;
+      I.jump = true; I.jumpPressed = true; w.update(DT); I.endFrame();
+      for (f = 0; f < 60; f++) { w.update(DT); minY = Math.min(minY, p.y); }
+      I.reset();
+      return { n: bricks(w), parts: p.brickBroken, rise: y0 - minY };
+    }
+    var a = jumpAt(6 * T + 6, 12 * T), b = jumpAt(6 * T - 12, 12 * T), c = jumpAt(6 * T + 6, 10 * T - 30), d = jumpAt(12 * T, 12 * T);
+    log("tugla alttan: " + a.n + " (2 beklenir), iki karo arasi: " + b.n + " (2), ustten: " + c.n + " (3), bos ziplama: " + d.n + " yukselme " + d.rise.toFixed(1));
+    var w = mk(rows), p = w.player; p.x = 4 * T - 40; p.y = 10 * T + 3; p.vy = 0;
+    I.right = true; for (var f = 0; f < 12; f++) w.update(DT); I.reset();
+    log("yandan: " + bricks(w) + " (3)");
+    w = mk(rows); log("yeniden kurulum: " + bricks(w) + " (3)");
+  }
+
+  // Hamburger, büyüme/küçülme, yıldız, bonus, bayrak puanı, avatar
+  function featureTests() {
+    var rows = [];
+    for (var i = 0; i < 15; i++) rows.push("....................");
+    rows[14] = rows[13] = "####################";
+    rows[9] = ".....M..............";
+    rows[12] = "..P.................";
+    var w = World.fromLevel({ map: rows }), p = w.player, f;
+    p.x = 5 * T + 6; for (f = 0; f < 5; f++) w.update(DT);
+    I.jump = true; I.jumpPressed = true; for (f = 0; f < 60; f++) { w.update(DT); I.endFrame(); } I.reset();
+    for (f = 0; f < 30; f++) w.update(DT);
+    log("hamburger: buyuk=" + p.big + " kutu=" + p.w + "x" + p.h + " yerde=" + p.onGround + " ayak=" + (p.y + p.h) + " (468) karo=" + w.tiles[9][5]);
+    p.setBig(false, w); for (f = 0; f < 5; f++) w.update(DT);
+    log("kuculme: buyuk=" + p.big + " kutu=" + p.w + "x" + p.h + " ayak=" + (p.y + p.h) + " (468)");
+
+    Game.startLevel(2);
+    var run = Game.run; w = run.world; p = w.player; w.enemies = []; run.lives = 5;
+    p.setBig(true, w); p.hurt = true; step(1);
+    log("can kaybinda kuculme: hasar buyuk=" + p.big + " can=" + run.lives);
+    p.setBig(true, w); p.y = w.pixelHeight + 200; step(2);
+    log("can kaybinda kuculme: dusme buyuk=" + p.big + " can=" + run.lives);
+
+    var s0 = run.score, st = w.stars[0];
+    p.x = st.x; p.y = st.y; p.vy = 0; step(1);
+    log("yildiz: +" + (run.score - s0) + " (10)");
+
+    function jumpBonus(q, right) {
+      var b = q.bubbles.filter(function (x) { return (x.word.en === q.word.en) === right; })[0];
+      p.x = b.cx - p.w / 2; p.y = (Math.floor(b.cy / T) + 4) * T - p.h; p.vx = p.vy = 0; p.onGround = false; p.invuln = 9;
+      step(4);
+      I.jump = true; I.jumpPressed = true; step(30); I.reset(); step(20);
+    }
+    log("bonus sayisi: " + run.bonus.length + " (3) tabela=" + w.bonusSigns.length);
+    w.stars.forEach(function (x) { x.taken = true; });
+    var l0 = run.lives; s0 = run.score; jumpBonus(run.bonus[0], true);
+    log("bonus dogru: +" + (run.score - s0) + " (200) can degisimi=" + (run.lives - l0));
+    s0 = run.score; jumpBonus(run.bonus[1], false);
+    log("bonus yanlis: +" + (run.score - s0) + " (0) can degisimi=" + (run.lives - l0) + " kapandi=" + run.bonus[1].done + " hata=" + run.errors);
+    // Bütün aşamalar bittikten sonra da bonus seçilebilir, normal balon seçilemez
+    run.allFound = true; s0 = run.score; jumpBonus(run.bonus[2], true);
+    log("sonda bonus: +" + (run.score - s0) + " (200)");
+
+    function flagRun(jump) {
+      Game.startLevel(0);
+      var r = Game.run, w = r.world, p = w.player;
+      w.enemies = []; r.allFound = true; w.flag.open = true;
+      p.x = w.flag.x - (jump ? 92 : 60); p.y = w.flag.baseY - p.h; p.vx = jump ? 220 : 0; p.onGround = true;
+      for (var f = 0; f < 120 && !w.entering; f++) { I.right = true; if (jump) { I.jump = true; I.jumpPressed = f === 0; } step(1); }
+      I.reset();
+      var pts = r.flagPoints;
+      for (f = 0; f < 600 && Game.state === "playing"; f++) step(1);
+      return pts + "/" + Game.state + "/" + (r.score >= pts);
+    }
+    log("bayrak yerden: " + flagRun(false) + " (100) ziplayarak: " + flagRun(true) + " (400-500)");
+    Game.startLevel(0);
+    w = Game.run.world; w.enemies = []; w.player.x = w.flag.x; w.player.y = w.flag.baseY - 60; step(20);
+    log("kilitliyken bayrak: puan=" + Game.run.flagPoints + " giris=" + !!w.entering);
+
+    var cv = document.createElement("canvas").getContext("2d"), kinds = { kiz: {}, erkek: {}, "": {} }, n = 0;
+    Object.keys(kinds).forEach(function (g) {
+      for (var k = 0; k < 30; k++) {
+        var a = Entities.makeAvatar("Deneme" + k, g); kinds[g][a.hairStyle] = 1;
+        var pl = new Entities.Player(50, 50); pl.avatar = a; pl.draw(cv); n++;
+      }
+    });
+    log("avatar: cizilen=" + n + " kiz=" + Object.keys(kinds.kiz).sort().join(",") + " erkek=" + Object.keys(kinds.erkek).join(",") + " notr=" + Object.keys(kinds[""]).join(","));
+    var missing = STUDENTS.filter(function (s) { return !STUDENT_GENDERS[s]; }).length;
+    log("turu yazilmamis ogrenci: " + missing + " fazla: " + Object.keys(STUDENT_GENDERS).filter(function (g) { return STUDENTS.indexOf(g) < 0; }).length);
+  }
+
+  function groundUnder(w, b) {
+    var c = Math.floor(b.cx / T), r = Math.floor(b.cy / T);
+    for (var d = 1; d < 6; d++) if (w.isSolid(c, r + d)) return (r + d) * T;
+    return null;
+  }
+  function step(n) { for (var i = 0; i < n; i++) { window.__u(DT); I.endFrame(); } }
+  function playLevel(i) {
+    Game.startLevel(i);
+    var run = Game.run, w = run.world, fails = 0, guard = 0, jumpFail = 0;
+    w.enemies = [];
+    while (!run.allFound && guard++ < 60 && Game.state === "playing") {
+      var want;
+      if (run.phase === 0) want = run.assign.filter(function (a) { return a.word.en === run.targets[run.qIndex].en; })[0];
+      else if (run.phase === 1) want = run.assign.filter(function (a) { return a.word.en === run.fillQs[run.fIndex].a; })[0];
+      else want = run.assign.filter(function (a) { return a.token === run.sentences[run.sIndex].tokens[run.built]; })[0];
+      step(260); run.timeLeft = run.timeLimit; var b = want.bubble, gy = groundUnder(w, b), p = w.player, before = run.resolved.length, ph = run.phase, si = run.sIndex;
+      if (gy == null) { log("  zemin yok B" + (i+1) + " sutun " + b.cx / T); fails++; break; }
+      p.x = b.cx - p.w / 2; p.y = gy - p.h; p.vx = p.vy = 0; p.invuln = 5; p.jumpFromX = null; run.timeLeft = run.timeLimit; step(3);
+      I.jump = true; I.jumpPressed = true; var L0 = run.lives, c0 = Math.floor(b.cx / T); step(22); I.reset(); p.x = w.spawn.x; p.y = w.spawn.y; p.vx = p.vy = 0; p.jumpFromX = null; step(15); if (run.lives < L0) log("  can kaybi B" + (i + 1) + " asama " + ph + " sutun " + c0 + " dusme=" + (gy / T) + " karo=" + w.tileAt(c0, gy / T) + " cokenblok=" + !!w.crumbleAt[c0 + "," + (gy / T)] + " y=" + p.y.toFixed(0) + " sure=" + run.timeLeft.toFixed(0) + " state=" + Game.state);
+      if (run.resolved.length === before && run.phase === ph && run.sIndex === si && !run.allFound) {
+        jumpFail++;
+        // Yedek: Seç düğmesi
+        p.x = b.cx - p.w / 2; p.y = gy - p.h; p.vy = 0; I.selectPressed = true; step(1);
+      }
+    }
+    var errors = run.errors, flagState = Game.state;
+    // okul öncesi: kapıya değmek tek başına bitirmemeli kontrolü ayrı
+    var p2 = w.player; p2.x = w.flag.x - T * 4; p2.y = w.flag.baseY - p2.h; p2.vx = p2.vy = 0; p2.invuln = 0;
+    var entered = -1, t0 = run.timeLeft, t1, f;
+    for (f = 0; f < 600 && Game.state === "playing"; f++) {
+      I.right = !w.entering;
+      step(1);
+      if (w.entering && entered < 0) { entered = f; t0 = run.timeLeft; }
+    }
+    I.reset();
+    log("oyna B" + (i + 1) + ": son=" + Game.state + " yanlis=" + errors + " kafaVurulamayan=" + jumpFail + " giris@" + entered + " sure=" + (f - entered) + " kare, zaman durdu=" + (run.timeLeft === t0) + " can=" + run.lives);
+  }
+  function lockedTest() {
+    Game.startLevel(0);
+    var w = Game.run.world, p = w.player;
+    w.enemies = [];
+    p.x = w.school.door.x + 10; p.y = w.school.baseY - p.h; step(60);
+    log("kilitliyken okul: state=" + Game.state + " entering=" + !!w.entering);
+    var gy = [];
+    LEVELS.forEach(function (lv, i) {
+      Game.startLevel(i);
+      var w = Game.run.world, up = w.enemies.filter(function (e) { return e.y < w.baseRow * T; }).length;
+      gy.push(up + "/" + w.enemies.length + (w.camera.y !== w.maxCameraY() ? " KAM" : ""));
+    });
+    log("gokyuzunde canavar/toplam: " + gy.join(" "));
+  }
+
+  function finish() {
+    log("konsol hatalari: " + errs.length + " " + errs.slice(0, 5).join(" || "));
+    var pre = document.createElement("pre");
+    pre.id = "SONUC";
+    pre.textContent = out.join("\n");
+    document.body.appendChild(pre);
+  }
+
+  window.addEventListener("load", function () {
+    var mode = location.hash.slice(1) || "test";
+    if (mode === "test") {
+      try { staticTests(); contentTests(); brickTests(); featureTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
+      catch (e) { log("ISTISNA " + e.stack); }
+      finish();
+      return;
+    }
+    // ekran görüntüleri: shot-<bölüm>-<sahne>
+    var m = mode.split("-"), idx = +m[1] - 1, sc = m[2];
+    if (sc === "menu") { step(2); window.__r(Engine.ctx); return; }
+    Game.startLevel(idx);
+    var run = Game.run, w = run.world, p = w.player;
+    if (sc === "ground") step(5);
+    if (sc === "bonus") {
+      var mb = run.bonus[0].bubbles[1];
+      w.enemies = []; p.x = mb.cx - 12; p.y = (Math.floor(mb.cy / T) + 4) * T - p.h; w.snapCamera(); step(40);
+    }
+    if (sc === "burger" || sc === "big") {
+      for (var by = 0; by < w.rows; by++) for (var bx = 0; bx < w.cols; bx++) if (w.tiles[by][bx] === "M") { p.x = bx * T + 6; p.y = (by + 4) * T - p.h; }
+      w.enemies = []; w.snapCamera(); step(10);
+      if (sc === "big") { I.jump = true; I.jumpPressed = true; step(30); I.reset(); step(50); }
+    }
+    if (sc === "flagjump") {
+      w.enemies = []; run.allFound = true; w.flag.open = true;
+      p.x = w.flag.x - 92; p.y = w.flag.baseY - p.h; p.vx = 220; p.onGround = true; w.snapCamera();
+      for (var fq = 0; fq < 120 && !w.entering; fq++) { I.right = true; I.jump = true; I.jumpPressed = fq === 0; step(1); }
+      step(12);
+    }
+    if (sc === "avatars") {
+      w.enemies = []; w.bubbles = [];
+      step(2);
+      w.drawPlayer = function (ctx) {
+        ["kiz", "erkek", ""].forEach(function (g, gi) {
+          for (var k = 0; k < 8; k++) {
+            var pl = new Entities.Player(120 + k * 100, w.pixelHeight - 420 + gi * 120);
+            pl.anim = 1; pl.onGround = true; pl.avatar = Entities.makeAvatar("Deneme" + k * 7, g);
+            ctx.save(); ctx.translate(pl.x, pl.y); ctx.scale(1.6, 1.6); ctx.translate(-pl.x, -pl.y); pl.draw(ctx); ctx.restore();
+          }
+        });
+      };
+    }
+    if (sc === "sky" || sc === "tower" || sc === "brick") {
+      var best = null;
+      for (var r = 0; r < w.rows; r++) for (var c = 0; c < w.cols; c++) {
+        if (sc === "sky" && !best && w.tiles[r][c] === "-" && r < 12 && c > 12) best = [c + 1, r];
+        if (sc === "tower" && w.tiles[r][c] === "-" && r > 18) best = [c, 25];
+        if (sc === "brick" && !best && w.tiles[r][c] === "=" && r > 18) best = [c + 1, 25];
+      }
+      p.x = best[0] * T; p.y = best[1] * T - p.h; w.enemies = []; w.snapCamera(); step(20);
+      if (sc === "brick") { I.jump = true; I.jumpPressed = true; step(16); }
+    }
+    if (sc === "school" || sc === "schoolopen" || sc === "enter") {
+      w.enemies = [];
+      p.x = w.flag.x - T * 5; p.y = w.flag.baseY - p.h; p.facing = 1; w.snapCamera();
+      if (sc !== "school") { run.allFound = true; w.flag.open = true; }
+      step(60);
+      if (sc === "enter") { for (var q = 0; q < 400 && !(w.entering && w.entering.k > 0.35); q++) { I.right = true; step(1); } }
+    }
+    Engine.ctx.setTransform(Engine.dpr, 0, 0, Engine.dpr, 0, 0);
+    window.__r(Engine.ctx);
+  });
+})();

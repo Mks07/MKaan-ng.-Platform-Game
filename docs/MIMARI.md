@@ -1,0 +1,82 @@
+# Mimari
+
+İlgili: imzalar `CONTRACT.md`, akış `docs/OYUN-AKISI.md`, harita `docs/HARITA-VE-FIZIK.md`, veri `docs/ICERIK-VE-KAYIT.md`.
+
+## Kısıtlar
+
+- `file://` ile çalışır: ES module, `import`, `fetch` yok; derleme ve bağımlılık yok.
+- Her dosya klasik `<script>`'tir ve bir ya da birkaç global tanımlar; kod dosyaları ES5 IIFE'dir.
+- Görseller canvas ile çizilir; efektler WebAudio, okuma `speechSynthesis` ile üretilir.
+
+## Betik sırası (`index.html`)
+
+| Sıra | Dosya | Tanımladığı / değiştirdiği |
+|---|---|---|
+| 1 | `js/config.js` | `CONFIG` |
+| 2 | `data/words.js` | `THEMES` |
+| 3 | `data/names.js` | `ENEMY_NAMES` |
+| 4 | `data/students.js` | `STUDENTS`, `ADMIN_PASSWORD` |
+| 5 | `data/avatars.js` | `AVATARS` |
+| 5b | `data/genders.js` | `STUDENT_GENDERS` |
+| 6 | `data/sentences.js` | `SENTENCES` |
+| 7 | `js/levels.js` | `LEVELS` |
+| 8 | `js/stages.js` | LEVELS'i değiştirir (`LEVELS.__staged`) |
+| 9 | `js/sky.js` | LEVELS'i değiştirir (`LEVELS.__sky`) |
+| 10 | `js/storage.js` | `SaveData` |
+| 11 | `js/audio.js` | `Sound` (yüklenirken `SaveData.load` çağırır) |
+| 12 | `js/music.js` | `Music` (`Sound.output` kullanır) |
+| 13 | `js/engine.js` | `Engine`, `Input` |
+| 14 | `js/entities.js` | `Entities`, `World` |
+| 15 | `js/school.js` | `Entities.School`, `Entities.drawTurkishFlag` ekler |
+| 16 | `js/ui.js` | `UI` |
+| 17 | `js/game.js` | `Game`; `DOMContentLoaded`'da `Game.boot` |
+
+Sıra neden önemli: `js/stages.js` ve `js/sky.js` yükleme anında çalışır ve `js/sky.js`, `js/stages.js`'in yazdığı `regions` ile
+`gateCols` alanlarını kullanır. Okul ve bayrak, `World.fromLevel` ile `Flag` çiziminde çalışma anında aranır;
+yoksa oyun onlarsız sürer (okul yoksa bayrağa değmek bölümü bitirir).
+
+## Veri akışı
+
+```
+levels.js -> stages.js -> sky.js -> LEVELS -> World.fromLevel -> world
+THEMES + SENTENCES -> Game (setupPhase) -> balon metinleri
+Input -> World.update -> Player bayrakları -> Game (updatePlaying) -> can / puan / aşama
+Game -> UI.updateHUD ve ekranlar;  Game -> SaveData -> localStorage
+UI butonları -> handlers (game.js) -> durum değişimi
+```
+
+## Döngü
+
+- `Engine.start(update, render)` bir kez çağrılır ve hep çalışır; hangi işin yapılacağına `Game` durumu karar verir.
+- Sabit adım 1/60 sn, karede en çok 5 adım; kare süresi 0,25 sn ile sınırlı. Her adımdan sonra `Input.endFrame`.
+- Mantıksal alan `CONFIG.WIDTH` x `CONFIG.HEIGHT`; piksel oranı en çok 3; pencereye 16:9 sığdırılır (`applySize`).
+
+## Açılış (`Game.boot`)
+
+1. `checkContract`: `REQUIRED` tablosu. SENTENCES, STUDENTS, ENEMY_NAMES, AVATARS ve ADMIN_PASSWORD denetlenmez.
+2. `UI.init(handlers)`, `Engine.init(canvas)`.
+3. Ses tercihi (`SaveData`) ve dokunmatik tercihi (`readTouchPref`).
+4. `showMenu`; sorun varsa `UI.showError`.
+5. `buildMenuWorld`: menü arka planı, ilk bölümün balonsuz dünyası.
+6. Sekme gizlenince duraklatma dinleyicisi; `Engine.start`.
+
+## Dayanıklılık
+
+- `api()`, `S()` (game) ve `snd()` (ui) eksik ya da hatalı çağrıyı konsola yazar, oyunu durdurmaz.
+- `update` ve `render` hataları toplam en çok 5 kez yazılır. Ekran donmuş görünüyorsa konsola bak.
+- `checkWorld` başarısızsa bölüm açılmaz, menüye dönülür.
+- `localStorage` yoksa kayıt bellekte tutulur.
+
+## Dışa açık `Game`
+
+`boot`, `startLevel`, `pause`, `resume` ve salt okunur `state`, `run` (testler kullanır).
+
+## Kullanılmayan kod (güvenme)
+
+- `handlers` içindeki `onPlay` ve `onReset`: bağlı buton yok. `UI.showSettingsMessage` yalnız `onReset`'ten çağrılır.
+- `js/engine.js`'teki klavye `"select"` dalı: `actionForKey` bunu hiç döndürmez; Enter **seçmez** (yorumlar yanıltıcı).
+- `player.stomped`: `Game` okumaz.
+- `CONFIG.MAX_JUMP_UP_TILES`, `CONFIG.MAX_GAP_TILES`, `CONFIG.ROWS`: tasarım notudur, kod okumaz.
+- Bölümlerdeki `distractors`: okunmaz (bkz. `docs/OYUN-AKISI.md`, aşama 1).
+- Zararsız canavar (`friendly`) dalları: `monsterFriendly` bütün bölümlerde `false`.
+- `js/game.js` başındaki durum listesi yorumunda login ve report eksiktir.

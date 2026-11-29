@@ -1,0 +1,1092 @@
+// Kelime Koşusu - oyun durum makinesi (window.Game)
+// Durumlar: menu, map, settings, playing, paused, levelEnd, gameOver
+(function () {
+  'use strict';
+
+  var TAG = '[Kelime Koşusu]';
+  var C = window.CONFIG || {};
+  var TOUCH_PREF_KEY = 'kelimeKosusu.touchButtons';
+  var DEFAULT_COLOR = '#4F8EF7';
+
+  var warned = {};
+  function err(msg, detail) {
+    if (warned[msg]) return;
+    warned[msg] = true;
+    if (detail !== undefined) console.error(TAG + ' ' + msg, detail);
+    else console.error(TAG + ' ' + msg);
+  }
+
+  function hasFn(o, n) { return !!o && typeof o[n] === 'function'; }
+
+  // Sözleşme API'sini güvenle çağırır; tanımsızsa anlaşılır hata yazar.
+  function api(objName, fn, args) {
+    var o = window[objName];
+    if (!hasFn(o, fn)) {
+      err(objName + '.' + fn + '() tanımsız. İlgili dosyanın CONTRACT.md\'ye uyduğunu kontrol edin.');
+      return undefined;
+    }
+    try {
+      return o[fn].apply(o, args || []);
+    } catch (e) {
+      err(objName + '.' + fn + '() çalışırken hata verdi.', e);
+      return undefined;
+    }
+  }
+  function S(fn) { return api('Sound', fn, Array.prototype.slice.call(arguments, 1)); }
+
+  // ---------- Sözleşme kontrolü ----------
+  var REQUIRED = {
+    CONFIG: [],
+    THEMES: 'array',
+    LEVELS: 'array',
+    SaveData: ['load', 'save', 'setLevelResult', 'setSound', 'reset'],
+    Sound: ['setEnabled', 'unlock', 'speak', 'output', 'jump', 'correct', 'wrong', 'hurt', 'win', 'lose', 'click',
+            'brick', 'stomp', 'land', 'crumble', 'fall', 'gate', 'school', 'star', 'tick', 'grow', 'shrink', 'collect', 'flag'],
+    Music: ['play', 'stop', 'setEnabled', 'duck', 'trackFor'],
+    Engine: ['init', 'start', 'stop', 'overlaps'],
+    Input: ['reset'],
+    Entities: [],
+    World: ['fromLevel'],
+    UI: ['init', 'showMenu', 'showMap', 'showSettings', 'updateHUD', 'showHUD', 'showPause',
+         'showLevelEnd', 'showGameOver', 'setTouchEnabled', 'setPlaying', 'showScreen']
+  };
+  var FILE_OF = {
+    CONFIG: 'js/config.js', THEMES: 'data/words.js', LEVELS: 'js/levels.js', SaveData: 'js/storage.js',
+    Sound: 'js/audio.js', Music: 'js/music.js', Engine: 'js/engine.js', Input: 'js/engine.js', Entities: 'js/entities.js',
+    World: 'js/entities.js', UI: 'js/ui.js'
+  };
+
+  function checkContract() {
+    var problems = [];
+    Object.keys(REQUIRED).forEach(function (name) {
+      var v = window[name];
+      var req = REQUIRED[name];
+      if (v === undefined || v === null) {
+        problems.push('window.' + name + ' tanımsız (' + FILE_OF[name] + ' yüklenmedi ya da hatalı).');
+        return;
+      }
+      if (req === 'array') {
+        if (!Array.isArray(v) || v.length === 0) problems.push('window.' + name + ' boş olmayan bir dizi olmalı (' + FILE_OF[name] + ').');
+        return;
+      }
+      req.forEach(function (fn) {
+        if (typeof v[fn] !== 'function') problems.push(name + '.' + fn + '() tanımsız (' + FILE_OF[name] + ').');
+      });
+    });
+    if (Array.isArray(window.LEVELS)) {
+      window.LEVELS.forEach(function (lv, i) {
+        if (!lv || !findTheme(lv.themeId)) problems.push('LEVELS[' + i + '] için tema bulunamadı (themeId: ' + (lv && lv.themeId) + ').');
+      });
+    }
+    problems.forEach(function (p) { err('Sözleşme hatası: ' + p); });
+    return problems;
+  }
+
+  function checkWorld(world) {
+    var p = [];
+    if (!world) return ['World.fromLevel() bir dünya döndürmedi.'];
+    ['update', 'draw', 'respawnPlayer', 'selectableBubble'].forEach(function (fn) {
+      if (typeof world[fn] !== 'function') p.push('world.' + fn + '() tanımsız (js/entities.js).');
+    });
+    if (!world.player) p.push('world.player tanımsız (js/entities.js).');
+    if (!world.flag) p.push('world.flag tanımsız (js/entities.js).');
+    if (!Array.isArray(world.bubbles)) p.push('world.bubbles dizi değil (js/entities.js).');
+    else world.bubbles.slice(0, 1).forEach(function (b) {
+      ['setText', 'markCorrect', 'flashWrong'].forEach(function (fn) {
+        if (typeof b[fn] !== 'function') p.push('bubble.' + fn + '() tanımsız (js/entities.js).');
+      });
+    });
+    p.forEach(function (m) { err('Sözleşme hatası: ' + m); });
+    return p;
+  }
+
+  // ---------- Yardımcılar ----------
+  function findTheme(id) {
+    var list = window.THEMES || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function uniqueWords(words) {
+    var seenEn = {}, seenTr = {}, out = [];
+    (words || []).forEach(function (w) {
+      if (!w || !w.en || !w.tr) return;
+      var en = String(w.en).toLocaleLowerCase('en-US');
+      var tr = String(w.tr).toLocaleLowerCase('tr-TR');
+      if (seenEn[en] || seenTr[tr]) return;
+      seenEn[en] = seenTr[tr] = true;
+      out.push(w);
+    });
+    return out;
+  }
+
+  function defaultSave() { return { unlocked: 1, stars: {}, best: {}, sound: true }; }
+
+  function loadSave() {
+    var d = api('SaveData', 'load');
+    if (!d || typeof d !== 'object') d = defaultSave();
+    if (!d.unlocked) d.unlocked = 1;
+    if (!d.stars) d.stars = {};
+    if (!d.best) d.best = {};
+    if (typeof d.sound !== 'boolean') d.sound = true;
+    return d;
+  }
+
+  function readTouchPref() {
+    try {
+      var v = window.localStorage.getItem(TOUCH_PREF_KEY);
+      if (v === '0') return false;
+    } catch (e) { /* localStorage yok */ }
+    return true;
+  }
+  function writeTouchPref(on) {
+    try { window.localStorage.setItem(TOUCH_PREF_KEY, on ? '1' : '0'); } catch (e) { /* yok say */ }
+  }
+
+  function inputFlag(name) { return !!(window.Input && window.Input[name]); }
+  function inputReset() { if (window.Input && hasFn(window.Input, 'reset')) api('Input', 'reset'); }
+
+  // ---------- Durum ----------
+  var state = 'boot';
+  var save = defaultSave();
+  var touchEnabled = true;
+  var run = null;          // aktif bölüm
+  var bgWorld = null;      // menü arka planı
+  var bgTime = 0;
+  var booted = false;
+  var frameErrors = 0;
+
+  var currentStudent = null; // giriş yapan öğrencinin listedeki adı
+
+  function lives0() { return C.LIVES || 3; }
+
+  // ---------- Öğrenci adları ----------
+  // Büyük/küçük harf ve i/İ/ı/I farkını yok sayan karşılaştırma anahtarı.
+  function normName(s) {
+    return String(s == null ? '' : s).trim().replace(/\s+/g, ' ')
+      .toLocaleUpperCase('tr-TR').replace(/İ/g, 'I');
+  }
+
+  function studentList() {
+    var out = [], seen = {};
+    (window.STUDENTS || []).forEach(function (n) {
+      n = String(n || '').trim();
+      var k = normName(n);
+      if (n && !seen[k]) { seen[k] = true; out.push(n); }
+    });
+    return out;
+  }
+
+  function findStudent(input) {
+    var k = normName(input);
+    if (!k) return null;
+    var list = studentList();
+    for (var i = 0; i < list.length; i++) if (normName(list[i]) === k) return list[i];
+    return null;
+  }
+
+  // data/avatars.js içinde bu öğrenciye ait avatar varsa döndürür (isim büyük/küçük harf duyarsız)
+  function findAvatar(name) {
+    if (!name) return null;
+    var map = window.AVATARS || {}, k = normName(name);
+    for (var key in map) {
+      if (Object.prototype.hasOwnProperty.call(map, key) && normName(key) === k) return map[key];
+    }
+    // Özel avatarı yoksa türüne göre insan avatarı üretilir (data/genders.js)
+    if (window.Entities && hasFn(window.Entities, 'makeAvatar')) {
+      var genders = window.STUDENT_GENDERS || {}, gender = null;
+      for (var g in genders) {
+        if (Object.prototype.hasOwnProperty.call(genders, g) && normName(g) === k) gender = genders[g];
+      }
+      return window.Entities.makeAvatar(k, gender);
+    }
+    return null;
+  }
+
+  function showReport() {
+    state = 'report';
+    run = null;
+    var rows = studentList().map(function (n) {
+      var d = hasFn(window.SaveData, 'loadUser') ? window.SaveData.loadUser(n) : {};
+      return { name: n, data: d };
+    });
+    UI.showReport(rows, window.LEVELS || []);
+  }
+
+  function logout() {
+    currentStudent = null;
+    if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(null);
+    showMenu();
+  }
+
+  // ---------- Menü / harita / ayarlar ----------
+  function showMenu() {
+    state = 'menu';
+    run = null;
+    UI.showMenu();
+  }
+
+  function showMap() {
+    state = 'map';
+    run = null;
+    if (!currentStudent) { showMenu(); return; } // girişsiz bölüm haritası yok
+    save = loadSave();
+    UI.showMap(save, currentStudent);
+  }
+
+  function openSettings() {
+    state = 'settings';
+    UI.showSettings({ sound: save.sound !== false, music: !window.Music || window.Music.enabled, touch: touchEnabled });
+  }
+
+  function buildMenuWorld() {
+    bgWorld = null;
+    var lv = (window.LEVELS || [])[0];
+    if (!lv || !window.World || !hasFn(window.World, 'fromLevel')) return;
+    try {
+      var w = window.World.fromLevel(lv);
+      if (!w || typeof w.draw !== 'function') return;
+      (w.bubbles || []).forEach(function (b) { if (b) b.state = 'gone'; });
+      if (!w.camera) w.camera = { x: 0, y: 0 };
+      bgWorld = w;
+    } catch (e) {
+      err('Menü arka planı için World.fromLevel(LEVELS[0]) hata verdi; sade gradyan kullanılacak.', e);
+      bgWorld = null;
+    }
+  }
+
+  // ---------- Bölüm kurulumu ----------
+  function startLevel(index) {
+    var levels = window.LEVELS || [];
+    var level = levels[index];
+    if (!level) { err('LEVELS[' + index + '] bulunamadı.'); showMap(); return; }
+
+    var theme = findTheme(level.themeId);
+    if (!theme) {
+      err('Tema bulunamadı: "' + level.themeId + '" (data/words.js).');
+      theme = { id: level.themeId, title: '', titleEn: '', color: DEFAULT_COLOR, words: [] };
+    }
+
+    var world = null;
+    if (window.World && hasFn(window.World, 'fromLevel')) {
+      try { world = window.World.fromLevel(level); } catch (e) { err('World.fromLevel() bölüm ' + level.id + ' için hata verdi.', e); }
+    } else {
+      err('World.fromLevel() tanımsız (js/entities.js).');
+    }
+    if (checkWorld(world).length) {
+      UI.showError && UI.showError('Bölüm yüklenemedi. Ayrıntılar için tarayıcı konsoluna bakın (F12).');
+      showMenu();
+      return;
+    }
+
+    // Balonları aşama bölgelerine ayır (stages.js level.regions verir)
+    var T = C.TILE || 36;
+    var regions = level.regions || [{ start: 0, end: world.cols - 1 }];
+    var phaseBubbles = regions.map(function () { return []; });
+    world.bubbles.forEach(function (b) {
+      b.state = 'gone';
+      b.cooldown = 0;
+      if (b.bonus) return; // bonus balonları setupBonus kurar
+      var col = Math.floor(b.cx / T);
+      for (var i = 0; i < regions.length; i++) {
+        if (col >= regions[i].start && col <= regions[i].end) { phaseBubbles[i].push(b); return; }
+      }
+    });
+
+    run = {
+      index: index,
+      level: level,
+      theme: theme,
+      color: theme.color || DEFAULT_COLOR,
+      world: world,
+      phases: regions.length,
+      phase: 0,
+      phaseBubbles: phaseBubbles,
+      assign: [],
+      // Aşama 1
+      targets: [], qIndex: 0, dir: 'tr2en',
+      // Aşama 2
+      fillQs: [], fIndex: 0,
+      // Aşama 3
+      sentences: [], sIndex: 0, built: 0,
+      learned: [],
+      lives: lives0(),
+      score: 0,
+      errors: 0,
+      timeLimit: Math.max(0, +level.timeLimit || 0),
+      timeLeft: Math.max(0, +level.timeLimit || 0),
+      hintTimer: 0,
+      hintText: '',
+      noticeTimer: 0,
+      noticeText: '',
+      allFound: false,
+      bonus: [],          // gökyüzü bonus soruları (isteğe bağlı)
+      bonusPoints: 0,
+      flagPoints: 0,
+      resolved: [],
+      wrongLock: []
+    };
+
+    // Canavarlar: sınıftaki her öğrenci için bir canavar (giriş yapan öğrencinin kendisi hariç)
+    var monsterNames = enemyNameList();
+    if (hasFn(world, 'populateMonsters')) {
+      try {
+        world.populateMonsters(monsterNames.length, { friendly: !!level.monsterFriendly, speed: level.monsterSpeed || 1 });
+      } catch (e) { err('populateMonsters() hata verdi.', e); }
+    }
+    assignEnemyNames(world, index);
+    if (world.player) {
+      world.player.name = currentStudent || '';
+      world.player.avatar = findAvatar(currentStudent);
+    }
+
+    if (world.flag) world.flag.open = false;
+    if (world.player) { world.player.hurt = false; world.player.fellOut = false; world.player.jumped = false; }
+
+    inputReset();
+    showTouchButtons(true);
+    UI.showScreen(null);
+    UI.showHUD(true, run.color);
+    state = 'playing';
+    UI.setPlaying(true);
+
+    setupPhase(0);
+    setupBonus();
+    pushHUD();
+  }
+
+  // ---------- Gökyüzü bonus soruları (isteğe bağlı) ----------
+  // Her bölgede 3 altın balon ve bir tabela: tabeladaki Türkçe kelimenin İngilizcesi seçilir.
+  // Yanlış cevap can götürmez, yalnızca o bonus kapanır. Hiç çıkılmasa da bölüm biter.
+  function setupBonus() {
+    var T = C.TILE || 36, w = run.world;
+    run.bonus = [];
+    w.bonusSigns = [];
+    var pool = shuffle(uniqueWords(run.theme.words).slice());
+    (run.level.regions || []).forEach(function (reg) {
+      var bs = w.bubbles.filter(function (b) {
+        var c = Math.floor(b.cx / T);
+        return b.bonus && c >= reg.start && c <= reg.end;
+      });
+      if (bs.length < 2 || pool.length < bs.length) return;
+      var words = pool.splice(0, bs.length);
+      var order = shuffle(words.slice());
+      bs.forEach(function (b, i) {
+        b.state = 'idle';
+        try { b.setText(order[i].en, order[i]); } catch (e) { err('bubble.setText() hata verdi.', e); }
+      });
+      var mid = bs[Math.floor(bs.length / 2)];
+      var sign = { x: mid.cx, y: mid.cy + T * 4.5 + 22, text: '⭐ BONUS: ' + words[0].tr + ' = ?', done: false };
+      w.bonusSigns.push(sign);
+      run.bonus.push({ word: words[0], bubbles: bs, sign: sign, done: false });
+    });
+  }
+
+  function handleBonus(b) {
+    var q = null;
+    run.bonus.forEach(function (x) { if (x.bubbles.indexOf(b) >= 0) q = x; });
+    if (!q || q.done) return;
+    q.done = true;
+    q.sign.done = true;
+    q.sign.text = q.word.en + ' = ' + q.word.tr;
+    q.bubbles.forEach(function (x) { if (x !== b) x.state = 'gone'; });
+    if (b.word && b.word.en === q.word.en) {
+      var pts = C.POINTS_BONUS || 200;
+      run.score += pts;
+      run.bonusPoints += pts;
+      run.world.addPopup(b.cx, b.cy - 30, '+' + pts);
+      try { b.markCorrect(); } catch (e) { err('bubble.markCorrect() hata verdi.', e); }
+      S('correct');
+      S('speak', q.word.en, 'en-US');
+      run.learned.push(q.word);
+    } else {
+      b.state = 'gone';
+      S('wrong');
+      run.hintText = 'Bonus: ' + q.word.en + ' (can gitmedi)';
+      run.hintTimer = 2;
+      run.hintId = (run.hintId || 0) + 1;
+    }
+  }
+
+  // Can kaybında büyümüş karakter küçülür
+  function shrinkPlayer() {
+    var p = run.world && run.world.player;
+    if (p && p.big && hasFn(p, 'setBig')) { p.setBig(false, run.world); S('shrink'); }
+  }
+
+  // ---------- Aşamalar ----------
+  var PHASE_NAMES = ['Kelime Eşleştirme', 'Boşluk Doldurma', 'Cümle Kurma'];
+
+  function fillBubbles(bubbles, items) {
+    // items: [{ text, word, token }] -> rastgele balonlara dağıt; kalan balonlar gizli
+    // Altında zıplanacak zemin olan balonlar önce kullanılır (alttan zıplayarak seçilebilsin)
+    var T = C.TILE || 36, w = run.world;
+    function grounded(b) {
+      var c = Math.floor(b.cx / T), r0 = Math.floor(b.cy / T);
+      for (var d = 2; d <= 4; d++) if (w.isSolid(c, r0 + d)) return true;
+      return false;
+    }
+    var bs = shuffle(bubbles.filter(grounded)).concat(shuffle(bubbles.filter(function (b) { return !grounded(b); })));
+    var list = shuffle(items.slice());
+    var assign = [];
+    bs.forEach(function (b, i) {
+      if (i < list.length) {
+        b.state = 'idle';
+        b.cooldown = 0;
+        try { b.setText(list[i].text, list[i].word || null); } catch (e) { err('bubble.setText() hata verdi.', e); }
+        assign.push({ bubble: b, word: list[i].word || null, token: list[i].token || null });
+      } else {
+        b.state = 'gone';
+      }
+    });
+    run.resolved = [];
+    run.wrongLock = [];
+    return assign;
+  }
+
+  function setupPhase(k) {
+    run.phase = k;
+    var level = run.level, theme = run.theme;
+    var bubbles = run.phaseBubbles[k] || [];
+    var words = uniqueWords(theme.words);
+
+    if (k === 0) {
+      var pool = shuffle(words.slice());
+      var wc = Math.min(Math.max(1, level.wordCount | 0), pool.length, bubbles.length);
+      run.targets = pool.slice(0, wc);
+      var others = pool.slice(wc, wc + Math.max(0, bubbles.length - wc));
+      run.qIndex = 0;
+      run.assign = fillBubbles(bubbles, run.targets.concat(others).map(function (w) { return { text: w.en, word: w }; }));
+      askCurrent();
+    } else if (k === 1) {
+      var src = ((window.SENTENCES || {})[theme.id] || {}).fill || [];
+      var byEn = {};
+      words.forEach(function (w) { byEn[w.en] = w; });
+      var qs = shuffle(src.filter(function (q) { return q && byEn[q.a]; }).slice());
+      var n = Math.min(level.fillCount || 2, qs.length, bubbles.length);
+      if (n === 0) { phaseDone(k); return; }
+      run.fillQs = qs.slice(0, n).map(function (q) { return { s: q.s, a: q.a, tr: q.tr, word: byEn[q.a] }; });
+      run.fIndex = 0;
+      var answers = run.fillQs.map(function (q) { return q.word; });
+      var rest = shuffle(words.filter(function (w) { return answers.indexOf(w) < 0; }));
+      var items = answers.concat(rest.slice(0, Math.max(0, bubbles.length - answers.length)));
+      run.assign = fillBubbles(bubbles, items.map(function (w) { return { text: w.en, word: w }; }));
+    } else {
+      var bsrc = ((window.SENTENCES || {})[theme.id] || {}).build || [];
+      var maxLen = Math.max(0, bubbles.length - (level.buildDistractors || 0));
+      var sents = shuffle(bsrc.map(parseSentence).filter(function (s) { return s && s.tokens.length >= 2 && s.tokens.length <= maxLen; }));
+      var cnt = Math.min(level.buildCount || 1, sents.length);
+      if (cnt === 0) { phaseDone(k); return; }
+      run.sentences = sents.slice(0, cnt);
+      run.sIndex = 0;
+      setupSentence();
+    }
+  }
+
+  function parseSentence(s) {
+    if (!s || !s.en) return null;
+    var txt = String(s.en).trim();
+    var m = /[.?!]$/.exec(txt);
+    var punct = m ? m[0] : '.';
+    if (m) txt = txt.slice(0, -1);
+    var tokens = txt.split(/\s+/).filter(Boolean);
+    var seen = {};
+    for (var i = 0; i < tokens.length; i++) { if (seen[tokens[i]]) return null; seen[tokens[i]] = true; }
+    return { tokens: tokens, punct: punct, tr: s.tr || '', en: s.en };
+  }
+
+  function setupSentence() {
+    var sent = run.sentences[run.sIndex];
+    var bubbles = run.phaseBubbles[2] || [];
+    run.built = 0;
+    var lower = sent.tokens.map(function (t) { return t.toLowerCase(); });
+    var extra = shuffle(uniqueWords(run.theme.words).filter(function (w) {
+      return w.en.indexOf(' ') < 0 && lower.indexOf(w.en.toLowerCase()) < 0;
+    })).slice(0, run.level.buildDistractors || 0);
+    var items = sent.tokens.map(function (t) { return { text: t, token: t }; })
+      .concat(extra.map(function (w) { return { text: w.en, token: w.en, word: w }; }));
+    run.assign = fillBubbles(bubbles, items);
+  }
+
+  function phaseDone(k) {
+    run.hintTimer = 0;
+    if (k + 1 < run.phases) {
+      var world = run.world;
+      if (hasFn(world, 'openGate')) world.openGate(k);
+      // kontrol noktası: kapının hemen sağı
+      var gateCol = (run.level.gateCols || [])[k];
+      if (gateCol != null && world.spawn) {
+        var T = C.TILE || 36;
+        world.spawn = { x: (gateCol + 2) * T + (T - (C.PLAYER_W || 24)) / 2, y: (world.rows - 2) * T - (C.PLAYER_H || 30) };
+      }
+      run.noticeText = '🔓 Kapı açıldı! Sağa ilerle ➜  Aşama ' + (k + 2) + ': ' + PHASE_NAMES[k + 1];
+      run.noticeTimer = 3;
+      S('gate');
+      setupPhase(k + 1);
+    } else {
+      openFlag();
+    }
+  }
+
+  function enemyNameList() {
+    var all = [];
+    var me = normName(currentStudent);
+    (window.ENEMY_NAMES || window.STUDENTS || []).forEach(function (n) {
+      n = String(n || '').trim();
+      if (n && all.indexOf(n) < 0 && normName(n) !== me) all.push(n);
+    });
+    return all;
+  }
+
+  // ---------- Canavar isimleri ----------
+  // Her bölüm açılışında isimler rastgele dağıtılır. Aynı bölümdeki canavarlar farklı isim alır.
+  // Çeşitlilik için, bu bölümün bir önceki açılışında kullanılan isimler en sona bırakılır.
+  var lastEnemyNames = {};
+  function assignEnemyNames(world, levelIndex) {
+    var enemies = (world && world.enemies) || [];
+    if (!enemies.length) return;
+    var all = [];
+    var me = normName(currentStudent);
+    (window.ENEMY_NAMES || []).forEach(function (n) {
+      n = String(n || '').trim();
+      // öğrencinin kendi adı canavarlara verilmez (kendi adı kuşun üstünde yazar)
+      if (n && all.indexOf(n) < 0 && normName(n) !== me) all.push(n);
+    });
+    if (!all.length) return;
+    var prev = lastEnemyNames[levelIndex] || [];
+    var pool = shuffle(all.filter(function (n) { return prev.indexOf(n) < 0; }))
+      .concat(shuffle(all.filter(function (n) { return prev.indexOf(n) >= 0; })));
+    var used = [];
+    for (var i = 0; i < enemies.length; i++) {
+      var name = pool[i % pool.length];
+      if (i >= pool.length) name += ' ' + (Math.floor(i / pool.length) + 1); // isim yetmezse yine benzersiz kalsın
+      enemies[i].name = name;
+      used.push(name);
+    }
+    lastEnemyNames[levelIndex] = used;
+  }
+
+  function entryOf(b) {
+    for (var i = 0; i < run.assign.length; i++) if (run.assign[i].bubble === b) return run.assign[i];
+    return null;
+  }
+
+  function askCurrent() {
+    run.dir = run.level.mixed ? (Math.random() < 0.5 ? 'tr2en' : 'en2tr') : 'tr2en';
+    refreshBubbleTexts();
+  }
+
+  // Aşama 1: kalan tüm idle balonların metnini sorulan yöne göre günceller.
+  function refreshBubbleTexts() {
+    run.assign.forEach(function (a) {
+      var b = a.bubble;
+      if (!a.word || b.state !== 'idle' || run.resolved.indexOf(b) >= 0) return;
+      var text = run.dir === 'tr2en' ? a.word.en : a.word.tr;
+      if (b.text === text && b.word === a.word) return;
+      try { b.setText(text, a.word); } catch (e) { err('bubble.setText() hata verdi.', e); }
+    });
+  }
+
+  function openFlag() {
+    run.allFound = true;
+    run.hintTimer = 0;
+    if (run.world.flag) run.world.flag.open = true;
+  }
+
+  // ---------- Oyun içi olaylar ----------
+  function isWrongLocked(b) {
+    var now = bgTime;
+    for (var i = run.wrongLock.length - 1; i >= 0; i--) {
+      if (run.wrongLock[i].until <= now) run.wrongLock.splice(i, 1);
+      else if (run.wrongLock[i].bubble === b) return true;
+    }
+    return false;
+  }
+
+  function markRight(b) {
+    run.resolved.push(b);
+    try { b.markCorrect(); } catch (e) { err('bubble.markCorrect() hata verdi.', e); }
+    S('correct');
+    run.score += C.POINTS_CORRECT || 100;
+    run.hintTimer = 0;
+  }
+
+  function markWrong(b, hint) {
+    try { b.flashWrong(); } catch (e) { err('bubble.flashWrong() hata verdi.', e); }
+    // Güvenlik: aynı balona bekleme süresi boyunca tekrar ceza verme.
+    run.wrongLock.push({ bubble: b, until: bgTime + (C.WRONG_COOLDOWN || 1.5) });
+    S('wrong');
+    run.errors++;
+    run.hintText = hint;
+    run.hintTimer = 2;
+    run.lives--;
+    shrinkPlayer();
+    if (run.lives <= 0) gameOver('lives');
+  }
+
+  function handleBubble(b) {
+    if (b.bonus) { handleBonus(b); return; }
+    var e = entryOf(b);
+    if (!e) return;
+
+    if (run.phase === 0) {
+      var target = run.targets[run.qIndex];
+      if (!target || !e.word) return;
+      if (e.word.en === target.en) {
+        markRight(b);
+        S('speak', target.en, 'en-US');
+        run.learned.push(target);
+        run.qIndex++;
+        if (run.qIndex >= run.targets.length) phaseDone(0);
+        else askCurrent();
+      } else {
+        markWrong(b, 'Doğrusu: ' + (run.dir === 'tr2en' ? target.en : target.tr));
+      }
+    } else if (run.phase === 1) {
+      var q = run.fillQs[run.fIndex];
+      if (!q || !e.word) return;
+      if (e.word.en === q.a) {
+        markRight(b);
+        S('speak', q.s.replace('___', q.a), 'en-US');
+        run.learned.push({ en: q.s.replace('___', q.a), tr: q.tr });
+        run.fIndex++;
+        if (run.fIndex >= run.fillQs.length) phaseDone(1);
+      } else {
+        markWrong(b, 'Doğrusu: ' + q.a);
+      }
+    } else {
+      var sent = run.sentences[run.sIndex];
+      if (!sent) return;
+      var expected = sent.tokens[run.built];
+      if (e.token === expected) {
+        markRight(b);
+        run.built++;
+        if (run.built >= sent.tokens.length) {
+          S('speak', sent.tokens.join(' ') + sent.punct, 'en-US');
+          run.learned.push({ en: sent.en, tr: sent.tr });
+          run.sIndex++;
+          if (run.sIndex >= run.sentences.length) {
+            phaseDone(2);
+          } else {
+            run.noticeText = '👏 Harika! Sıradaki cümle';
+            run.noticeTimer = 1.6;
+            setupSentence();
+          }
+        } else {
+          S('speak', expected, 'en-US');
+        }
+      } else {
+        markWrong(b, 'Sıradaki kelime: ' + expected);
+      }
+    }
+  }
+
+  function loseLife(sound) {
+    run.lives--;
+    S(sound || 'hurt');
+    shrinkPlayer();
+    if (run.lives <= 0) { gameOver('lives'); return false; }
+    return true;
+  }
+
+  function gameOver(reason) {
+    run.lives = Math.max(0, run.lives);
+    state = 'gameOver';
+    inputReset();
+    if (hasFn(window.SaveData, 'recordAttempt')) window.SaveData.recordAttempt(run.level.id, false, run.errors);
+    S('lose');
+    UI.showGameOver({ reason: reason, color: run.color });
+  }
+
+  function winLevel() {
+    state = 'levelEnd';
+    inputReset();
+    var pps = C.POINTS_PER_SECOND || 5;
+    var timeBonus = run.timeLimit > 0 ? Math.max(0, Math.ceil(run.timeLeft)) * pps : 0;
+    run.score += timeBonus;
+    var timeOk = run.timeLimit <= 0 || run.timeLeft > 0;
+    var stars = (run.errors === 0 && timeOk) ? 3 : (run.errors <= 1 ? 2 : 1);
+
+    api('SaveData', 'setLevelResult', [run.level.id, stars, run.score]);
+    if (hasFn(window.SaveData, 'recordAttempt')) window.SaveData.recordAttempt(run.level.id, true, run.errors);
+    save = loadSave();
+    S('win');
+    for (var si = 0; si < stars; si++) S('star', si);
+
+    var levels = window.LEVELS || [];
+    var nextLv = levels[run.index + 1];
+    var hasNext = !!nextLv && nextLv.id <= (save.unlocked || 1);
+    var best = save.best ? (save.best[run.level.id] != null ? save.best[run.level.id] : save.best[String(run.level.id)]) : null;
+
+    UI.showLevelEnd({
+      stars: stars,
+      score: run.score,
+      timeBonus: timeBonus,
+      bonusPoints: run.bonusPoints,
+      flagPoints: run.flagPoints,
+      best: best != null ? best : null,
+      words: run.learned.slice(),
+      hasNext: hasNext,
+      color: run.color
+    });
+  }
+
+  function pause() {
+    if (state !== 'playing') return;
+    state = 'paused';
+    inputReset();
+    UI.showPause();
+  }
+
+  function resume() {
+    if (state !== 'paused' || !run) return;
+    inputReset();
+    UI.showScreen(null);
+    UI.showHUD(true, run.color);
+    state = 'playing';
+    UI.setPlaying(true);
+    pushHUD();
+  }
+
+  function pushHUD() {
+    if (!run) return;
+    var t, progress = '';
+    if (run.phase === 0) progress = run.qIndex + '/' + run.targets.length;
+    else if (run.phase === 1) progress = run.fIndex + '/' + run.fillQs.length;
+    else progress = 'Cümle ' + Math.min(run.sIndex + 1, run.sentences.length) + '/' + run.sentences.length;
+
+    if (run.allFound) {
+      t = { key: 'flag', kind: 'flag', text: 'Bayrağa zıpla, okula gir! 🚩🏫' };
+    } else if (run.hintTimer > 0) {
+      t = { key: 'hint:' + run.phase + ':' + run.errors + ':' + (run.hintId || 0), kind: 'hint', text: run.hintText };
+    } else if (run.noticeTimer > 0) {
+      t = { key: 'notice:' + run.phase + ':' + run.noticeText, kind: 'flag', text: run.noticeText };
+    } else if (run.phase === 0) {
+      var w = run.targets[run.qIndex];
+      if (!w) t = null;
+      else if (run.dir === 'tr2en') {
+        t = { key: 'q:' + run.qIndex + ':tr2en', kind: 'ask', label: 'Bul:', word: w.tr, emoji: w.emoji || '' };
+      } else {
+        t = { key: 'q:' + run.qIndex + ':en2tr', kind: 'ask', label: 'Find:', word: w.en, sub: '→ Türkçesi?', emoji: w.emoji || '' };
+      }
+    } else if (run.phase === 1) {
+      var q = run.fillQs[run.fIndex];
+      t = q ? { key: 'f:' + run.fIndex, kind: 'ask', label: 'Boşluğu doldur:', word: q.s.replace('___', '_____'), sub: q.tr } : null;
+    } else {
+      var s = run.sentences[run.sIndex];
+      if (s) {
+        var parts = s.tokens.map(function (tok, i) { return i < run.built ? tok : '___'; });
+        t = { key: 's:' + run.sIndex + ':' + run.built, kind: 'ask', label: 'Cümle kur:', word: parts.join(' ') + s.punct, sub: s.tr };
+      } else t = null;
+    }
+    UI.updateHUD({
+      lives: run.lives,
+      maxLives: lives0(),
+      score: run.score,
+      time: run.timeLimit > 0 ? run.timeLeft : null,
+      progress: progress,
+      stage: 'Aşama ' + (run.phase + 1) + '/' + run.phases + ' · ' + (PHASE_NAMES[run.phase] || ''),
+      target: t
+    });
+  }
+
+  // Okula giriş sahnesinde dokunmatik butonlar okulu örtmesin
+  function showTouchButtons(on) {
+    var el = document.getElementById('touch-controls');
+    if (el) el.style.visibility = on ? '' : 'hidden';
+  }
+
+  // ---------- Döngü ----------
+  function updatePlaying(dt) {
+    if (inputFlag('pausePressed')) { pause(); return; }
+
+    var world = run.world;
+
+    // Okula giriş sahnesi: süre, hasar ve girdi durur
+    if (world.entering) {
+      var done = world.updateEntering(dt);
+      pushHUD();
+      if (done) { showTouchButtons(true); winLevel(); }
+      return;
+    }
+
+    world.update(dt);
+    var p = world.player;
+
+    if (run.timeLimit > 0) {
+      var secBefore = Math.ceil(run.timeLeft);
+      run.timeLeft -= dt;
+      if (run.timeLeft > 0 && run.timeLeft <= 10 && Math.ceil(run.timeLeft) !== secBefore) S('tick');
+      if (run.timeLeft <= 0) {
+        run.timeLeft = 0;
+        pushHUD();
+        gameOver('time');
+        return;
+      }
+    }
+    if (run.hintTimer > 0) run.hintTimer = Math.max(0, run.hintTimer - dt);
+
+    if (p) {
+      if (p.jumped) { p.jumped = false; S('jump'); }
+      if (p.brickBroken) { p.brickBroken = false; S('brick'); }
+      if (p.stomped) { p.stomped = false; S('stomp'); }
+      if (p.crumbled) { p.crumbled = false; S('crumble'); }
+      if (p.landed) { p.landed = false; S('land'); }
+      if (p.grew) { p.grew = false; S('grow'); world.addPopup(p.x + p.w / 2, p.y - 20, 'Büyüdün!', '#9CF07A'); }
+      if (p.starsGot) {
+        var sp = p.starsGot * (C.POINTS_STAR || 10);
+        p.starsGot = 0;
+        run.score += sp;
+        run.bonusPoints += sp;
+        S('collect');
+      }
+      if (p.hurt) {
+        p.hurt = false;
+        if (!loseLife()) { pushHUD(); return; }
+      }
+      if (p.fellOut) {
+        p.fellOut = false;
+        if (!loseLife('fall')) { pushHUD(); return; }
+        world.respawnPlayer();
+      }
+    }
+
+    if (run.noticeTimer > 0) run.noticeTimer = Math.max(0, run.noticeTimer - dt);
+
+    // Seçim: balona ALTINDAN zıplayıp kafayla vurmak (bilgisayar + dokunmatik).
+    // Dokunmatik ekranlarda ayrıca "Seç" butonu yakındaki parlayan balonu seçer.
+    // Bütün aşamalar bitince yalnızca bonus balonları seçilebilir.
+    {
+      var b = hasFn(world, 'touchingBubble') ? world.touchingBubble() : null;
+      var bumped = !!b;
+      if (!b && inputFlag('selectPressed')) {
+        b = world.selectable || (hasFn(world, 'selectableBubble') ? world.selectableBubble() : null);
+      }
+      if (b && run.allFound && !b.bonus) b = null;
+      if (b && run.resolved.indexOf(b) < 0 && !isWrongLocked(b)) {
+        if (bumped && p) p.vy = Math.max(p.vy, 40); // kafa vurunca hafifçe sekme
+        handleBubble(b);
+        if (state !== 'playing') { pushHUD(); return; }
+      }
+    }
+
+    if (run.allFound && p && world.flag && world.flag.open) {
+      var onFlag = hasFn(window.Engine, 'overlaps') ? window.Engine.overlaps(p, world.flag) : false;
+      var touching = onFlag;
+      if (!touching && world.school) touching = window.Engine.overlaps(p, world.school.door);
+      if (touching) {
+        if (onFlag && hasFn(world, 'flagPoints')) {
+          run.flagPoints = world.flagPoints();
+          run.score += run.flagPoints;
+          world.addPopup(world.flag.x + 10, p.y - 24, '+' + run.flagPoints);
+          S('flag');
+        }
+        if (hasFn(world, 'startEntering') && world.startEntering(onFlag)) { showTouchButtons(false); S('school'); }
+        else winLevel();
+        pushHUD();
+        return;
+      }
+    }
+
+    pushHUD();
+  }
+
+  function updateBackground(dt) {
+    if (!bgWorld) return;
+    var range = Math.max(0, (bgWorld.pixelWidth || 0) - (C.WIDTH || 960));
+    bgWorld.camera.x = range * (0.5 - 0.5 * Math.cos(bgTime * 0.06));
+    bgWorld.camera.y = hasFn(bgWorld, 'maxCameraY') ? bgWorld.maxCameraY() : 0;
+  }
+
+  // Duruma göre arka plan müziği. Aynı parça istenirse Music kesmeden sürdürür.
+  function syncMusic() {
+    var M = window.Music;
+    if (!M) return;
+    if (state === 'playing' && run) {
+      var hurry = run.timeLimit > 0 && run.timeLeft <= 30;
+      M.play(M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
+    } else if (state === 'paused' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
+      M.play(null);
+    } else {
+      M.play('menu');
+    }
+  }
+
+  function update(dt) {
+    try {
+      syncMusic();
+      bgTime += dt;
+      if (state === 'playing' && run) {
+        updatePlaying(dt);
+      } else if (state === 'paused') {
+        if (inputFlag('pausePressed')) resume();
+      } else if (state === 'menu' || state === 'map' || state === 'settings' || state === 'login' || state === 'report') {
+        updateBackground(dt);
+      }
+    } catch (e) {
+      frameErrors++;
+      if (frameErrors <= 5) console.error(TAG + ' update() içinde hata:', e);
+    }
+  }
+
+  function drawGradient(ctx, color) {
+    var W = C.WIDTH || 960, H = C.HEIGHT || 540;
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#7cc8ff');
+    g.addColorStop(1, color || '#d9f1ff');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function render(ctx) {
+    ctx = ctx || (window.Engine && window.Engine.ctx);
+    if (!ctx) return;
+    try {
+      if (run && run.world && (state === 'playing' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
+        run.world.draw(ctx, run.color);
+      } else if (bgWorld) {
+        var t0 = (window.THEMES || [])[0];
+        bgWorld.draw(ctx, (t0 && t0.color) || DEFAULT_COLOR);
+      } else {
+        drawGradient(ctx, '#bfe6ff');
+      }
+    } catch (e) {
+      frameErrors++;
+      if (frameErrors <= 5) console.error(TAG + ' render() içinde hata:', e);
+      try { drawGradient(ctx, '#bfe6ff'); } catch (e2) { /* yok say */ }
+    }
+  }
+
+  // ---------- UI işleyicileri ----------
+  var handlers = {
+    onPlay: function () { showMap(); },
+    onStudentLoginOpen: function () { state = 'login'; run = null; UI.showLogin('student'); },
+    onAdminLoginOpen: function () { state = 'login'; run = null; UI.showLogin('admin'); },
+    onLoginBack: function () { showMenu(); },
+    onStudentLogin: function (input) {
+      if (!String(input || '').trim()) { UI.showLoginError('student', 'Lütfen adını yaz.'); return; }
+      var name = findStudent(input);
+      if (!name) {
+        UI.showLoginError('student', '"' + String(input).trim() + '" adında kayıtlı bir öğrenci yok. Adını doğru yazdığından emin ol ya da öğretmenine sor.');
+        return;
+      }
+      currentStudent = name;
+      if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(name);
+      if (hasFn(window.SaveData, 'markLogin')) window.SaveData.markLogin();
+      showMap();
+    },
+    onAdminLogin: function (pw) {
+      var expected = window.ADMIN_PASSWORD == null ? '' : String(window.ADMIN_PASSWORD);
+      if (String(pw || '') !== expected) { UI.showLoginError('admin', 'Şifre yanlış.'); return; }
+      showReport();
+    },
+    onReportBack: function () { showMenu(); },
+    onResetStudent: function (name) {
+      if (hasFn(window.SaveData, 'resetUser')) window.SaveData.resetUser(name);
+      showReport();
+    },
+    onOpenSettings: function () { openSettings(); },
+    onCloseSettings: function () { showMenu(); },
+    onMapBack: function () { logout(); },
+    onSelectLevel: function (i) {
+      var lv = (window.LEVELS || [])[i];
+      if (!lv || lv.id > (save.unlocked || 1)) return; // kilitli
+      startLevel(i);
+    },
+    onPause: function () { pause(); },
+    onResume: function () { resume(); },
+    onRestart: function () { if (run) startLevel(run.index); },
+    onRetry: function () { if (run) startLevel(run.index); },
+    onNext: function () {
+      if (!run) return;
+      var n = run.index + 1;
+      if ((window.LEVELS || [])[n]) startLevel(n); else showMap();
+    },
+    onToMap: function () { showMap(); },
+    onSoundToggle: function (on) {
+      save.sound = !!on;
+      api('SaveData', 'setSound', [!!on]);
+      S('setEnabled', !!on);
+      UI.updateSettings({ sound: !!on });
+    },
+    onMusicToggle: function (on) {
+      api('Music', 'setEnabled', [!!on]);
+      UI.updateSettings({ music: !!on });
+    },
+    onTouchToggle: function (on) {
+      touchEnabled = !!on;
+      writeTouchPref(touchEnabled);
+      UI.setTouchEnabled(touchEnabled);
+      UI.updateSettings({ touch: touchEnabled });
+    },
+    onReset: function () {
+      api('SaveData', 'reset');
+      save = loadSave();
+      S('setEnabled', save.sound !== false);
+      UI.updateSettings({ sound: save.sound !== false });
+      if (hasFn(UI, 'showSettingsMessage')) UI.showSettingsMessage('İlerleme sıfırlandı. Yeniden başlamaya hazırsın!');
+    }
+  };
+
+  // ---------- Açılış ----------
+  function boot() {
+    if (booted) return;
+    booted = true;
+
+    if (!window.UI) {
+      console.error(TAG + ' window.UI tanımsız (js/ui.js yüklenmedi). Oyun başlatılamıyor.');
+      return;
+    }
+    var problems = checkContract();
+    UI.init(handlers);
+
+    var canvas = document.getElementById('game');
+    if (!canvas) err('#game canvas elemanı bulunamadı (index.html).');
+    api('Engine', 'init', [canvas]);
+
+    save = loadSave();
+    S('setEnabled', save.sound !== false);
+
+    touchEnabled = readTouchPref();
+    UI.setTouchEnabled(touchEnabled);
+
+    showMenu();
+    if (problems.length && hasFn(UI, 'showError')) {
+      UI.showError('Bazı oyun dosyaları eksik ya da hatalı:\n• ' + problems.slice(0, 6).join('\n• ') +
+        (problems.length > 6 ? '\n…' : '') + '\nAyrıntılar için konsola bakın (F12).');
+    }
+
+    buildMenuWorld();
+
+    // Sekme gizlenince oyunu duraklat.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && state === 'playing') pause();
+    });
+
+    // Döngü bir kez başlatılır ve hep çalışır.
+    api('Engine', 'start', [update, render]);
+  }
+
+  window.Game = {
+    boot: boot,
+    startLevel: startLevel,
+    pause: pause,
+    resume: resume,
+    get state() { return state; },
+    get run() { return run; }   // test/hata ayıklama için salt okunur
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

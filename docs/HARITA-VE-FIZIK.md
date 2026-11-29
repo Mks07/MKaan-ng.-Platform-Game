@@ -1,0 +1,125 @@
+# Harita ve fizik
+
+Fizik sabitlerinin **değerleri yalnız bu belgede** ve `js/config.js`'te yazılıdır.
+
+## Harita zinciri
+
+```
+levels.js (elle, 15 satır) -> stages.js (3 aşama yan yana, 15 satır)
+  -> sky.js (üste 12 satır = 27 satır; sağa okul alanı) -> World.fromLevel
+```
+
+Dönüşüm yükleme anında, LEVELS üzerinde yerinde yapılır. `level.skyRows` dünyada `world.baseRow` olur:
+elle çizilen haritanın 0. satırı oyunda `baseRow` numaralı satırdır.
+
+## Karo tablosu
+
+Satır 0 en üsttedir. "Katı" sütunu oyuncu içindir (`isFullSolid`).
+
+| Kar. | Anlam | Katı | Kim koyar |
+|---|---|---|---|
+| `.` | boş | hayır | - |
+| `#` | zemin | evet | levels, stages, sky |
+| `=` | kırılır tuğla; alttan kafa vurunca `breakBrick` | evet | levels, sky |
+| `S` | kırılmaz taş | evet | stages (`=` yerine) |
+| `-` | tek yönlü ahşap bulut | yalnız üstten | sky |
+| `M` | hamburger tuğla: alttan kırılınca `setBig` (bölümde 1 tane, ilk aşamada) | evet | sky (`placeBurger`) |
+| `B` | gökyüzü bonus balonu (bölgede 3 tane) | - | sky |
+| `*` | toplanan yıldız (`POINTS_STAR`) | - | sky |
+| `G` | aşama kapısı sütunu | kapalıyken (göğün üstünde de) | stages, sky |
+| `C` | çöken blok (nesne): titrer, düşer, geri gelir | üstten | levels |
+| `^` | diken (karodan küçük kutu) | hayır, hasar | levels |
+| `P` | başlangıç (son haritada 1 tane) | - | levels |
+| `F` | bayrak (son haritada 1 tane); okul 3 karo sağında | - | levels |
+| `W` | balon merkezi | - | levels (stages taşıyabilir) |
+| `e` / `E` | yavaş / hızlı düşman | - | levels |
+| `H` | yatay platform sol ucu: 3 karo, 4 karo sağa gider | üstten | levels |
+| `V` | dikey platform sol ucu: 3 karo, 3 karo yukarı gider | üstten | levels |
+
+## stages.js
+
+- Aşama 1: bölümün kendi haritası. Aşama 2: aynası (`mirror`; `H` ve `V` sol ucu yeniden hesaplanır).
+  Aşama 3: temanın diğer bölümünün haritası (`pairIndex`).
+- Aralarında 6 sütunluk düz geçit (`connector`); kapı geçidin 2 numaralı sütunundadır (0'dan sayarak).
+- `fixBubbles`: balonun 2-4 satır altında kırılmaz dayanak (`#`, `S`, `C`) ister. Düz zemin genişliği tercihi
+  5, 3, 1 karo (`TIERS`). Uymayan balon bölge içinde taşınır; taşınamayıp tuğlaya dayanan kalırsa o tuğlalar `S` olur.
+  Ardından balonlar, yer varsa zeminin 4 satır üstüne (kafayla yetişilen en yüksek güvenli satır) alınır.
+
+Bölüme eklediği alanlar:
+
+| Alan | Değer (bölüm id'sine göre) |
+|---|---|
+| `regions`, `gateCols` | aşama sütun aralıkları, kapı sütunları |
+| `timeLimit` | hep `LEVEL_TIME` (`levels.js` değeri okunmaz) |
+| `fillCount` | 1-6: 2; 7-12: 3; 13-16: 4 |
+| `buildCount` | 1-8: 1; 9-16: 2 |
+| `buildDistractors` | 1-6: 0; 7-12: 1; 13-16: 2 |
+| `monsterSpeed` | 1-3: 0,5; 4-6: 0,6; 7-10: 0,8; 11-16: 1 |
+| `monsterFriendly` | hep `false` |
+
+## sky.js
+
+- `SKY_ROWS` 12 satır ekler; `SCHOOL_COLS` ile bayraktan sonra en az 18 düz sütun sağlar; kapıları göğe uzatır.
+- Üretim `lv.id` ve bölge sırasından tohumlanır (`rng`): harita her açılışta **aynıdır**.
+- Her bölgede bir tırmanma kulesi: 2 satır arayla 3'lük `-`. Kuleden iki yana yol (`path`): 3-5 karoluk `-`,
+  1-2 karo boşluk, satırlar 5-10 arası. 4 ve üstü karoluk parçanın 4 satır üstünde kırılır `=`.
+- Kulenin yeterli yeri olan ilk yanına bonus alanı: aynı satırda 3 tane 5'lik platform, 4 satır üstlerinde `B`.
+  Diğer parçaların iki ucuna `*`.
+- Yerde bölge başına en çok 2 sıra, zeminden 4 satır yukarıda 3'lük `=`.
+- Balonlardan ve hareketli platform sütunlarından kaçınır (kulenin son çare denemesi balona yaklaşabilir).
+  Kuleye yer yoksa o bölge gökyüzüsüz ve ek tuğlasız kalır.
+- **Değişmez:** yol `-` ile kurulur; `=` yalnız ektir. Bütün tuğlalar kırılsa da bölüm geçilir (test denetler).
+
+## Fizik sabitleri (`CONFIG`)
+
+| Sabit | Değer | Sabit | Değer |
+|---|---|---|---|
+| `WIDTH` x `HEIGHT` | 960 x 540 | `TILE` | 36 |
+| `GRAVITY` | 1800 | `MAX_FALL` | 900 |
+| `RUN_SPEED` | 220 | `ACCEL` / `AIR_ACCEL` | 1600 / 1100 |
+| `JUMP_VELOCITY` | -660 (testte ~115 px) | `JUMP_CUT` | 0,45 |
+| `COYOTE` | 0,1 sn | `JUMP_BUFFER` | 0,12 sn |
+| `STOMP_BOUNCE` | -480 | `PLAYER_W` x `PLAYER_H` | 24 x 30 |
+| `INVULN` | 1,5 sn | `LIVES` | 10 |
+| `ENEMY_SLOW` / `ENEMY_FAST` | 50 / 110 | `MOVING_PLATFORM_SPEED` | 60 |
+| `CRUMBLE_DELAY` | 0,5 sn | `CRUMBLE_RESPAWN` | 3 sn |
+| `WRONG_COOLDOWN` | 1,5 sn | `POINTS_CORRECT` | 100 |
+| `POINTS_PER_SECOND` | 5 | `LEVEL_TIME` | 240 sn |
+| `BIG_W` x `BIG_H` | 28 x 35 | `POINTS_BONUS` / `POINTS_STAR` | 200 / 10 |
+
+## Çarpışma
+
+- Önce `moveX`, sonra `moveY`. Kafa birden çok karoya çarparsa gövde ortasına en yakın karo sayılır (`bumpCol`, `bumpRow`).
+- `isFullSolid`: `#`, `=`, `S`, `M`, kapalı `G`; sol ve sağ dış katı. Harita üstünde yalnız kapalı kapı sütunu katı.
+- `isSolid` (canavar ve yerleşim): aynı karolar + ayakta duran `C`; harita üstü ve altı boş.
+- `isOneWayTile`: yalnız `-`. Canavarlar `-` karosunu görmez, içinden geçer.
+- Üstten basılan nesneler `world.oneWay` listesindedir (platformlar, çöken bloklar).
+- `pixelHeight + 100` altına inen oyuncu `fellOut` olur.
+
+## Varlıklar (`js/entities.js`)
+
+- `Player`: olay bayrakları `hurt`, `fellOut`, `jumped`, `stomped`, `brickBroken`, `crumbled`, `landed`; `name`, `avatar`.
+  Avatar varsa `drawAvatar`, yoksa (girişsiz) kuş çizilir. `setBig` kutuyu büyütür; `scaleK` çizim ölçeğidir (1,35).
+- `Enemy`: yürüyen / koşan; kenarda ve duvarda döner. `Monster`: `fly` (arı, yarasa), `hop`, `ghost`.
+- Üstten basınca `squash`; diğer temas `takeHit`.
+- `WordBubble`: `idle`, `correct`, `gone`; genişliği metne göre (`setText`).
+- `MovingPlatform`, `CrumbleBlock`: üstten katı, `isSurface`.
+- `Flag`: direk 5 karo çizilir, temas kutusu da 5 karodur (üstünden aşılamaz); `flagPoints` yüksekliğe göre 100-500 verir; bayrak her zaman renklidir. Kilit okul kapısında görünür.
+- `School` (`js/school.js`): 8 x 6 karo; `door`, `open`, `doorK`, `doorTarget`. Tabela `SCHOOL_NAME` sabitidir
+  (AZİMLİ ORTAOKULU). Bayrak oranları `flagImage` içindedir (2893 sayılı Kanun); değiştirme.
+- Kırılan tuğla 8 parçacık bırakır (`updateParticles`, `drawParticles`).
+
+## Canavar yerleşimi (`populateMonsters`)
+
+- Sayı = `enemyNameList` uzunluğu (`ENEMY_NAMES`, giriş yapan öğrenci hariç); her canavar ayrı ad alır (`assignEnemyNames`).
+- Haritadan en çok 4 yürüyen + 4 koşan kalır; fazlası hop / fly / ghost olur. Eksikler rastgele yerleştirilir:
+  kapı, balon, platform ve başlangıçtan uzak; yürüyen ve zıplayan düz zemin ister. 40 denemede yer bulunmazsa
+  asıl haritanın üst kısmına arı konur.
+- Zemin araması `baseRow`'dan başlar: gökyüzü katmanına canavar yerleşmez.
+
+## Kamera ve çizim
+
+- Yatay: oyuncuyu yumuşak izler. Dikey: oyuncu ekranda 250-340 px arasındaysa kamera oynamaz (`cameraTargetY`).
+  `snapCamera` anında yerleştirir; `maxCameraY` zemin görünümüdür.
+- Sıra: arka plan (paralaks), karolar, çöken bloklar, platformlar, dikenler, kapılar, okul, bayrak, canavarlar, balonlar,
+  parçacıklar, oyuncu (en üstte; okula girerken `drawPlayer` soldurur).
