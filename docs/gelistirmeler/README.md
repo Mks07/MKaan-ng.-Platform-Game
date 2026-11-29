@@ -25,3 +25,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0005](0005-can-sayisi.md) | 2026-11-29 | Can sayısı 10 | Tamamlandı |
 | [0006](0006-test-cikis-kodu-ve-ornek-adlar.md) | 2026-11-29 | Test çıkış kodu, içerik denetimi, örnek adların kaldırılması | Tamamlandı |
 | [0007](0007-bonus-hamburger-bayrak-avatar-sure.md) | 2026-11-29 | Gökyüzü bonusu, hamburger, bayrak puanı, insan avatarları, 4 dakika | Tamamlandı |
+| [0008](0008-veri-dosyalari-depoda.md) | 2026-11-29 | Öğrenci veri dosyaları depoya eklendi | Tamamlandı |

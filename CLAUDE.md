@@ -13,7 +13,7 @@ belge yetmediğinde tara. Belge ile kod çelişirse kod doğrudur; belgeyi aynı
 1. Aşağıdaki okuma haritasından işe uyan belgeyi oku. Dokunacağın klasörün `CLAUDE.md` dosyasını da
    elle oku: oturum `css/` gibi bir alt klasörden açıldıysa kardeş klasörlerinki kendiliğinden yüklenmeyebilir.
 2. `docs/gelistirmeler/README.md` indeksine bak; aynı konuda eski kayıt varsa oku.
-3. Git deposunda gizli veri dosyaları yoktur (`.gitignore`); hiçbirini ekleme. Büyük işten önce proje klasörünü yanına
+3. Büyük işten önce proje klasörünü yanına
    `ingilizce-platform-oyunu-yedek-YYYYMMDD-HHMMSS` adıyla kopyala.
 
 **İş bitince (kod, veri biçimi ya da davranış değiştiyse atlanamaz)**
