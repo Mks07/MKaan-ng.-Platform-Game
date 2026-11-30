@@ -4,7 +4,7 @@ Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-
 
 ## Durumlar
 
-`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `levelEnd`, `gameOver`.
+`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `speech`, `levelEnd`, `gameOver`.
 Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
 
 ```
@@ -55,7 +55,8 @@ aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sent
 - `fillBubbles` altında zemin olan balonlara öncelik verir, artan balonları gizler.
 
 **Aşama bitince (`phaseDone`):** `openGate(k)`; kontrol noktası kapının 2 sütun sağı (en alttaki iki satırın zemin
-olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `openFlag` (`allFound`, `flag.open`).
+olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `openFlag`: 4. sınıfta telaffuz açıksa önce o aşama
+(`docs/TELAFFUZ.md`), sonra `unlockSchool` (`allFound`, `flag.open`).
 
 ## Balon seçimi
 
@@ -104,7 +105,7 @@ sahne bitince ve `startLevel`'da geri açılır.
 
 ## Ekranlar ve HUD
 
-- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher.
+- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher, speech.
   `UI.showScreen(null)` hepsini kapatır.
 - `pushHUD` oyun sürerken her adımda `UI.updateHUD` çağırır. Hedef şeridi önceliği: okula gir > ipucu > bildirim > soru.
 - Can göstergesi: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).

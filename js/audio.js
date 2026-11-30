@@ -136,7 +136,7 @@
       refreshVoices();
     },
 
-    speak: function (text, lang) {
+    speak: function (text, lang, rate) {
       if (!Sound.enabled || !text) return;
       try {
         var ss = window.speechSynthesis;
@@ -145,7 +145,7 @@
         ss.cancel();
         var u = new Utt(String(text));
         u.lang = lang || "en-US";
-        u.rate = 0.9;
+        u.rate = rate || 0.9;
         u.pitch = 1;
         var v = pickVoice(u.lang);
         if (v) u.voice = v;

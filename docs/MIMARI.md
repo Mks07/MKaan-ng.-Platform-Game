@@ -34,6 +34,7 @@
 | 14 | `js/entities.js` | `Entities`, `World` |
 | 15 | `js/school.js` | `Entities.School`, `Entities.drawTurkishFlag` ekler |
 | 15b | `js/teacher.js` | `Entities.Teacher`, `placeTeachers`, `drawTeacherPortrait` ekler |
+| 15c | `js/telaffuz.js` | `Telaffuz` |
 | 16 | `js/ui.js` | `UI` |
 | 17 | `js/game.js` | `Game`; `DOMContentLoaded`'da `Game.boot` |
 

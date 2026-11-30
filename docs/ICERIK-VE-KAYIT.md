@@ -88,7 +88,7 @@ Ham alanlar: `id`, `themeId`, `name`, `wordCount`, `distractors` (okunmaz), `mix
 | `kelimeKosusu.music` | `"0"` / `"1"`, ortak (`js/music.js` yazar) |
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
 
-Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev }`
+Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say }`
 (`stars`, `best`, `tries` bölüm id'sine göre; tarihler ISO metni).
 
 - Anahtar listedeki özgün yazımdır: **listede ad yazımı değişirse eski kayıt görünmez olur.**

@@ -182,6 +182,32 @@
       </div>
     </section>
 
+    <!-- Telaffuz (4. sınıf) -->
+    <section id="screen-speech" class="screen hidden">
+      <div class="panel panel-teacher">
+        <div class="teacher-body">
+          <canvas id="speech-portrait" class="teacher-portrait" width="260" height="420" aria-hidden="true"></canvas>
+          <div class="teacher-text">
+            <h2 class="panel-title">🎤 Telaffuz <span id="speech-progress" class="map-user"></span></h2>
+            <p id="speech-word" class="speech-word"></p>
+            <p id="speech-tr" class="speech-tr"></p>
+            <p id="speech-msg" class="speech-msg" role="status"></p>
+            <div id="speech-options" class="btn-row speech-options hidden"></div>
+            <div id="speech-offer" class="speech-offer hidden">
+              <span id="speech-offer-text"></span>
+              <button id="speech-nomic" class="btn btn-small btn-orange" type="button">🎧 Dinleyerek devam et</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="speech-map" class="btn btn-small btn-gray" type="button">🗺 Harita</button>
+          <button id="speech-hear" class="btn btn-blue" type="button">🔊 Dinle</button>
+          <button id="speech-mic" class="btn btn-big btn-green" type="button">🎤 Söyle</button>
+        </div>
+        <p class="speech-note">Mikrofon yalnız 🎤 butonuna basınca açılır. Oyun sesini kaydetmez; konuşmanı yazıya tarayıcın çevirir.</p>
+      </div>
+    </section>
+
     <!-- Bölüm sonu -->
     <section id="screen-levelend" class="screen hidden">
       <div class="panel panel-end">
@@ -235,6 +261,7 @@
   <script src="js/entities.js"></script>
   <script src="js/school.js"></script>
   <script src="js/teacher.js"></script>
+  <script src="js/telaffuz.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
 </body>

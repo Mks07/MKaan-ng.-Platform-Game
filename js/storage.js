@@ -105,6 +105,13 @@
       return SaveData.save(d);
     },
 
+    // Telaffuz aşaması: 2 söyleyerek, 1 dinleyerek geçti (en iyisi kalır)
+    setSpeech: function (levelId, value) {
+      var d = SaveData.load(), k = String(toInt(levelId, 0));
+      d.say[k] = Math.max(d.say[k] || 0, toInt(value, 0));
+      return SaveData.save(d);
+    },
+
     // Her bölüm denemesinin sonunda (kazansa da kaybetse de) çağrılır
     recordAttempt: function (levelId, won, mistakes) {
       var d = SaveData.load();

@@ -37,3 +37,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0017](0017-ilkokul-adi.md) | 2026-11-30 | 4. sınıfta okul adı AZİMLİ İLKOKULU | Tamamlandı |
 | [0018](0018-ayri-ogrenci-eski-numaralar.md) | 2026-11-30 | Aynı adlı iki öğrenci, eski numaraların silinmesi | Tamamlandı |
 | [0019](0019-toplu-sifirlama.md) | 2026-11-30 | Bütün ilerlemeleri sıfırlama butonu | Tamamlandı |
+| [0020](0020-telaffuz-asamasi.md) | 2026-11-30 | 4. sınıfta telaffuz aşaması | Kısmen |

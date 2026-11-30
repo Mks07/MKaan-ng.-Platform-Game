@@ -15,7 +15,8 @@
     student: 'screen-student',
     admin: 'screen-admin',
     report: 'screen-report',
-    teacher: 'screen-teacher'
+    teacher: 'screen-teacher',
+    speech: 'screen-speech'
   };
   var lastReport = null; // CSV için son rapor verisi: [{ grade, label, levels, rows }]
   var reportGrade = 5;   // raporda açık olan sınıf sekmesi
@@ -129,6 +130,15 @@
       if (tab) tab.addEventListener('click', function (e) { e.preventDefault(); reportGrade = g; renderReport(); });
     });
     bind('teacher-close', 'onTeacherClose');
+    bind('speech-hear', 'onSpeechHear');
+    bind('speech-mic', 'onSpeechMic');
+    bind('speech-nomic', 'onSpeechFallback');
+    bind('speech-map', 'onToMap');
+    var so = $('speech-options');
+    if (so) so.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-pick]') : null;
+      if (b) fire('onSpeechPick', +b.getAttribute('data-pick'));
+    });
     bind('menu-admin', 'onAdminLoginOpen');
     bind('student-back', 'onLoginBack');
     bind('admin-back', 'onLoginBack');
@@ -287,6 +297,8 @@
     return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
+  function countSay(say, v) { return Object.keys(say || {}).filter(function (k) { return say[k] === v; }).length; }
+
   function summarize(r, levels) {
     var s = r.data || {};
     var stars = s.stars || {};
@@ -298,7 +310,8 @@
       totalBest += (s.best && (s.best[lv.id] || s.best[String(lv.id)])) || 0;
     });
     return { done: done, stars: totalStars, score: totalBest, plays: s.plays || 0, wins: s.wins || 0, mistakes: s.mistakes || 0,
-             lastPlayed: s.lastPlayed, lastLogin: s.lastLogin, starMap: stars, unlocked: s.unlocked || 1 };
+             lastPlayed: s.lastPlayed, lastLogin: s.lastLogin, starMap: stars, unlocked: s.unlocked || 1,
+             said: countSay(s.say, 2), heard: countSay(s.say, 1) };
   }
 
   // groups: [{ grade, label, levels, rows: [{ name, data: SaveData kaydı, listed }] }]
@@ -340,7 +353,9 @@
       table.innerHTML = '';
       var thead = el('thead');
       var hr = el('tr');
-      ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Son oynama'].forEach(function (h) {
+      var heads = ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Son oynama'];
+      if (group.speech) heads.splice(6, 0, 'Telaffuz');
+      heads.forEach(function (h) {
         hr.appendChild(el('th', null, h));
       });
       levels.forEach(function (lv) {
@@ -372,6 +387,7 @@
         tr.appendChild(el('td', null, m.score));
         tr.appendChild(el('td', null, m.plays ? (m.plays + ' (' + m.wins + ' başarılı)') : '—'));
         tr.appendChild(el('td', null, m.plays ? m.mistakes : '—'));
+        if (group.speech) tr.appendChild(el('td', null, m.said + m.heard ? '🎤 ' + m.said + (m.heard ? ' · 🎧 ' + m.heard : '') : '—'));
         tr.appendChild(el('td', 'r-date', m.plays ? fmtDate(m.lastPlayed) : (m.lastLogin ? 'Giriş: ' + fmtDate(m.lastLogin) : 'Henüz oynamadı')));
         levels.forEach(function (lv) {
           var st = m.starMap[lv.id] || m.starMap[String(lv.id)] || 0;
@@ -392,7 +408,7 @@
       });
       if (!rows.length) {
         var etr = el('tr'), etd = el('td', null, 'Bu cihazda henüz ' + group.label + ' öğrencisi giriş yapmadı.');
-        etd.colSpan = levels.length + 8;
+        etd.colSpan = levels.length + 9;
         etr.appendChild(etd);
         tbody.appendChild(etr);
       }
@@ -412,12 +428,12 @@
     // İki sınıf tek dosyada; bölüm sütunu sayısı en çok bölümü olan sınıfa göredir
     var levels = [];
     lastReport.forEach(function (g) { if (g.levels.length > levels.length) levels = g.levels; });
-    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Son oynama', 'Son giriş'];
+    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Telaffuz (söyledi)', 'Telaffuz (dinledi)', 'Son oynama', 'Son giriş'];
     levels.forEach(function (lv) { head.push('B' + lv.id + ' yıldız'); });
     var lines = [head];
     lastReport.forEach(function (g) { g.rows.forEach(function (r) {
       var m = summarize(r, g.levels);
-      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
+      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.said, m.heard, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
       levels.forEach(function (lv, i) { row.push(i < g.levels.length ? (m.starMap[lv.id] || m.starMap[String(lv.id)] || 0) : ''); });
       lines.push(row);
     }); });
@@ -662,6 +678,48 @@
     showScreen('teacher');
   }
 
+  // ---------- Telaffuz ----------
+  // d: { index, total, word, tr, emoji, mode: "mic"|"listen", busy, msg, kind: ""|"ok"|"bad", offer, options, color }
+  function showSpeech(d) {
+    d = d || {};
+    setPlaying(false);
+    function text(id, t) { var e = $(id); if (e) e.textContent = t; }
+    function show(id, on) { var e = $(id); if (e) e.classList.toggle('hidden', !on); }
+    var listen = d.mode === 'listen';
+    text('speech-progress', d.index + ' / ' + d.total);
+    text('speech-word', listen ? '🎧' : ((d.emoji ? d.emoji + ' ' : '') + d.word));
+    text('speech-tr', d.tr || '');
+    text('speech-msg', d.msg || '');
+    var m = $('speech-msg');
+    if (m) m.className = 'speech-msg ' + (d.kind || '');
+    show('speech-mic', !listen);
+    var mic = $('speech-mic');
+    if (mic) {
+      mic.disabled = !!d.busy;
+      mic.textContent = d.busy ? '🔴 Dinliyorum…' : '🎤 Söyle';
+    }
+    var hear = $('speech-hear');
+    if (hear) hear.disabled = !!d.busy;
+    show('speech-offer', !listen && !!d.offer && !d.busy);
+    text('speech-offer-text', d.offer || '');
+    show('speech-options', listen);
+    var box = $('speech-options');
+    if (box) {
+      box.innerHTML = '';
+      (d.options || []).forEach(function (o, i) {
+        var b = el('button', 'btn btn-blue', o);
+        b.type = 'button';
+        b.setAttribute('data-pick', String(i));
+        box.appendChild(b);
+      });
+    }
+    var E = window.Entities;
+    if (E && E.drawTeacherPortrait) E.drawTeacherPortrait($('speech-portrait'));
+    var panel = document.querySelector('#screen-speech .panel');
+    if (panel && d.color) panel.style.borderColor = d.color;
+    if (currentScreen !== 'speech') showScreen('speech');
+  }
+
   // ---------- Bölüm sonu ----------
   // d: { title, stars, score, timeBonus, best, words:[{en,tr,emoji}], hasNext, color }
   function showLevelEnd(d) {
@@ -763,6 +821,7 @@
     updateHUD: updateHUD,
     showPause: showPause,
     showTeacher: showTeacher,
+    showSpeech: showSpeech,
     showLevelEnd: showLevelEnd,
     showGameOver: showGameOver,
     setTouchEnabled: setTouchEnabled,

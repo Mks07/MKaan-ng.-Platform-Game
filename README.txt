@@ -128,6 +128,11 @@ Dokunmatik butonlar Ayarlar > "Dokunmatik butonları göster" ile gizlenebilir
 Telefon: Oyun hep yatay görünür. Telefon dik tutulursa görüntü yan döner; telefonu
   yan çevirin. Yalnız ad ve şifre yazılan ekranlar dik kalır (klavye için).
 
+Telaffuz (4. sınıf): Bölüm sonunda öğrenci kelimeyi dinler, mikrofona söyler; doğru
+  anlaşılmadan okul açılmaz. Mikrofonu çalışmayan dinleyip seçerek geçer; raporda
+  🎤 söyleyerek, 🎧 dinleyerek geçilen bölüm sayısıdır. js/config.js içindeki
+  SPEECH_STAGE ile açılır; kapalıyken site adresine ?telaffuz=1 ekleyip deneyin.
+
 Süre, bonus ve avatar:
   Her bölümün süresi 4 dakikadır (js/config.js, LEVEL_TIME).
   Gökyüzü isteğe bağlıdır: yıldız 10, altın balonlu bonus sorusu 200 puan.

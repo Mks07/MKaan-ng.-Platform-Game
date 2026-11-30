@@ -651,6 +651,100 @@
   // Söz zincirlerinin ilerlemesi için n mikro görev bekler
   function wait(n) { var q = Promise.resolve(); for (var i = 0; i < n; i++) q = q.then(function () { }); return q; }
 
+  // Telaffuz: kelime seçimi, karşılaştırma, sahte tanıyıcıyla bütün akış
+  function speechTests() {
+    var o = [], bad = [], few = 99;
+    Grades.set(4);
+    log("telaffuz kapali: " + Telaffuz.enabled + " (false)");
+    THEMES.forEach(function (t) {
+      var el = t.words.filter(Telaffuz.eligible);
+      few = Math.min(few, el.length);
+      el.forEach(function (w) {
+        if (!Telaffuz.match(w.en, [w.en]) || !Telaffuz.match(w.en, ["it is a " + w.en.toUpperCase() + "."])) bad.push("eslesmedi " + w.en);
+        t.words.forEach(function (x) { if (x !== w && Telaffuz.match(w.en, [x.en])) bad.push(x.en + " yerine gecti: " + w.en); });
+      });
+    });
+    log((bad.length ? "HATA telaffuz: " + bad.join(" | ") : "telaffuz kelime: ok en az " + few));
+    var M = Telaffuz.match;
+    log("eslesme: " + [M("thirty", ["30"]), M("pencil case", ["pencilcase"]), M("yoghurt", ["yogurt"]), M("moustache", ["mustache"]), M("coloring", ["colouring"]), M("window", ["widow", "window"]), M("teacher", ["teachers"])].join(",") +
+      " / " + [M("window", ["widow"]), M("thirty", ["13"]), M("pencil", ["pen"]), M("door", [""]), M("door", []), M("apple", ["I like to eat a big red apple with my friends"]), M("winter", ["water"])].join(","));
+    var next = [], started = 0, live = null;
+    function Fake() {
+      var self = this;
+      this.start = function () {
+        started++; live = self;
+        var r = next.shift();
+        if (r === "wait") return;
+        Promise.resolve().then(function () {
+          if (r === "nospeech" || r === "not-allowed" || r === "network") self.onerror && self.onerror({ error: r });
+          else if (self.onresult) { var l = r.map(function (x) { return { transcript: x }; }); self.onresult({ results: [l] }); }
+        });
+      };
+      this.abort = function () { };
+    }
+    Telaffuz._force(true, Fake);
+    function $(id) { return document.getElementById(id); }
+    function mic(r) { next = [r]; $("speech-mic").click(); return wait(12); }
+    function begin(i) {
+      Game.startLevel(i);
+      var run = Game.run; run.world.enemies = [];
+      run.phase = 2; run.sIndex = run.sentences.length;
+      run.timeLeft = 100; Game._test.openFlag();
+      var f; for (f = 0; f < 200 && Game.state === "playing"; f++) step(1);
+      return run;
+    }
+    var run, p = Promise.resolve(), w0, sc;
+    function then(fn) { p = p.then(fn); }
+    then(function () {
+      run = begin(0); sc = run.score;
+      o.push(Game.state + "/" + UI.currentScreen + " sure=" + (run.timeLeft === 100) + " kilitli=" + (!run.allFound && !run.world.flag.open) + " kelime=" + run.speech.words.length);
+      w0 = run.speech.words[0].en;
+      return mic(["bambaska bir sey"]);
+    });
+    then(function () { o.push("yanlis=" + run.speech.i + "/" + run.speech.wrong + " can=" + (run.lives === CONFIG.LIVES) + " hata=" + run.errors + " duyulan=" + /bambaska/.test($("speech-msg").textContent)); return mic("nospeech"); });
+    then(function () { o.push("sessiz=" + run.speech.wrong + " teklif=" + !$("speech-offer").classList.contains("hidden")); $("speech-nomic").click(); o.push("teklifsiz gecilemez=" + (run.speech.mode === "mic")); return mic(["the " + w0]); });
+    then(function () { o.push("dogru=" + run.speech.i + " puan=" + (run.score - sc)); w0 = run.speech.words[1].en; return mic(["x"]); });
+    [1, 2, 3].forEach(function () { then(function () { return mic(["x"]); }); });
+    then(function () { o.push("dortte ayni=" + (run.speech.words[1].en === w0)); return mic(["x"]); });
+    then(function () { o.push("beste degisti=" + (run.speech.words[1].en !== w0 && run.speech.wrong === 0)); return mic([run.speech.words[1].en]); });
+    then(function () {
+      o.push("bitti=" + Game.state + "/" + run.allFound + "/" + run.world.flag.open);
+      log("telaffuz akis: " + o.join(" ")); o = [];
+      var pl = run.world.player; pl.x = run.world.flag.x - T * 4; pl.y = run.world.flag.baseY - pl.h;
+      for (var f = 0; f < 700 && Game.state === "playing"; f++) { I.right = !run.world.entering; step(1); }
+      I.reset();
+      o.push("son=" + Game.state + " kayit=" + SaveData.load().say["1"]);
+      run = begin(11); o.push("ileri bolumde kelime=" + run.speech.words.length);
+      return mic("not-allowed");
+    });
+    then(function () { o.push("izinsiz teklif=" + !$("speech-offer").classList.contains("hidden")); $("speech-nomic").click(); o.push("dinleme=" + run.speech.mode + "/" + document.querySelectorAll("[data-pick]").length + " gizli=" + ($("speech-word").textContent.indexOf(run.speech.words[0].en) < 0)); });
+    then(function () {
+      var bad = run.speech.options.findIndex(function (x) { return x !== run.speech.words[0]; });
+      document.querySelectorAll("[data-pick]")[bad].click();
+      o.push("yanlis secim=" + run.speech.i + " can=" + (run.lives === CONFIG.LIVES));
+      for (var k = 0; k < 3; k++) document.querySelectorAll("[data-pick]")[run.speech.options.indexOf(run.speech.words[run.speech.i])].click();
+      o.push("gecti=" + run.allFound + "/" + run.speech.skipped);
+      var pl = run.world.player; pl.x = run.world.flag.x - T * 4; pl.y = run.world.flag.baseY - pl.h;
+      for (var f = 0; f < 700 && Game.state === "playing"; f++) { I.right = !run.world.entering; step(1); }
+      I.reset();
+      o.push("kayit=" + SaveData.load().say["12"]);
+      run = begin(2);
+      next = ["wait"]; $("speech-mic").click();
+      o.push("dinlerken=" + $("speech-mic").disabled);
+      $("speech-map").click();
+      return wait(12);
+    });
+    then(function () {
+      o.push("haritaya cikis=" + (Game.state !== "speech"));
+      Grades.set(5); Game.startLevel(0); Game._test.openFlag();
+      o.push("5. sinif=" + !!Game.run.speech + "/" + Game.run.allFound);
+      Telaffuz._force(null, null);
+      log("telaffuz kayit: " + o.join(" "));
+      SaveData.reset();
+    });
+    return p;
+  }
+
   // Dik telefonda yatay döndürme
   function screenTests() {
     var iw = window.innerWidth, ih = window.innerHeight, o = [];
@@ -685,7 +779,7 @@
     if (mode === "test") {
       try { staticTests(); contentTests(); brickTests(); featureTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
       catch (e) { log("ISTISNA " + e.stack); }
-      cloudTests().then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(cloudTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
@@ -711,6 +805,11 @@
     Game.startLevel(idx);
     var run = Game.run, w = run.world, p = w.player;
     if (sc === "ground") step(5);
+    if (sc === "speech" || sc === "speechlisten") {
+      Telaffuz._force(true, function () { });
+      w.enemies = []; run.phase = 2; run.sIndex = run.sentences.length; Game._test.openFlag(); step(150);
+      if (sc === "speechlisten") { run.speech.offer = "x"; document.getElementById("speech-nomic").click(); }
+    }
     if (sc === "teacher" || sc === "card") {
       var tt = w.teachers[0];
       w.enemies = []; window.__keepCard = true;

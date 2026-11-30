@@ -20,6 +20,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `Birlestir` | `js/birlestir.js` (sunucuda `require`) |
 | `SaveData` | `js/storage.js` |
 | `Bulut` | `js/bulut.js` |
+| `Telaffuz` | `js/telaffuz.js` |
 | `Sound` | `js/audio.js` |
 | `Music` | `js/music.js` |
 | `Ekran` | `js/ekran.js` |
@@ -93,10 +94,18 @@ POST /api/kayit { op: "sync", id, data } | { op: "report", pw } | { op: "reset",
   200 tamam, 401 şifre, 404 öğrenci yok, 429 çok deneme, 503 veritabanı bağlı değil
 ```
 
+## Telaffuz
+
+```
+enabled  supported  eligible(kelime)  match(hedef, [metin]) -> bool  abort()
+listen() -> Promise({ status: "ok"|"unsupported"|"denied"|"network"|"nospeech"|"error"|"aborted", heard? })
+SaveData.setSpeech(levelId, 2|1)   kayit.say = { bölüm: 2 söyledi | 1 dinledi }
+```
+
 ## Sound
 
 ```
-enabled  setEnabled(bool)  unlock()  speak(metin, dil = "en-US")
+enabled  setEnabled(bool)  unlock()  speak(metin, dil = "en-US", hiz = 0.9)
 output(create) -> { ctx, master } | null
 jump() land() brick() stomp() crumble() correct() wrong() hurt() fall() gate() school()
 grow() shrink() collect() flag() win() star(i) lose() tick() click()
@@ -169,6 +178,7 @@ snapCamera()  updateCamera(dt)  cameraTarget()  cameraTargetY()  maxCameraY()
 init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive()
 showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count })  showLoginError(tur, metin)
 showMap(kayit, ad, sinifAdi)  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not)
+showSpeech({ index, total, word, tr, emoji, mode, busy, msg, kind, offer, options, color })
 showReportNote(metin)  setLoginBusy(bool)
 showTeacher({ title, unit, hint, clue, tip: { en, tr }|null, color })
 showSettings({ sound, music, touch })  updateSettings({ sound, music, touch })  showSettingsMessage(metin)
@@ -181,7 +191,7 @@ showGameOver({ reason: "lives"|"time", color })
 setTouchEnabled(bool)  setPlaying(bool)
 ```
 
-`handlers`: `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
+`handlers`: `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onSpeechHear`, `onSpeechMic`, `onSpeechFallback`, `onSpeechPick(i)`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
 `onResetStudent(ad, sinif)`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
 `onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
 

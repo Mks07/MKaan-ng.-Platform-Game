@@ -300,6 +300,7 @@
       return {
         grade: g,
         label: d.label,
+        speech: !!d.teacher, // telaffuz sütunu
         levels: d.levels || [],
         rows: studentList(g).map(function (n) {
           return { name: n, label: displayName(n, g), data: reportData(n, g), listed: isListed(n, g) };
@@ -324,6 +325,7 @@
   }
 
   function showMap() {
+    if (window.Telaffuz) window.Telaffuz.abort();
     state = 'map';
     run = null;
     if (!currentStudent) { showMenu(); return; } // girişsiz bölüm haritası yok
@@ -689,7 +691,167 @@
     });
   }
 
+  // ---------- Telaffuz aşaması (4. sınıf, js/telaffuz.js) ----------
+  // Cümle kurma bitince hoca kelimeleri söyletir; doğru söylenmeden okul açılmaz. Can ve süre gitmez.
+  // Mikrofon kullanılamıyorsa dinleyip seçerek geçilir ve bu kayda ayrı yazılır.
+  var SPEECH_SWAP = 5;    // bu kadar yanlıştan sonra başka kelime
+  var SPEECH_SILENT = 6;  // bu kadar sessiz denemeden sonra dinleyerek geçme sunulur
+
+  function speechOn() {
+    return !!(gradeData().teacher && window.Telaffuz && window.Telaffuz.enabled && hasFn(UI, 'showSpeech'));
+  }
+
+  function speechPool() {
+    var words = uniqueWords(run.theme.words).filter(window.Telaffuz.eligible);
+    var mine = words.filter(function (w) { return run.targets.indexOf(w) >= 0; });
+    return shuffle(mine).concat(shuffle(words.filter(function (w) { return mine.indexOf(w) < 0; })));
+  }
+
+  function startSpeech() {
+    var pool = speechPool(), n = Math.min(run.level.id <= 10 ? 2 : 3, pool.length);
+    if (!n) { unlockSchool(); return; }
+    run.speech = { wait: 1.2, words: pool.slice(0, n), spare: pool.slice(n), i: 0, wrong: 0, silent: 0, net: 0,
+                   mode: 'mic', offer: '', skipped: false, busy: false, msg: '', kind: '', options: [] };
+    run.noticeText = '🎤 Son aşama: Müzeyyen Hoca ile telaffuz!';
+    run.noticeTimer = 3;
+  }
+
+  function speechMsg(kind, text) { run.speech.kind = kind; run.speech.msg = text; }
+
+  function renderSpeech() {
+    var s = run.speech, w = s.words[s.i];
+    UI.showSpeech({
+      index: s.i + 1, total: s.words.length, word: w.en, tr: w.tr, emoji: w.emoji || '', mode: s.mode, busy: s.busy,
+      msg: s.msg, kind: s.kind, offer: s.offer, options: s.options.map(function (x) { return x.en; }), color: run.color
+    });
+  }
+
+  function askSpeech() {
+    var s = run.speech, w = s.words[s.i];
+    s.wrong = 0;
+    if (s.mode === 'listen') {
+      var others = shuffle(uniqueWords(run.theme.words).filter(function (x) { return x !== w; })).slice(0, 3);
+      s.options = shuffle(others.concat([w]));
+      speechMsg('', 'Dinle ve doğru kelimeyi seç.');
+    } else if (!s.msg) speechMsg('', 'Önce dinle, sonra 🎤 butonuna basıp söyle.');
+    renderSpeech();
+    S('speak', w.en, 'en-US');
+  }
+
+  function openSpeech() {
+    state = 'speech';
+    inputReset();
+    if (!window.Telaffuz.supported) run.speech.offer = 'Bu tarayıcı ses tanımayı desteklemiyor.';
+    askSpeech();
+  }
+
+  function speechNext() {
+    var s = run.speech, w = s.words[s.i];
+    run.score += C.POINTS_CORRECT || 100;
+    run.learned.push(w);
+    S('correct');
+    s.i++;
+    s.options = [];
+    if (s.i < s.words.length) {
+      speechMsg('ok', 'Harika! Sıradaki kelime:');
+      askSpeech();
+      return;
+    }
+    s.finished = true;
+    UI.showScreen(null);
+    UI.showHUD(true, run.color);
+    state = 'playing';
+    UI.setPlaying(true);
+    if (run.world.player) run.world.player.invuln = Math.max(run.world.player.invuln, 1);
+    unlockSchool();
+    S('gate');
+    pushHUD();
+  }
+
+  function speechListen() {
+    var s = run && run.speech, me = run;
+    if (state !== 'speech' || !s || s.busy || s.mode !== 'mic') return;
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* yok say */ } } // hoca susmadan dinleme
+    s.busy = true;
+    speechMsg('', '🎤 Dinliyorum… Şimdi söyle!');
+    renderSpeech();
+    window.Telaffuz.listen().then(function (r) {
+      if (run !== me || state !== 'speech') return; // haritaya çıkılmış ya da bölüm yeniden başlamış
+      s.busy = false;
+      speechResult(r);
+    });
+  }
+
+  function speechResult(r) {
+    var s = run.speech, w = s.words[s.i];
+    if (r.status === 'ok') {
+      s.silent = 0;
+      if (window.Telaffuz.match(w.en, r.heard)) { speechNext(); return; }
+      s.wrong++;
+      S('wrong');
+      if (s.wrong >= SPEECH_SWAP && s.spare.length) {
+        s.spare.push(w);
+        s.words[s.i] = s.spare.shift();
+        speechMsg('bad', 'Bu kelime zor geldi. Başka bir kelime deneyelim:');
+        askSpeech();
+        return;
+      }
+      speechMsg('bad', 'Duyduğum: "' + r.heard[0] + '". Hocayı dinle, tekrar dene!');
+      renderSpeech();
+      S('speak', w.en, 'en-US', 0.6);
+      return;
+    }
+    if (r.status === 'denied') {
+      s.offer = 'Mikrofon izni yok.';
+      speechMsg('bad', 'Mikrofona izin vermen gerekiyor. Tarayıcının izin ayarını açıp tekrar dene.');
+    } else if (r.status === 'unsupported') {
+      s.offer = 'Bu tarayıcı ses tanımayı desteklemiyor.';
+      speechMsg('bad', 'Bu tarayıcıda mikrofonla söyleme çalışmıyor.');
+    } else if (r.status === 'network') {
+      s.net++;
+      if (s.net >= 2) s.offer = 'Ses tanımaya ulaşılamıyor.';
+      speechMsg('bad', 'İnternete ulaşılamadı. Tekrar dene.');
+    } else if (r.status === 'aborted') {
+      speechMsg('', 'Hazır olunca 🎤 butonuna bas.');
+    } else {
+      s.silent++;
+      if (s.silent >= SPEECH_SILENT) s.offer = 'Sesin duyulamıyor.';
+      speechMsg('bad', 'Seni duyamadım. Mikrofona yakın ve yüksek sesle söyle.');
+    }
+    renderSpeech();
+  }
+
+  // Mikrofon kullanılamıyor: dinleyip seçerek geçilir
+  function speechFallback() {
+    var s = run && run.speech;
+    if (state !== 'speech' || !s || !s.offer || s.busy) return;
+    s.mode = 'listen';
+    s.skipped = true;
+    askSpeech();
+  }
+
+  function speechPick(i) {
+    var s = run && run.speech;
+    if (state !== 'speech' || !s || s.mode !== 'listen' || !s.options[i]) return;
+    if (s.options[i] === s.words[s.i]) { speechNext(); return; }
+    S('wrong');
+    askSpeech();
+    speechMsg('bad', 'Olmadı. Bir daha dinle.');
+    renderSpeech();
+  }
+
+  function speechHear() {
+    var s = run && run.speech;
+    if (state !== 'speech' || !s || s.busy) return;
+    S('speak', s.words[s.i].en, 'en-US', 0.7);
+  }
+
   function openFlag() {
+    if (speechOn()) startSpeech();
+    else unlockSchool();
+  }
+
+  function unlockSchool() {
     run.allFound = true;
     run.hintTimer = 0;
     if (run.world.flag) run.world.flag.open = true;
@@ -811,6 +973,7 @@
     var stars = (run.errors === 0 && timeOk) ? 3 : (run.errors <= 1 ? 2 : 1);
 
     api('SaveData', 'setLevelResult', [run.level.id, stars, run.score]);
+    if (run.speech) api('SaveData', 'setSpeech', [run.level.id, run.speech.skipped ? 1 : 2]);
     if (hasFn(window.SaveData, 'recordAttempt')) window.SaveData.recordAttempt(run.level.id, true, run.errors);
     syncNow();
     save = loadSave();
@@ -889,7 +1052,8 @@
       score: run.score,
       time: run.timeLimit > 0 ? run.timeLeft : null,
       progress: progress,
-      stage: 'Aşama ' + (run.phase + 1) + '/' + run.phases + ' · ' + (PHASE_NAMES[run.phase] || ''),
+      stage: 'Aşama ' + (run.speech ? run.phases + 1 : run.phase + 1) + '/' + (run.phases + (speechOn() ? 1 : 0)) + ' · ' +
+        (run.speech ? 'Telaffuz' : PHASE_NAMES[run.phase] || ''),
       target: t
     });
   }
@@ -1006,7 +1170,11 @@
     world.update(dt);
     var p = world.player;
 
-    if (run.timeLimit > 0) {
+    if (run.speech && !run.speech.finished) {
+      // Kart açılana dek süre durur; oyuncu yere basınca açılır
+      run.speech.wait -= dt;
+      if (run.speech.wait <= 0 && p && p.onGround && !p.hurt && !p.fellOut) { openSpeech(); return; }
+    } else if (run.timeLimit > 0) {
       var secBefore = Math.ceil(run.timeLeft);
       run.timeLeft -= dt;
       if (run.timeLeft > 0 && run.timeLeft <= 10 && Math.ceil(run.timeLeft) !== secBefore) S('tick');
@@ -1054,7 +1222,7 @@
     {
       var b = hasFn(world, 'touchingBubble') ? world.touchingBubble() : null;
       var bumped = !!b;
-      if (b && run.allFound && !b.bonus) b = null;
+      if (b && (run.allFound || run.speech) && !b.bonus) b = null;
       if (b && run.resolved.indexOf(b) < 0 && !isWrongLocked(b)) {
         if (bumped && p) p.vy = Math.max(p.vy, 40); // kafa vurunca hafifçe sekme
         handleBubble(b);
@@ -1097,7 +1265,7 @@
     if ((state === 'playing' || state === 'teacher') && run) {
       var hurry = run.timeLimit > 0 && run.timeLeft <= 30;
       M.play(M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
-    } else if (state === 'paused' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
+    } else if (state === 'paused' || state === 'speech' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
       M.play(null);
     } else {
       M.play('menu');
@@ -1137,7 +1305,7 @@
     ctx = ctx || (window.Engine && window.Engine.ctx);
     if (!ctx) return;
     try {
-      if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
+      if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'speech' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
         run.world.draw(ctx, run.color);
       } else if (bgWorld) {
         var t0 = (window.THEMES || [])[0];
@@ -1238,6 +1406,10 @@
       if (!lv || lv.id > (save.unlocked || 1)) return; // kilitli
       startLevel(i);
     },
+    onSpeechHear: function () { speechHear(); },
+    onSpeechMic: function () { speechListen(); },
+    onSpeechFallback: function () { speechFallback(); },
+    onSpeechPick: function (i) { speechPick(i); },
     onTeacherClose: function () { closeTeacher(); },
     onPause: function () { pause(); },
     onResume: function () { resume(); },
@@ -1309,6 +1481,7 @@
     // Sekme gizlenince oyunu duraklat.
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && state === 'playing') pause();
+      if (document.hidden && state === 'speech') api('Telaffuz', 'abort');
     });
 
     // Döngü bir kez başlatılır ve hep çalışır.
@@ -1322,6 +1495,7 @@
     resume: resume,
     closeTeacher: closeTeacher,
     removeOldNumbers: removeOldNumbers,
+    _test: { openFlag: openFlag },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

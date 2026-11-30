@@ -62,6 +62,7 @@
   function defaults() {
     return {
       unlocked: 1, stars: {}, best: {},
+      say: {},                                   // telaffuz: bölüm -> 2 söyledi, 1 dinleyerek geçti
       tries: {}, plays: 0, wins: 0, mistakes: 0, // dev'den hesaplanır
       lastPlayed: null, lastLogin: null,         // ISO tarih
       epoch: 0,                                  // her sıfırlamada artar
@@ -76,6 +77,7 @@
     d.unlocked = toInt(obj.unlocked, 1, MAX_LEVEL + 1);
     d.stars = map(obj.stars, 3);
     d.best = map(obj.best, MAX_SCORE);
+    d.say = map(obj.say, 2);
     d.lastPlayed = iso(obj.lastPlayed);
     d.lastLogin = iso(obj.lastLogin);
     d.epoch = toInt(obj.epoch, 0, MAX_COUNT);
@@ -97,6 +99,7 @@
     d.unlocked = Math.max(a.unlocked, b.unlocked);
     d.stars = maxMap(a.stars, b.stars);
     d.best = maxMap(a.best, b.best);
+    d.say = maxMap(a.say, b.say);
     d.lastPlayed = later(a.lastPlayed, b.lastPlayed);
     d.lastLogin = later(a.lastLogin, b.lastLogin);
     [a, b].forEach(function (src) {
