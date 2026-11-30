@@ -1,8 +1,10 @@
-// Türk bayrağı ve AZİMLİ ORTAOKULU. entities.js'ten sonra yüklenir (window.Entities'e eklenir).
+// Türk bayrağı ve okul (5. sınıf: AZİMLİ ORTAOKULU, 4. sınıf: AZİMLİ İLKOKULU). entities.js'ten sonra yüklenir (window.Entities'e eklenir).
 (function () {
   "use strict";
   var T = window.CONFIG.TILE;
-  var SCHOOL_NAME = "AZİMLİ ORTAOKULU"; // sabit metin: toUpperCase i/İ sorununa yol açmasın
+  // Sabit metin: toUpperCase i/İ sorununa yol açmasın
+  var SCHOOL_NAMES = { 5: "AZİMLİ ORTAOKULU", 4: "AZİMLİ İLKOKULU" };
+  function schoolName() { return SCHOOL_NAMES[window.Grades ? window.Grades.current : 5] || SCHOOL_NAMES[5]; }
   var RED = "#E30A17";
 
   // --- Türk bayrağı (2893 sayılı Kanun oranları; G = yükseklik, boy = 1,5 G) ---
@@ -122,7 +124,7 @@
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "bold 22px 'Trebuchet MS', Verdana, Arial, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(SCHOOL_NAME, x + w / 2, y + 49, w - 56);
+    ctx.fillText(schoolName(), x + w / 2, y + 49, w - 56);
 
     // Kapı
     var d = this.door, half = d.w / 2;
@@ -148,5 +150,6 @@
   };
 
   window.Entities.School = School;
+  window.Entities.schoolName = schoolName;
   window.Entities.drawTurkishFlag = drawTurkishFlag;
 })();

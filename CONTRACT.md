@@ -56,6 +56,8 @@ regions: [{ start, end }], gateCols: [sutun], fillCount, buildCount, buildDistra
 monsterFriendly, monsterSpeed
 // js/sky.js ekler
 skyRows
+// js/grades.js ekler (4. sınıf)
+teacherSpots: [{ col, row }]   // row: bulut satırı
 ```
 
 Karo karakterleri: `docs/HARITA-VE-FIZIK.md`.
@@ -128,7 +130,7 @@ DOM butonları: `btn-left`, `btn-right`, `btn-jump` (`btn-pause` UI'dadır).
 
 `Player(x, y)`, `Enemy(x, y, fast)`, `Monster(kind, x, y, opts)`, `WordBubble(cx, cy)`, `MovingPlatform(x, y, vertical)`,
 `CrumbleBlock(x, y)`, `Flag(x, y)`, `School(x, baseY)`, `drawTurkishFlag(ctx, x, y, G, t)`,
-`Teacher(cx, baseY)`, `placeTeachers(world)`, `drawTeacherPortrait(canvas)`, `teacherName`.
+`Teacher(cx, baseY)`, `placeTeachers(world)`, `drawTeacherPortrait(canvas)`, `teacherName`.  `schoolName()`.
 
 - Varlıklar: `x, y, w, h`, `update(dt, world)`, `draw(ctx)` (kamera uygulanmış).
 - `Player` olayları (Game okur, sıfırlar): `hurt`, `fellOut`, `jumped`, `brickBroken`, `stomped`, `crumbled`, `landed`, `grew`, `starsGot`; `setBig(bool, world)`.
@@ -138,7 +140,7 @@ DOM butonları: `btn-left`, `btn-right`, `btn-jump` (`btn-pause` UI'dadır).
 - `Enemy` / `Monster`: `alive`, `squashed`, `squash()`, `name`, `palette`, `friendly`, `speed`.
 - `WordBubble`: `text`, `word`, `state` (`idle`, `correct`, `gone`), `cooldown`, `highlight`,
   `setText(metin, kelime)`, `flashWrong()`, `markCorrect()`.
-- `Teacher`: `touched`, `still` (kendisi günceller); `armed`, `lastKey` (Game yazar). `world.teachers` içindedir.
+- `Teacher`: `platform { x, w }`, `touched`, `still` (kendisi günceller); `armed` (Game false yapar). `world.teachers` içindedir.
 - `Flag`: `open`, `baseY`. `School`: `open`, `door` (kutu), `doorK`, `doorTarget`, `baseY`.
 
 ## World

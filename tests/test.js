@@ -372,6 +372,8 @@
     $("map-back").click();
     log("4 acilan=" + u0 + " (1) 4 tekrar: " + login(4, STUDENTS_4[0]) + " acilan=" + SaveData.load().unlocked + " (2) kullanici=" + SaveData.listUsers(4).length + " (1)");
     $("map-back").click();
+    var sn5 = Entities.schoolName(); Grades.set(4); var sn4 = Entities.schoolName(); Grades.set(5);
+    log("okul adi: " + sn5 + " / " + sn4);
     log("cikista sinif=" + Grades.current + " (5)");
     $("menu-student5").click();
     log("5 etiketi: " + $("student-label").textContent + " hepsi: " + STUDENTS_4.filter(function (s) { var r = login(4, s) === "map"; $("map-back").click(); return r; }).length + " ogrenci=" + STUDENTS_4.length);
@@ -394,7 +396,7 @@
     Grades.set(5); Game.startLevel(0);
     log("5. sinifta ogretmen: " + Game.run.world.teachers.length + " (0)");
     Grades.set(4);
-    var bad = [], n = [], clues = 0;
+    var bad = [], n = [], clues = 0, minGap = 99;
     THEMES.forEach(function (t) {
       if (!t.tips || t.tips.length < 3) bad.push("bilgi az " + t.id);
       t.words.forEach(function (w) {
@@ -406,33 +408,70 @@
       Game.startLevel(i);
       var w = Game.run.world, e = explore(lv, { noBricks: true, open: 2 });
       n.push(w.teachers.length);
+      // Bulut dışında hiçbir şey engellenmemeli: balon, tuğla, hamburger, kule uzak; kapılar aşılamaz; balon ve hamburger erişilir
+      var e0 = explore(lv, { noBricks: true, open: 0 }), e1 = explore(lv, { noBricks: true, open: 1 }), eg = explore(lv, { noBricks: false, open: 0 });
+      var fc = Math.floor(w.flag.x / T), BL = "B" + lv.id + " ";
+      if (Math.max(maxCol(e0.seen), maxCol(eg.seen)) > lv.gateCols[0] || maxCol(e1.seen) > lv.gateCols[1]) bad.push(BL + "kapi asildi");
+      if (maxCol(e.seen) < fc + 8 || maxCol(explore(lv, { noBricks: true, open: 2, big: true }).seen) < fc + 8) bad.push(BL + "okula varilamiyor");
+      e.bubbles.forEach(function (b) {
+        var bc = Math.floor(b.cx / T), br = Math.floor(b.cy / T), ok = false;
+        for (var d = 2; d <= 4; d++) if (e.seen[bc + "," + (br + d)]) ok = true;
+        if (!ok) bad.push(BL + "balon erisilemez " + bc);
+      });
+      var burger = false;
+      lv.map.forEach(function (row, y) {
+        for (var x = 0; x < row.length; x++) {
+          if (row[x] === "M") for (var d = 2; d <= 4; d++) if (eg.seen[x + "," + (y + d)]) burger = true;
+          if (row[x] === "-" && y < 12 && !e.seen[x + "," + y]) bad.push(BL + "gokyuzu erisilemez " + x + "," + y);
+        }
+      });
+      if (!burger) bad.push(BL + "hamburgere erisilemiyor");
+      w.teachers.forEach(function (t) {
+        var r = t.baseY / T, near = 99;
+        for (var y = r - 5; y < r + 2; y++) for (var x = t.col - 8; x <= t.col + 8; x++) {
+          var ch = (lv.map[y] || "")[x];
+          if (ch && "W=MSC^HVBG".indexOf(ch) >= 0) near = Math.min(near, Math.abs(x - t.col));
+        }
+        minGap = Math.min(minGap, near);
+        if (near < 5) bad.push(BL + "ogretmen engele yakin " + near);
+        for (var q = -2; q <= 2; q++) if (lv.map[r + 2][t.col + q] !== "#" || lv.map[r + 1][t.col + q] !== ".") bad.push(BL + "bulutun alti kapali");
+      });
       w.teachers.forEach(function (t) {
         var c = Math.floor((t.x + t.w / 2) / T), r = t.baseY / T;
-        if (!w.isFullSolid(c, r)) bad.push("B" + lv.id + " ogretmen havada");
+        if (!w.isOneWayTile(c, r)) bad.push("B" + lv.id + " ogretmen havada");
         if (!e.seen[c + "," + r]) bad.push("B" + lv.id + " ogretmene erisilemiyor " + c);
       });
     });
-    log((bad.length ? "HATA ogretmen: " + bad.join(" | ") : "ogretmen: ok ipucu=" + clues) + " sayi=" + n.join(","));
+    log((bad.length ? "HATA ogretmen: " + bad.join(" | ") : "ogretmen: ok ipucu=" + clues + " aralik=" + minGap) + " sayi=" + n.join(","));
 
     Game.startLevel(0);
     var run = Game.run, w = run.world, p = w.player, t = w.teachers[0], o = [];
     w.enemies = [];
     window.__keepCard = true;
     step(30); o.push(Game.state);
-    p.x = t.x - 60; p.y = t.baseY - p.h; p.vx = 0; step(2);
-    I.right = true;
-    for (var f = 0; f < 60 && Game.state === "playing"; f++) step(1);
+    var gy = t.baseY + 2 * T, f, L = run.lives, S0 = run.score;
+    function place(x, y) { p.x = x; p.y = y - p.h; p.vx = p.vy = 0; p.onGround = false; p.invuln = 0; step(8); }
+    // Altından koşarak geçmek ve önünden zıplamak kartı açmaz
+    place(t.platform.x - 60, gy);
+    I.right = true; for (f = 0; f < 70 && Game.state === "playing"; f++) step(1); I.reset();
+    o.push("altindan=" + Game.state + "/" + (p.x > t.platform.x + t.platform.w));
+    place(t.platform.x - 110, gy); step(10);
+    I.right = true; I.jump = true; I.jumpPressed = true;
+    for (f = 0; f < 110 && Game.state === "playing"; f++) step(1);
     I.reset();
-    o.push(Game.state + "/" + UI.currentScreen);
-    var L = run.lives, S0 = run.score, tl = run.timeLeft;
+    o.push("kosarken=" + Game.state);
+    // Alttan zıplayıp buluta çıkmak, durunca kart
+    place(t.platform.x + 12, gy); step(20);
+    I.jump = true; I.jumpPressed = true; step(40); I.reset();
+    for (f = 0; f < 90 && Game.state === "playing"; f++) step(1);
+    o.push("cikinca=" + Game.state + "/" + UI.currentScreen + " ayak=" + (p.y + p.h === t.baseY));
+    var tl = run.timeLeft;
     step(120); o.push("sure durdu=" + (tl === run.timeLeft));
     o.push("metin=" + !!(txt("teacher-hint") && txt("teacher-clue") && txt("teacher-tip")));
-    Game.closeTeacher(); step(90); o.push("icindeyken=" + Game.state);
-    p.x = t.x - 80; p.vx = 0; step(3);
-    I.right = true; step(24); I.reset(); o.push("gecerken=" + Game.state);
-    p.x = t.x - 80; p.vx = 0; step(3); p.x = t.x + 4; p.vx = 0; step(40); o.push("durunca=" + Game.state);
+    Game.closeTeacher(); step(90); o.push("ustundeyken=" + Game.state);
+    place(t.platform.x - 80, gy); step(10); place(t.platform.x + 20, t.baseY); step(40); o.push("yeniden=" + Game.state);
     Game.closeTeacher();
-    p.x = t.x - 100; p.vx = 0; step(30);
+    place(t.platform.x - 60, gy); step(30);
     var cv = document.getElementById("game"), rc = cv.getBoundingClientRect(), k = rc.width / 960;
     cv.dispatchEvent(new PointerEvent("pointerdown", { clientX: rc.left + (t.x + 17 - w.camera.x) * k, clientY: rc.top + (t.y + 50 - w.camera.y) * k }));
     o.push("dokununca=" + Game.state);
@@ -625,7 +664,7 @@
     if (sc === "teacher" || sc === "card") {
       var tt = w.teachers[0];
       w.enemies = []; window.__keepCard = true;
-      p.x = sc === "card" ? tt.x + 6 : tt.x - 90; p.y = tt.baseY - p.h; p.avatar = Entities.makeAvatar("Deneme", "kiz");
+      p.x = sc === "card" ? tt.x + 6 : tt.x - 110; p.y = tt.baseY + (sc === "card" ? 0 : 2 * T) - p.h; p.avatar = Entities.makeAvatar("Deneme", "kiz");
       w.snapCamera(); step(60);
     }
     if (sc === "bonus") {

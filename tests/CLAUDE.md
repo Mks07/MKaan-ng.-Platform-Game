@@ -18,7 +18,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 
 Çıktı `SONUÇ: GEÇTİ` (çıkış 0) ya da nedenleriyle `SONUÇ: KALDI` (çıkış 1) ile biter; koşullar `degerlendir.pl` içindedir:
 
-- 16 bölümün hepsi `ok` (4. sınıf aynı haritaları kullanır); hiçbir satırda `HATA` ya da `ISTISNA` yok.
+- 16 bölümün hepsi `ok`; 4. sınıf haritalarını `teacherTests` denetler (`ogretmen: ok`, `aralik` en az 5); hiçbir satırda `HATA` ya da `ISTISNA` yok.
 - `gok[...]` içinde ulaşılan/toplam eşit; `tugla` satırlarında sonuç parantezdeki beklenene eşit.
 - `kilitliyken okul: state=playing entering=false`; gökyüzünde canavar 0, `KAM` yok.
 - Her `oyna` satırında `son=levelEnd yanlis=0 kafaVurulamayan=0`, `zaman durdu=true`, `can=10` (`CONFIG.LIVES`).

@@ -87,9 +87,10 @@ sonra da seçilebilir. Bonus balonları (`b.bonus`) `phaseBubbles` içine girmez
 
 ## Müzeyyen Hoca (yalnız 4. sınıf)
 
-Her aşama bölgesinde bir öğretmen bekler (`placeTeachers`: düz zemin, balondan uzak; yer hep aynıdır).
-- Oyuncu değince `openTeacher` kartı açar: ipucu (ilk harf, harf sayısı), İngilizce ipucu (`clue`, sesli okunur) ve
-  ünite bilgisi (`tips`, sırayla). Soru değişmediyse kart yalnız yanında 0,4 sn durunca yeniden açılır; oyuncu ayrılmadan açılmaz.
+Her aşama bölgesinde, yerden 2 satır yukarıdaki kendi bulutunda bir öğretmen bekler (`docs/HARITA-VE-FIZIK.md`).
+- Oyuncu buluta çıkıp 0,3 sn durunca `openTeacher` kartı açar: ipucu (ilk harf, harf sayısı), İngilizce ipucu
+  (`clue`, sesli okunur) ve ünite bilgisi (`tips`, sırayla). Yere inip yeniden çıkınca yine açılır.
+- Altından geçmek, önünden zıplamak ya da bulutta koşmak kartı açmaz.
 - Ekranda üstüne dokunmak ya da tıklamak her zaman açar (`tapTeacher`).
 - Kart açıkken oyun ve süre durur; can, puan, yıldız değişmez. Anladım, Boşluk, P ya da Esc kapatır; 1 sn dokunulmazlık verir.
 

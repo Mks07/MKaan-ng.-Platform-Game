@@ -28,9 +28,10 @@ Girişi ve Öğretmen Girişi.
 - Adın yazımını sonradan değiştirmeyin: ilerleme o ada bağlıdır.
 - 10 ünite, 20 bölüm vardır (MEB 2018 programı; 2026-2027'de 4. sınıf bu
   programdadır). İçerik: data/words4.js ve data/sentences4.js.
-- Müzeyyen Hoca her aşamada bekler. Öğrenci ona değince (ya da ekranda üstüne
-  dokununca) ipucu ve İngilizce bilgi kartı açılır. Kart açıkken süre durur,
-  can ve puan değişmez. Aynı soruda kartı yeniden açmak için yanında durulur.
+- Müzeyyen Hoca her aşamada, yerden biraz yukarıda bir bulutta bekler. Öğrenci
+  isterse zıplayıp yanına çıkar ve durur (ya da ekranda hocaya dokunur); ipucu
+  ve İngilizce bilgi kartı açılır. Kart açıkken süre durur, can ve puan
+  değişmez. Altından geçmek kartı açmaz.
 
 5. Sınıf Öğrenci Girişi:
 - Öğrenci adını yazar. Yalnızca data/students.js içindeki kayıtlı isimler
@@ -82,7 +83,8 @@ geçilir. Gökyüzüne çıkmak zorunlu değildir. Bütün tuğlalar kırılsa b
 bitirilebilir.
 
 Bölüm sonu: Üç aşama bitince okulun kilidi açılır. Öğrenci Türk bayrağının
-yanındaki AZİMLİ ORTAOKULU'na girerek bölümü bitirir. Okula girerken süre durur.
+yanındaki okula girerek bölümü bitirir (5. sınıf: AZİMLİ ORTAOKULU, 4. sınıf:
+AZİMLİ İLKOKULU). Okula girerken süre durur.
 
 Canavarlar: Her bölümde data/names.js listesindeki her ad için bir canavar
 vardır (giriş yapan öğrencinin kendi adı hariç). Yürüyen, koşan, uçan (arı /

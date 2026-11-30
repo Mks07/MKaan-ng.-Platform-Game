@@ -894,11 +894,6 @@
 
   // ---------- Müzeyyen Hoca: ipucu kartı ----------
   // Kart açıkken oyun ve süre durur. İpucu cevabı doğrudan söylemez; can ve puan değişmez.
-  function questionKey() {
-    if (run.allFound) return 'bitti';
-    return run.phase + ':' + (run.phase === 0 ? run.qIndex + run.dir : run.phase === 1 ? run.fIndex : run.sIndex + '.' + run.built);
-  }
-
   function letterHint(text) {
     var parts = String(text).split(' ');
     var n = parts.join('').length;
@@ -944,7 +939,6 @@
     if (state !== 'playing' || !run || run.world.entering) return;
     t.armed = false;
     t.still = 0;
-    t.lastKey = questionKey();
     state = 'teacher';
     run.teacherTime = 0;
     inputReset();
@@ -965,12 +959,12 @@
     pushHUD();
   }
 
-  // Değince açılır. Aynı soru için yeniden açılması: yanında kısa süre durmak ya da üstüne dokunmak.
+  // Öğrenci hocanın bulutuna çıkıp kısa süre durunca açılır; inip yeniden çıkınca yine açılır.
   function checkTeachers() {
     var list = run.world.teachers || [];
     for (var i = 0; i < list.length; i++) {
       var t = list[i];
-      if (t.touched && t.armed && (t.lastKey !== questionKey() || t.still > 0.4)) { openTeacher(t); return; }
+      if (t.touched && t.armed && t.still > 0.3) { openTeacher(t); return; }
     }
   }
 

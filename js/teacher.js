@@ -1,5 +1,5 @@
-// Müzeyyen Hoca: 4. sınıf bölümlerinde her aşamada bekleyen yardımcı öğretmen.
-// Dokununca Game bir ipucu kartı açar (docs/OYUN-AKISI.md). entities.js'ten sonra yüklenir.
+// Müzeyyen Hoca: 4. sınıf bölümlerinde her aşamada, yerden biraz yukarıda kendi bulutunda bekleyen yardımcı öğretmen.
+// Öğrenci buluta çıkıp durunca ya da hocaya dokununca Game bir ipucu kartı açar (docs/OYUN-AKISI.md). entities.js'ten sonra yüklenir.
 (function () {
   "use strict";
   var C = window.CONFIG, T = C.TILE;
@@ -138,10 +138,10 @@
     this.t = cx % 7;
     this.facing = -1;
     this.wave = 0;
-    this.touched = false;   // oyuncu şu an değiyor mu
-    this.armed = true;      // kart açıldıktan sonra oyuncu ayrılana dek yeniden açılmaz (Game false yapar)
-    this.still = 0;         // değerken hareketsiz geçen süre (sn)
-    this.lastKey = null;    // en son gösterilen soru (Game yazar)
+    this.platform = { x: cx - T * 1.5, w: T * 3 }; // durduğu bulut (3 karo)
+    this.touched = false;   // oyuncu şu an bulutun üstünde mi
+    this.armed = true;      // kart açıldıktan sonra oyuncu buluttan inene dek yeniden açılmaz (Game false yapar)
+    this.still = 0;         // bulutta hareketsiz geçen süre (sn)
   }
 
   Teacher.prototype.update = function (dt, world) {
@@ -149,9 +149,14 @@
     var p = world.player, dx = p.x + p.w / 2 - (this.x + this.w / 2);
     if (Math.abs(dx) > 6) this.facing = dx < 0 ? -1 : 1;
     this.wave += ((Math.abs(dx) < 260 ? 1 : 0) - this.wave) * Math.min(1, dt * 5);
-    this.touched = p.x < this.x + this.w && p.x + p.w > this.x && p.y < this.y + this.h && p.y + p.h > this.y;
-    if (!this.touched) { this.armed = true; this.still = 0; }
-    else this.still = Math.abs(p.vx) < 10 && p.onGround ? this.still + dt : 0;
+    // Yalnız bulutun üstünde duran oyuncu sayılır: altından geçen ya da önünden zıplayan kartı açmaz
+    var pl = this.platform;
+    this.touched = p.onGround && Math.abs(p.y + p.h - this.baseY) < 3 && p.x + p.w > pl.x && p.x < pl.x + pl.w;
+    if (this.touched) this.still = Math.abs(p.vx) < 10 ? this.still + dt : 0;
+    else {
+      this.still = 0;
+      if (p.onGround) this.armed = true; // bulutta zıplamak ayrılmak sayılmaz
+    }
   };
 
   Teacher.prototype.draw = function (ctx) {
@@ -171,56 +176,14 @@
     ctx.restore();
   };
 
-  // Her aşama bölgesine bir öğretmen: düz, engelsiz, balon altına denk gelmeyen ilk uygun sütun.
-  // Uygun yer bulunmazsa o aşamada öğretmen olmaz. Yer her açılışta aynıdır.
+  // Yerler ve bulutlar haritada hazırdır (js/grades.js, addTeacherSpots)
   function placeTeachers(world) {
-    var lv = world.level || {}, base = world.baseRow, out = [];
-    var moving = {}, spikes = {};
-    world.platforms.forEach(function (p) {
-      var c0 = Math.round(p.x0 / T), n = p.vertical ? 3 : 7;
-      for (var q = -1; q <= n; q++) moving[c0 + q] = true;
+    world.teachers = ((world.level && world.level.teacherSpots) || []).map(function (s) {
+      var t = new Teacher(s.col * T + T / 2, s.row * T);
+      t.col = s.col;
+      return t;
     });
-    world.spikes.forEach(function (s) { spikes[s.col] = true; });
-
-    function ground(c) {
-      if (c < 0 || c >= world.cols || moving[c] || spikes[c]) return -1;
-      for (var r = base; r < world.rows; r++) {
-        if (world.crumbleAt[c + "," + r]) return -1;
-        if (world.tiles[r][c] === "#") return r;
-        if (world.tiles[r][c] === "G") return -1;
-      }
-      return -1;
-    }
-    function fits(c, half, gap) {
-      var h = ground(c);
-      if (h < base + 4) return -1;
-      for (var x = c - half; x <= c + half; x++) {
-        if (ground(x) !== h) return -1;
-        for (var r = h - 4; r < h; r++) if (world.tiles[r][x] !== ".") return -1;
-      }
-      for (var i = 0; i < world.bubbles.length; i++) {
-        var b = world.bubbles[i];
-        if (!b.bonus && Math.abs(b.cx / T - 0.5 - c) < gap) return -1;
-      }
-      if (world.flag && Math.abs(world.flag.x / T - c) < 4) return -1;
-      return h;
-    }
-
-    var tries = [[2, 4], [1, 4], [1, 3], [1, 2]];
-    (lv.regions || []).forEach(function (reg, ri) {
-      for (var k = 0; k < tries.length; k++) {
-        for (var c = reg.start + (ri === 0 ? 7 : 3); c <= reg.end - 4; c++) {
-          var h = fits(c, tries[k][0], tries[k][1]);
-          if (h < 0) continue;
-          var tc = new Teacher(c * T + T / 2, h * T);
-          tc.region = ri;
-          out.push(tc);
-          return;
-        }
-      }
-    });
-    world.teachers = out;
-    return out;
+    return world.teachers;
   }
 
   // İpucu kartındaki portre

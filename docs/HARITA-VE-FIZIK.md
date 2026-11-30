@@ -70,6 +70,12 @@ Bölüme eklediği alanlar:
   Kuleye yer yoksa o bölge gökyüzüsüz ve ek tuğlasız kalır.
 - **Değişmez:** yol `-` ile kurulur; `=` yalnız ektir. Bütün tuğlalar kırılsa da bölüm geçilir (test denetler).
 
+## 4. sınıf haritaları (js/grades.js)
+
+`addTeacherSpots`, 5. sınıf haritasının kopyasında her aşamaya 6 sütun düz alan ekler ve ortasına zeminden 2 satır yukarıya
+3'lük `-` (Müzeyyen Hoca'nın bulutu) koyar; `regions` ve `gateCols` kaydırılır. Hoca her engelden en az 5 sütun uzaktadır.
+Gökyüzü yolunun boşluğuna denk gelirse yol köprüyle sürer. Yerler `lv.teacherSpots` içindedir.
+
 ## Fizik sabitleri (`CONFIG`)
 
 | Sabit | Değer | Sabit | Değer |
@@ -105,8 +111,8 @@ Bölüme eklediği alanlar:
 - `WordBubble`: `idle`, `correct`, `gone`; genişliği metne göre (`setText`).
 - `MovingPlatform`, `CrumbleBlock`: üstten katı, `isSurface`.
 - `Flag`: direk 5 karo çizilir, temas kutusu da 5 karodur (üstünden aşılamaz); `flagPoints` yüksekliğe göre 100-500 verir; bayrak her zaman renklidir. Kilit okul kapısında görünür.
-- `School` (`js/school.js`): 8 x 6 karo; `door`, `open`, `doorK`, `doorTarget`. Tabela `SCHOOL_NAME` sabitidir
-  (AZİMLİ ORTAOKULU). Bayrak oranları `flagImage` içindedir (2893 sayılı Kanun); değiştirme.
+- `School` (`js/school.js`): 8 x 6 karo; `door`, `open`, `doorK`, `doorTarget`. Tabela `SCHOOL_NAMES` sabitidir
+  (5. sınıf AZİMLİ ORTAOKULU, 4. sınıf AZİMLİ İLKOKULU). Bayrak oranları `flagImage` içindedir (2893 sayılı Kanun); değiştirme.
 - Kırılan tuğla 8 parçacık bırakır (`updateParticles`, `drawParticles`).
 
 ## Canavar yerleşimi (`populateMonsters`)

@@ -33,3 +33,5 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0013](0013-numara-ile-giris.md) | 2026-11-30 | 4. sınıfta 13 öğrenci, numara ile giriş | Yerine geçen: 0015 |
 | [0014](0014-ortak-kayit.md) | 2026-11-30 | Ortak kayıt (Vercel + Upstash Redis) | Tamamlandı |
 | [0015](0015-dorduncu-sinif-adlari.md) | 2026-11-30 | 4. sınıfta 17 öğrenci, adla giriş | Tamamlandı |
+| [0016](0016-hoca-bulutta.md) | 2026-11-30 | Müzeyyen Hoca yerden yüksek bulutta | Tamamlandı |
+| [0017](0017-ilkokul-adi.md) | 2026-11-30 | 4. sınıfta okul adı AZİMLİ İLKOKULU | Tamamlandı |
