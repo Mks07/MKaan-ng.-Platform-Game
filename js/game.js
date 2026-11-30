@@ -1414,6 +1414,7 @@
       if ((window.LEVELS || [])[n]) startLevel(n); else showMap();
     },
     onToMap: function () { showMap(); },
+    onPauseExit: function () { if (state === 'paused') logout(); }, // bölüm yarıda bırakılır, öğrenci çıkış yapar
     onSoundToggle: function (on) {
       save.sound = !!on;
       api('SaveData', 'setSound', [!!on]);

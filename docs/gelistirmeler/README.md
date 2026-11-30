@@ -40,3 +40,5 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0020](0020-telaffuz-asamasi.md) | 2026-11-30 | 4. sınıfta telaffuz aşaması | Tamamlandı |
 | [0021](0021-piksel-avatarlar.md) | 2026-12-01 | 5. sınıf piksel avatarları | Tamamlandı |
 | [0022](0022-sifre-sunucuda.md) | 2026-12-01 | Öğretmen şifresi yalnız sunucuda | Kısmen |
+| [0023](0023-duraklatta-cikis.md) | 2026-12-01 | Duraklat ekranına Çıkış butonu | Tamamlandı |
+| [0024](0024-hamburger-yeri.md) | 2026-12-01 | Hamburger ileride ve tuğlaların üstünde | Tamamlandı |

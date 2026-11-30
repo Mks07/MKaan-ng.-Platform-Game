@@ -121,7 +121,7 @@ Bir bölümden en az 1 yıldız alınınca sonraki bölüm açılır.
 Klavye:
   Sola / sağa git : Sol ok, sağ ok  veya  A, D
   Zıpla          : Boşluk, yukarı ok veya W  (uzun basınca daha yükseğe zıplar)
-  Duraklat       : P veya Esc
+  Duraklat       : P veya Esc  (ekranda Devam, Yeniden başla, Harita, Çıkış)
 
 Akıllı tahta / dokunmatik ekran / fare:
   Sol alttaki  ◀ ▶  butonları : yürümek
@@ -142,6 +142,7 @@ Süre, bonus ve avatar:
   Her bölümün süresi 4 dakikadır (js/config.js, LEVEL_TIME).
   Gökyüzü isteğe bağlıdır: yıldız 10, altın balonlu bonus sorusu 200 puan.
   Bonusta yanlış cevap can götürmez. Yukarı çıkılmasa da bölüm biter.
+  Hamburger ilk aşamanın ilerisinde, tuğlaların üstündedir: tuğlaya çıkıp zıplayın.
   Hamburger tuğlaya alttan vuran karakter büyür, can kaybedince küçülür.
   Aşamalar bitince bayrağa ne kadar yüksekten değilirse o kadar puan (100-500).
   Öğrenci avatarının türü data/genders.js dosyasındadır ("kiz" / "erkek");

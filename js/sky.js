@@ -79,6 +79,9 @@
       for (var i = 0; i < len; i++) if (g[row] && g[row][col + i] === ".") g[row][col + i] = ch;
     }
 
+    // İlk aşamanın kulesi (hamburgerin yeri için)
+    var steps = [], towerCol = -1, towerGround = -1, tw5 = false;
+
     (lv.regions || []).forEach(function (reg, ri) {
       var rand = rng(lv.id * 31 + ri * 7 + 5);
       var left = reg.start + 1, right = Math.min(reg.end - 1, fc - 7);
@@ -102,11 +105,13 @@
       }
       if (tc < 0) return;
 
+      if (ri === 0) { towerCol = tc; towerGround = tg; tw5 = tw === 5; }
       var row = tg, side = 0, topRow = tg, lastCol = tc;
       while (row - 2 >= 8) {
         row -= 2;
         lastCol = (tw === 5 && side) ? tc + 2 : tc;
         put(row, lastCol, 3, "-");
+        if (ri === 0) steps.push({ r: row, c: lastCol });
         side ^= 1;
         topRow = row;
       }
@@ -172,44 +177,63 @@
 
     placeBurger();
 
-    // Bölümde tek hamburger tuğla, ilk aşamada. Sırayla denenir:
-    // yerden vurulabilen tuğla, yerde boş bir yer (balona 3, sonra 2 karo uzak), gökyüzü tuğlası.
+    // Bölümde tek hamburger: ilk aşamanın ilerisinde, bir tuğla sırasının 4 satır üstünde.
+    // Öğrenci tuğlaların üstüne çıkar, oradan zıplayıp alttan vurur. Tuğlaların yanında hep kırılmaz "-" basamak
+    // vardır: tuğlalar kırılsa da hamburgere yetişilir. Yer: kulenin yanı ya da yerde küçük bir merdiven.
     function placeBurger() {
       var reg = (lv.regions || [])[0];
       if (!reg) return;
-      var from = reg.start + 8, to = reg.end - 2;
-      function groundRow(col) {
-        for (var y = SKY_ROWS; y < R; y++) if (g[y][col] === "#") return y;
-        return -1;
-      }
-      function emptyBetween(col, y0, y1) {
-        for (var y = y0; y <= y1; y++) {
-          var t = g[y][col];
-          if (t !== "." && t !== "e" && t !== "E") return false;
+      var goal = reg.start + (reg.end - reg.start) * 0.76, best = null;
+      function clear(c0, c1, y0, y1) {
+        for (var x = c0; x <= c1; x++) {
+          if (moving[x]) return false;
+          for (var y = y0; y <= y1; y++) {
+            var t = g[y] && g[y][x];
+            if (t !== "." && t !== "e" && t !== "E") return false;
+          }
         }
         return true;
       }
-      function flat3(col) {
-        var h = groundRow(col);
-        if (h < 0 || moving[col - 1] || moving[col] || moving[col + 1]) return -1;
-        for (var x = col - 1; x <= col + 1; x++) if (groundRow(x) !== h || !emptyBetween(x, h - 2, h - 1)) return -1;
-        return h;
+      function consider(cand, cost) {
+        if (cand.m < reg.start + 8 || cand.m > reg.end - 3) return;
+        cand.cost = Math.abs(cand.m - goal) + cost;
+        if (!best || cand.cost < best.cost) best = cand;
       }
-      var x, h, d;
-      for (x = from; x <= to; x++) {
-        h = flat3(x);
-        if (h < 0) continue;
-        for (d = 3; d <= 4; d++) if (g[h - d][x] === "=" && emptyBetween(x, h - d + 1, h - 1)) { g[h - d][x] = "M"; return; }
+      // Kulenin basamaklarının dış yanı
+      steps.forEach(function (st) {
+        [1, -1].forEach(function (dir) {
+          var b0 = dir > 0 ? st.c + 3 : st.c - 3;
+          if (tw5 && (dir > 0) !== (st.c > towerCol)) return; // iç yan öbür basamakların yolu
+          if (st.r > towerGround - 4 || st.r < SKY_ROWS + 5) return; // canavar gökyüzüne taşmasın
+          if (!clear(b0 - 1 + (dir > 0 ? 1 : 0), b0 + 2 + (dir > 0 ? 1 : 0), st.r - 5, st.r) || !clear(b0, b0 + 2, st.r, st.r + 2)) return;
+          consider({ m: dir > 0 ? b0 : b0 + 2, row: st.r, b0: b0 }, st.r < towerGround - 8 ? 4 : 0);
+        });
+      });
+      // Yerde: basamak, tuğlalarla aynı hizada kırılmaz kenar ve tuğlalar; merdiven solda ya da sağda
+      for (var bc = reg.start + 8; bc <= reg.end - 5; bc++) [-1, 3].forEach(function (off) {
+        var h = -1, x, y, sc = bc + off, c0 = Math.min(sc, bc), c1 = Math.max(sc, bc + 2);
+        for (x = c0; x <= c1; x++) {
+          var gh = -1;
+          for (y = SKY_ROWS; y < R && gh < 0; y++) if (g[y][x] === "#") gh = y;
+          if (gh < 0 || moving[x] || (h >= 0 && gh !== h)) return;
+          h = gh;
+        }
+        if (hasBubble(c0, c1)) return;
+        [4, 3].forEach(function (up) { // 3: yalnız haritada alçak duran hazır tuğla sırası
+          var b = h - up, row = g[b].slice(bc, bc + 3).join("");
+          if (b < SKY_ROWS + 5) return;
+          if (row !== "===" && (row !== "..." || up === 3)) return;
+          if (!clear(c0, c1, b - 5, b - 1) || !clear(c0, c1, b + 1, h - 1) || !clear(sc, sc, b, b)) return;
+          consider({ m: off < 0 ? bc : bc + 2, row: b, b0: bc, h: h, sc: sc }, hasBubble(c0 - 1, c1 + 1) ? 3 : 0);
+        });
+      });
+      if (!best) { console.error("sky.js: hamburgere yer yok, bölüm " + lv.id); return; }
+      put(best.row, best.b0, 3, "=");
+      if (best.h) {
+        if (best.row === best.h - 4) put(best.h - 2, best.sc, 1, "-");
+        put(best.row, best.sc, 1, "-");
       }
-      for (d = 3; d >= 2; d--) for (x = from; x <= to; x++) {
-        h = flat3(x);
-        if (h < 0 || hasBubble(x - d, x + d) || !emptyBetween(x, h - 4, h - 1)) continue;
-        g[h - 4][x] = "M";
-        return;
-      }
-      for (var y = 0; y < SKY_ROWS; y++) for (x = reg.start; x <= reg.end; x++) {
-        if (g[y][x] === "=" && g[y + 4][x] === "-") { g[y][x] = "M"; return; }
-      }
+      g[best.row - 4][best.m] = "M";
     }
 
     lv.map = g.map(function (row) { return row.join(""); });

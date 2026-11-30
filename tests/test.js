@@ -12,7 +12,7 @@
     var bubbles = w.bubbles.slice();
     clean(w);
     var r, c, k;
-    if (opts.noBricks) for (r = 0; r < w.rows; r++) for (c = 0; c < w.cols; c++) if (w.tiles[r][c] === "=" || w.tiles[r][c] === "M") w.tiles[r][c] = ".";
+    if (opts.noBricks) for (r = 0; r < w.rows; r++) for (c = 0; c < w.cols; c++) if (w.tiles[r][c] === "=" || (w.tiles[r][c] === "M" && !opts.keepBurger)) w.tiles[r][c] = ".";
     w.platforms.forEach(function (p) {
       var pc = Math.round(p.x0 / T), pr = Math.round(p.y0 / T), n = p.vertical ? 3 : 7;
       for (var q = 0; q < n; q++) for (var v = 0; v <= (p.vertical ? 3 : 0); v++)
@@ -21,7 +21,8 @@
     Object.keys(w.crumbleAt).forEach(function (key) { var a = key.split(","); w.tiles[+a[1]][+a[0]] = "-"; });
     w.platforms = []; w.crumbles = []; w.oneWay = []; w.crumbleAt = {};
     for (k = 0; k < (opts.open || 0); k++) w.openGate(k);
-    w.breakBrick = function () { return false; };
+    var ate = false;
+    w.breakBrick = function (bc, br) { if (w.tileAt(bc, br) === "M") ate = true; return false; };
     var spike = {};
     w.spikes.forEach(function (s) { spike[s.col + "," + s.row] = 1; });
     w.spikes = [];
@@ -64,7 +65,7 @@
       }
     }
     I.reset();
-    return { seen: seen, w: w, bubbles: bubbles };
+    return { seen: seen, w: w, bubbles: bubbles, ate: ate };
   }
   function maxCol(seen) { var m = 0; Object.keys(seen).forEach(function (k) { m = Math.max(m, +k.split(",")[0]); }); return m; }
 
@@ -97,14 +98,18 @@
       var ebig = explore(lv, { noBricks: true, open: 2, big: true });
       if (maxCol(ebig.seen) < fc + 8) bad.push("buyukken okula varilamiyor " + maxCol(ebig.seen) + "/" + fc);
       // hamburger: tek ve alttan vurulabilir
-      var burgers = 0, reach = false;
+      var burgers = 0, reach = false, bcol = 0;
       lv.map.forEach(function (row, y) {
         for (var x = 0; x < row.length; x++) if (row[x] === "M") {
           burgers++;
+          if (lv.map[y + 4][x] !== "=") bad.push("hamburger tuglanin ustunde degil");
+          bcol = x;
           for (var d = 2; d <= 4; d++) if (eg.seen[x + "," + (y + d)]) reach = true;
         }
       });
       if (burgers !== 1) bad.push("hamburger sayisi " + burgers);
+      if (!eg.ate) bad.push("hamburgere vurulamiyor");
+      if (!explore(lv, { noBricks: true, keepBurger: true, open: 0 }).ate) bad.push("tuglalar kirilinca hamburgere vurulamiyor");
       if (!reach) bad.push("hamburgere ilk asamada erisilemiyor");
       // bonus balonlari ve yildizlar
       lv.regions.forEach(function (reg, ri) {
@@ -138,7 +143,7 @@
         }
         return hit + "/" + tot + " ust" + top;
       });
-      log(L + (bad.length ? "HATA " + bad.join(" | ") : "ok") + " W=" + cnt("W") + " yukseklik[4:" + hs[4] + " 3:" + hs[3] + " 2:" + hs[2] + "] tugla=" + cnt("=") + " tas=" + cnt("S") + " gok[" + sky.join("; ") + "] sutun=" + W);
+      log(L + (bad.length ? "HATA " + bad.join(" | ") : "ok") + " W=" + cnt("W") + " yukseklik[4:" + hs[4] + " 3:" + hs[3] + " 2:" + hs[2] + "] tugla=" + cnt("=") + " tas=" + cnt("S") + " gok[" + sky.join("; ") + "] sutun=" + W + " hamburger=" + bcol + "/" + lv.regions[0].end);
     });
   }
 
@@ -391,6 +396,12 @@
     $("map-back").click();
     log("4 acilan=" + u0 + " (1) 4 tekrar: " + login(4, STUDENTS_4[0]) + " acilan=" + SaveData.load().unlocked + " (2) kullanici=" + SaveData.listUsers(4).length + " (1)");
     $("map-back").click();
+    // Duraklat > Çıkış: ana menüye döner, öğrenci çıkış yapmış olur, kayıt değişmez
+    login(5, STUDENTS[0]); Game.startLevel(0); step(5);
+    var b4 = JSON.stringify(SaveData.loadUser(STUDENTS[0], 5)), eng = Game.state;
+    Game.pause(); var ps = Game.state + "/" + UI.currentScreen;
+    $("pause-exit").click();
+    log("durakta cikis: " + eng + " " + ps + " " + Game.state + "/" + UI.currentScreen + " kullanici=" + SaveData.getUser() + " kayit=" + (JSON.stringify(SaveData.loadUser(STUDENTS[0], 5)) === b4) + " hud=" + !$("hud").classList.contains("hidden") + " duraklat=" + !$("btn-pause").classList.contains("hidden"));
     var sn5 = Entities.schoolName(); Grades.set(4); var sn4 = Entities.schoolName(); Grades.set(5);
     log("okul adi: " + sn5 + " / " + sn4);
     log("cikista sinif=" + Grades.current + " (5)");
@@ -451,6 +462,7 @@
         }
       });
       if (!burger) bad.push(BL + "hamburgere erisilemiyor");
+      if (!eg.ate || !explore(lv, { noBricks: true, keepBurger: true, open: 0 }).ate) bad.push(BL + "hamburgere vurulamiyor");
       w.teachers.forEach(function (t) {
         var r = t.baseY / T, near = 99;
         for (var y = r - 5; y < r + 2; y++) for (var x = t.col - 8; x <= t.col + 8; x++) {
@@ -829,6 +841,7 @@
     Game.startLevel(idx);
     var run = Game.run, w = run.world, p = w.player;
     if (sc === "ground") step(5);
+    if (sc === "pause") { step(5); Game.pause(); }
     if (sc === "speech" || sc === "speechlisten") {
       Telaffuz._force(true, function () { });
       w.enemies = []; run.phase = 2; run.sIndex = run.sentences.length; Game._test.openFlag(); step(150);

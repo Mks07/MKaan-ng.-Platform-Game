@@ -23,7 +23,7 @@ Satır 0 en üsttedir. "Katı" sütunu oyuncu içindir (`isFullSolid`).
 | `=` | kırılır tuğla; alttan kafa vurunca `breakBrick` | evet | levels, sky |
 | `S` | kırılmaz taş | evet | stages (`=` yerine) |
 | `-` | tek yönlü ahşap bulut | yalnız üstten | sky |
-| `M` | hamburger tuğla: alttan kırılınca `setBig` (bölümde 1 tane, ilk aşamada) | evet | sky (`placeBurger`) |
+| `M` | hamburger tuğla: alttan kırılınca `setBig` (bölümde 1 tane; ilk aşamanın ilerisinde, bir tuğla sırasının 4 satır üstünde; tuğlalar kırılsa da yanındaki `-` basamaktan yetişilir) | evet | sky (`placeBurger`) |
 | `B` | gökyüzü bonus balonu (bölgede 3 tane) | - | sky |
 | `*` | toplanan yıldız (`POINTS_STAR`) | - | sky |
 | `G` | aşama kapısı sütunu | kapalıyken (göğün üstünde de) | stages, sky |
@@ -121,7 +121,7 @@ Gökyüzü yolunun boşluğuna denk gelirse yol köprüyle sürer. Yerler `lv.te
 - Haritadan en çok 4 yürüyen + 4 koşan kalır; fazlası hop / fly / ghost olur. Eksikler rastgele yerleştirilir:
   kapı, balon, platform ve başlangıçtan uzak; yürüyen ve zıplayan düz zemin ister. 40 denemede yer bulunmazsa
   asıl haritanın üst kısmına arı konur.
-- Zemin araması `baseRow`'dan başlar: gökyüzü katmanına canavar yerleşmez.
+- Zemin araması `baseRow`'dan başlar: gökyüzü katmanına canavar yerleşmez. Hamburger (`M`) zemin sayılmaz.
 
 ## Kamera ve çizim
 

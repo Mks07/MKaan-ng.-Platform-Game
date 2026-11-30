@@ -45,6 +45,7 @@ if ($mode eq 'test') {
   my $oy4 = () = $all =~ /^oyna4 B\d+: son=levelEnd yanlis=0 kafaVurulamayan=0 .*zaman durdu=true can=$lives\s*$/mg;
   need($oy4 == 20, "4. sınıf baştan sona oynama: $oy4/20");
   need($all =~ /^sifre: oyunda=false dosyadan=admin\/true bos=admin/m, "öğretmen şifresi");
+  need($all =~ m{^durakta cikis: playing paused/pause menu/menu kullanici=\S* kayit=true hud=false duraklat=false}m, "duraklat ekranında çıkış");
   need($all =~ /^giris basliklari: true true/m, "giriş başlıkları");
   need($all =~ /^5 kayitsiz: student 5 kayitli: map bolum=16/m, "5. sınıf girişi");
   need($all =~ /^4 kayitsiz: student,student,student,student etiket=Adını yaz:/m && $all =~ /^4 giris: map ad=true bolum=20 kart=20/m && $all =~ /^4 acilan=1 \(1\) 4 tekrar: map acilan=2 \(2\) kullanici=1 /m, "4. sınıf girişi ya da kaydı");

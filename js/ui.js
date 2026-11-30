@@ -185,6 +185,7 @@
     bind('pause-resume', 'onResume');
     bind('pause-restart', 'onRestart');
     bind('pause-map', 'onToMap');
+    bind('pause-exit', 'onPauseExit');
     bind('end-retry', 'onRetry');
     bind('end-next', 'onNext');
     bind('end-map', 'onToMap');

@@ -2057,9 +2057,9 @@
     if (need <= 0) return;
 
     function groundRow(c) {
-      for (var r = self.baseRow; r < self.rows; r++) { // gökyüzü platformları zemin sayılmaz
+      for (var r = self.baseRow; r < self.rows; r++) { // gökyüzü platformları ve hamburger zemin sayılmaz
         var t = self.tileAt(c, r);
-        if (t === "#" || t === "=" || t === "S" || t === "M") return r;
+        if (t === "#" || t === "=" || t === "S") return r;
       }
       return -1;
     }

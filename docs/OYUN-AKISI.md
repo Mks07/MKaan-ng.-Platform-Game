@@ -13,7 +13,8 @@ map -> startLevel -> playing <-> paused      playing <-> teacher (ipucu kartı)
 playing -> levelEnd | gameOver -> tekrar / sonraki / map
 ```
 
-- Girişsiz harita açılmaz (`showMap` menüye döner). Haritadaki Çıkış `logout` yapar.
+- Girişsiz harita açılmaz (`showMap` menüye döner). Haritadaki ve duraklat ekranındaki Çıkış `logout` yapar
+  (ana menü; yarıda kalan bölüm deneme sayılmaz, kayıt değişmez).
 - Ayarlar kapanınca her zaman menüye dönülür.
 - Kilitli bölüm `onSelectLevel` içinde de reddedilir.
 
