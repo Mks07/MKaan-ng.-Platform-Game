@@ -1,7 +1,7 @@
 # 0022 - Öğretmen şifresi yalnız sunucuda
 
 - Tarih: 2026-12-01
-- Durum: Kısmen (`TEACHER_PASSWORD` Vercel'de tanımlanıp yayınlanınca tamamlanır)
+- Durum: Tamamlandı
 - Yedek: ingilizce-platform-oyunu-yedek-20261201-003909
 
 ## İstek
@@ -29,7 +29,7 @@
 - Önce değişken tanımlanır, sonra kod yayınlanır; yoksa öğretmen girişi kapalı kalır.
 
 ## Test sonucu
-`test`: GEÇTİ. Gerçek Vercel ortamında öğretmen girişi sınanmadı.
+`test`: GEÇTİ. Yayında öğretmen denedi: yeni şifre raporu açıyor, eski şifre reddediliyor.
 
 ## Güncellenen belgeler
 `CLAUDE.md`, `CONTRACT.md`, `README.txt`, `data/CLAUDE.md`, `docs/MIMARI.md`, `docs/ICERIK-VE-KAYIT.md`, `docs/OYUN-AKISI.md`, `docs/ORTAK-KAYIT.md`.

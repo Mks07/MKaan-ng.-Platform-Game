@@ -39,7 +39,7 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0019](0019-toplu-sifirlama.md) | 2026-11-30 | Bütün ilerlemeleri sıfırlama butonu | Tamamlandı |
 | [0020](0020-telaffuz-asamasi.md) | 2026-11-30 | 4. sınıfta telaffuz aşaması | Tamamlandı |
 | [0021](0021-piksel-avatarlar.md) | 2026-12-01 | 5. sınıf piksel avatarları | Tamamlandı |
-| [0022](0022-sifre-sunucuda.md) | 2026-12-01 | Öğretmen şifresi yalnız sunucuda | Kısmen |
+| [0022](0022-sifre-sunucuda.md) | 2026-12-01 | Öğretmen şifresi yalnız sunucuda | Tamamlandı |
 | [0023](0023-duraklatta-cikis.md) | 2026-12-01 | Duraklat ekranına Çıkış butonu | Tamamlandı |
 | [0024](0024-hamburger-yeri.md) | 2026-12-01 | Hamburger ileride ve tuğlaların üstünde | Tamamlandı |
 | [0025](0025-sarmasik.md) | 2026-12-01 | Sarmaşık (5. sınıf 1. bölüm) | Tamamlandı (yer seçimi: 0026) |
