@@ -14,9 +14,11 @@
     gameover: 'screen-gameover',
     student: 'screen-student',
     admin: 'screen-admin',
-    report: 'screen-report'
+    report: 'screen-report',
+    teacher: 'screen-teacher'
   };
-  var lastReport = null; // CSV için son rapor verisi
+  var lastReport = null; // CSV için son rapor verisi: [{ grade, label, levels, rows }]
+  var reportGrade = 5;   // raporda açık olan sınıf sekmesi
 
   var handlers = {};
   var touchEnabled = true;
@@ -120,7 +122,13 @@
     handlers = h || {};
     setupGlobalListeners();
 
-    bind('menu-student', 'onStudentLoginOpen');
+    [5, 4].forEach(function (g) {
+      var mb = $('menu-student' + g);
+      if (mb) mb.addEventListener('click', function (e) { e.preventDefault(); fire('onStudentLoginOpen', g); });
+      var tab = $('report-tab' + g);
+      if (tab) tab.addEventListener('click', function (e) { e.preventDefault(); reportGrade = g; renderReport(); });
+    });
+    bind('teacher-close', 'onTeacherClose');
     bind('menu-admin', 'onAdminLoginOpen');
     bind('student-back', 'onLoginBack');
     bind('admin-back', 'onLoginBack');
@@ -146,9 +154,10 @@
       var b = e.target && e.target.closest ? e.target.closest('[data-reset]') : null;
       if (!b) return;
       var name = b.getAttribute('data-reset');
+      var gone = b.hasAttribute('data-remove');
       var ok = false;
-      try { ok = window.confirm(name + ' adlı öğrencinin tüm ilerlemesi (yıldızlar, açılan bölümler, istatistikler) silinecek. Emin misiniz?'); } catch (er) { ok = false; }
-      if (ok) fire('onResetStudent', name);
+      try { ok = window.confirm((b.getAttribute('data-label') || name) + ' öğrencisinin tüm ilerlemesi (yıldızlar, açılan bölümler, istatistikler) silinecek' + (gone ? ' ve adı rapordan kalkacak' : '') + '. Emin misiniz?'); } catch (er) { ok = false; }
+      if (ok) fire('onResetStudent', name, reportGrade);
     });
     bind('map-back', 'onMapBack');
     bind('set-back', 'onCloseSettings');
@@ -190,6 +199,8 @@
       if (e) e.classList.toggle('hidden', key !== name);
     }
     currentScreen = name || null;
+    // Klavye açılan giriş ekranlarında telefon dik kullanılabilir
+    if (window.Ekran) window.Ekran.setUpright(name === 'student' || name === 'admin');
     if (name) {
       var scr = $(SCREEN_IDS[name]);
       if (scr) scr.scrollTop = 0;
@@ -220,7 +231,21 @@
 
   // ---------- Bölüm haritası ----------
   // ---------- Girişler ----------
-  function showLogin(kind) {
+  // opts (öğrenci): { grade, label, open, byNumber, count }
+  function showLogin(kind, opts) {
+    if (kind !== 'admin') {
+      opts = opts || { grade: 5, label: '5. Sınıf' };
+      var ti = $('student-title'), note = $('student-note');
+      if (ti) ti.textContent = '🎒 ' + opts.label + ' Öğrenci Girişi';
+      if (note) note.classList.toggle('hidden', !opts.open);
+      var lb = $('student-label'), ni = $('student-name');
+      if (lb) lb.textContent = opts.byNumber ? 'Numaranı yaz:' : 'Adını yaz:';
+      if (ni) {
+        ni.placeholder = opts.byNumber ? '1 - ' + opts.count : 'Adın';
+        ni.setAttribute('inputmode', opts.byNumber ? 'numeric' : 'text');
+        ni.maxLength = opts.byNumber ? 3 : 30;
+      }
+    }
     setPlaying(false);
     showHUD(false);
     var inpId = kind === 'admin' ? 'admin-pass' : 'student-name';
@@ -265,12 +290,26 @@
              lastPlayed: s.lastPlayed, lastLogin: s.lastLogin, starMap: stars, unlocked: s.unlocked || 1 };
   }
 
-  // rows: [{ name, data: SaveData kaydı }]
-  function showReport(rows, levels) {
+  // groups: [{ grade, label, levels, rows: [{ name, data: SaveData kaydı, listed }] }]
+  function showReport(groups) {
     setPlaying(false);
     showHUD(false);
-    levels = levels || window.LEVELS || [];
-    lastReport = { rows: rows || [], levels: levels };
+    lastReport = groups || [];
+    renderReport();
+    showScreen('report');
+  }
+
+  function renderReport() {
+    if (!lastReport || !lastReport.length) return;
+    var group = lastReport[0];
+    lastReport.forEach(function (g) {
+      if (g.grade === reportGrade) group = g;
+      var tab = $('report-tab' + g.grade);
+      if (!tab) return;
+      tab.textContent = g.label + ' (' + g.rows.length + ')';
+      tab.setAttribute('aria-pressed', g.grade === reportGrade ? 'true' : 'false');
+    });
+    var rows = group.rows, levels = group.levels;
     var table = $('report-table');
     if (table) {
       table.innerHTML = '';
@@ -295,7 +334,7 @@
         if (m.plays > 0 || m.lastLogin) active++;
         sumDone += m.done;
         var tr = el('tr', m.plays === 0 && !m.lastLogin ? 'not-played' : null);
-        tr.appendChild(el('td', 'r-name', r.name));
+        tr.appendChild(el('td', 'r-name', r.label || r.name));
         var doneTd = el('td', 'r-done');
         var bar = el('div', 'bar');
         var fill = el('span');
@@ -317,37 +356,46 @@
           tr.appendChild(td);
         });
         var act = el('td');
-        var rb = el('button', 'btn btn-tiny btn-red', 'Sıfırla');
+        var rb = el('button', 'btn btn-tiny btn-red', r.listed === false ? 'Sil' : 'Sıfırla');
         rb.type = 'button';
+        if (r.listed === false) rb.setAttribute('data-remove', '1');
         rb.setAttribute('data-reset', r.name);
+        rb.setAttribute('data-label', r.label || r.name);
         act.appendChild(rb);
         tr.appendChild(act);
         tbody.appendChild(tr);
       });
+      if (!rows.length) {
+        var etr = el('tr'), etd = el('td', null, 'Bu cihazda henüz ' + group.label + ' öğrencisi giriş yapmadı.');
+        etd.colSpan = levels.length + 8;
+        etr.appendChild(etd);
+        tbody.appendChild(etr);
+      }
       table.appendChild(tbody);
 
       var sum = $('report-summary');
       if (sum) {
         var n = (rows || []).length;
-        sum.textContent = 'Kayıtlı öğrenci: ' + n + ' · Giriş yapmış: ' + active +
+        sum.textContent = group.label + ' · Kayıtlı öğrenci: ' + n + ' · Giriş yapmış: ' + active +
           ' · Sınıf ortalaması: ' + (n ? (sumDone / n).toFixed(1) : '0') + ' / ' + levels.length + ' bölüm';
       }
     }
-    showScreen('report');
   }
 
   function downloadCSV() {
     if (!lastReport) return;
-    var levels = lastReport.levels;
-    var head = ['Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Son oynama', 'Son giriş'];
+    // İki sınıf tek dosyada; bölüm sütunu sayısı en çok bölümü olan sınıfa göredir
+    var levels = [];
+    lastReport.forEach(function (g) { if (g.levels.length > levels.length) levels = g.levels; });
+    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Son oynama', 'Son giriş'];
     levels.forEach(function (lv) { head.push('B' + lv.id + ' yıldız'); });
     var lines = [head];
-    lastReport.rows.forEach(function (r) {
-      var m = summarize(r, levels);
-      var row = [r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
-      levels.forEach(function (lv) { row.push(m.starMap[lv.id] || m.starMap[String(lv.id)] || 0); });
+    lastReport.forEach(function (g) { g.rows.forEach(function (r) {
+      var m = summarize(r, g.levels);
+      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
+      levels.forEach(function (lv, i) { row.push(i < g.levels.length ? (m.starMap[lv.id] || m.starMap[String(lv.id)] || 0) : ''); });
       lines.push(row);
-    });
+    }); });
     // Türkçe Excel için ; ayraç + UTF-8 BOM
     var text = '﻿' + lines.map(function (row) {
       return row.map(function (v) {
@@ -369,12 +417,12 @@
     }
   }
 
-  function showMap(save, userName) {
+  function showMap(save, userName, gradeLabel) {
     save = save || {};
     setPlaying(false);
     showHUD(false);
     var mu = $('map-user');
-    if (mu) mu.textContent = userName ? '· 👤 ' + userName : '';
+    if (mu) mu.textContent = userName ? '· 👤 ' + userName + (gradeLabel ? ' (' + gradeLabel + ')' : '') : '';
     var grid = $('map-grid');
     if (grid) {
       grid.innerHTML = '';
@@ -554,6 +602,41 @@
     showScreen('pause');
   }
 
+  // ---------- Müzeyyen Hoca kartı ----------
+  // d: { title, unit, hint, clue, tip: { en, tr } | null, color }
+  function showTeacher(d) {
+    d = d || {};
+    setPlaying(false);
+    var ti = $('teacher-title');
+    if (ti) ti.textContent = d.title || '';
+    var un = $('teacher-unit');
+    if (un) un.textContent = d.unit || '';
+    function part(id, text, speak) {
+      var box = $(id);
+      if (!box) return;
+      box.innerHTML = '';
+      box.parentNode.classList.toggle('hidden', !text);
+      if (!text) return;
+      box.appendChild(el('span', 'w-text', text));
+      if (!speak) return;
+      var b = el('button', 'speak-btn', '🔊');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Dinle');
+      b.addEventListener('click', function (e) { e.preventDefault(); snd('speak', text); });
+      box.appendChild(b);
+    }
+    part('teacher-hint', d.hint, false);
+    part('teacher-clue', d.clue, true);
+    part('teacher-tip', d.tip && d.tip.en, true);
+    var tr = $('teacher-tip-tr');
+    if (tr) tr.textContent = (d.tip && d.tip.tr) || '';
+    var E = window.Entities;
+    if (E && E.drawTeacherPortrait) E.drawTeacherPortrait($('teacher-portrait'));
+    var panel = document.querySelector('#screen-teacher .panel');
+    if (panel && d.color) panel.style.borderColor = d.color;
+    showScreen('teacher');
+  }
+
   // ---------- Bölüm sonu ----------
   // d: { title, stars, score, timeBonus, best, words:[{en,tr,emoji}], hasNext, color }
   function showLevelEnd(d) {
@@ -652,6 +735,7 @@
     showHUD: showHUD,
     updateHUD: updateHUD,
     showPause: showPause,
+    showTeacher: showTeacher,
     showLevelEnd: showLevelEnd,
     showGameOver: showGameOver,
     setTouchEnabled: setTouchEnabled,

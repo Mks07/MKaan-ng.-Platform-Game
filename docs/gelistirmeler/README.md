@@ -29,3 +29,5 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0009](0009-vercel-hazirligi.md) | 2026-11-29 | Vercel yayın hazırlığı | Tamamlandı |
 | [0010](0010-mobilde-sec-butonu-yok.md) | 2026-11-29 | Mobilde Seç butonu yok | Yerine geçen: 0011 |
 | [0011](0011-sec-butonu-kaldirildi.md) | 2026-11-29 | Seç butonu tamamen kaldırıldı | Tamamlandı |
+| [0012](0012-dorduncu-sinif-yatay-ekran.md) | 2026-11-30 | 4. sınıf oyunu, Müzeyyen Hoca, yatay ekran, iki sınıflı rapor | Tamamlandı |
+| [0013](0013-numara-ile-giris.md) | 2026-11-30 | 4. sınıfta 13 öğrenci, numara ile giriş | Tamamlandı |

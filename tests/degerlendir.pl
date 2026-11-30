@@ -28,8 +28,20 @@ if ($mode eq 'test') {
     while ($g =~ /(\d+)\/(\d+)/g) { need($1 == $2 && $2 > 0, "gökyüzüne ulaşılamıyor: $g"); }
   }
   my $icerik = () = $all =~ /^icerik (?!bolumler)\w+: ok/mg;
-  need($icerik == 8, "içerik testi: $icerik/8 tema");
-  need($all =~ /^icerik bolumler: ok/m, "bölümlerde yeterli soru yok");
+  need($icerik == 18, "içerik testi: $icerik/18 tema");
+  my $ib = () = $all =~ /^icerik bolumler: ok/mg;
+  need($ib == 2, "bölümlerde yeterli soru yok");
+  my $oy4 = () = $all =~ /^oyna4 B\d+: son=levelEnd yanlis=0 kafaVurulamayan=0 .*zaman durdu=true can=$lives\s*$/mg;
+  need($oy4 == 20, "4. sınıf baştan sona oynama: $oy4/20");
+  need($all =~ /^sifre: ayni=report buyuk=report kucuk=report yanlis=admin bos=admin/m, "öğretmen şifresi");
+  need($all =~ /^giris basliklari: true true/m, "giriş başlıkları");
+  need($all =~ /^5 kayitsiz: student 5 kayitli: map bolum=16/m, "5. sınıf girişi");
+  need($all =~ /^4 kayitsiz: student,student,student,student etiket=Numaranı yaz:/m && $all =~ /^4 giris: map ad=7 bolum=20 kart=20/m && $all =~ /^4 acilan=1 \(1\) 4 tekrar: map acilan=2 \(2\) kullanici=1 /m, "4. sınıf girişi ya da kaydı");
+  need($all =~ /^cikista sinif=5 /m && $all =~ /^5 etiketi: Adını yaz: 13: map ogrenci=13/m, "çıkış ya da giriş etiketi");
+  need($all =~ /^rapor: 4=13\/20 \(13\/20\) 5=true\/16 /m && $all =~ /^silinince: 0 /m, "iki sınıflı rapor");
+  need($all =~ /^5\. sinifta ogretmen: 0 /m && $all =~ /^ogretmen: ok ipucu=200 /m && $all =~ /^kart acilmayan bolum: 0\s*$/m, "Müzeyyen Hoca yerleşimi ya da ipuçları");
+  need($all =~ /^ogretmen karti: playing teacher\/teacher sure durdu=true metin=true icindeyken=playing gecerken=playing durunca=teacher dokununca=teacher bosluk=playing can=0 puan=0/m, "Müzeyyen Hoca kartı");
+  need($all =~ /^ekran: menu=true 844x390 olcek=0\.722 orta=480,270 giris=false ogretmen=false donus=true bilgisayar=false/m, "yatay ekran");
   need($all =~ /^tugla alttan: 2 \(2 beklenir\), iki karo arasi: 2 \(2\), ustten: 3 \(3\), bos ziplama: 3 /m, "tuğla kırma");
   need($all =~ /^yandan: 3 \(3\)/m && $all =~ /^yeniden kurulum: 3 \(3\)/m, "tuğla: yandan / yeniden kurulum");
   need($all =~ /^kilitliyken okul: state=playing entering=false/m, "kilitli okula girildi");

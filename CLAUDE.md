@@ -1,7 +1,7 @@
 # Kelime Koşusu
 
-5. sınıf İngilizce dersi için 2D platform oyunu. Saf HTML/CSS/JS ve canvas; derleme adımı yok.
-`index.html` çift tıklanarak (`file://`) açılır. 8 tema, 16 bölüm; her bölüm 3 aşamadır
+5. ve 4. sınıf İngilizce dersi için 2D platform oyunu. Saf HTML/CSS/JS ve canvas; derleme adımı yok.
+`index.html` çift tıklanarak (`file://`) açılır. 5. sınıf: 8 tema, 16 bölüm; 4. sınıf: 10 ünite, 20 bölüm. Her bölüm 3 aşamadır
 (Kelime Eşleştirme, Boşluk Doldurma, Cümle Kurma) ve okula girilerek biter.
 
 Bu dosya giriş kapısıdır. Sistemi anlamak için önce buradan ilgili belgeye git; kodu ancak
@@ -41,7 +41,8 @@ Toplu içerik değişikliği tek kayıttır.
 | Müzik, ses efekti | `docs/SES-VE-MUZIK.md` | `js/audio.js`, `js/music.js` |
 | Harita, karo, fizik, kamera, canavar, okul, bayrak | `docs/HARITA-VE-FIZIK.md` | `js/levels.js`, `js/stages.js`, `js/sky.js`, `js/entities.js`, `js/school.js` |
 | Kelime, cümle, müfredat, kayıt, rapor | `docs/ICERIK-VE-KAYIT.md` | `data/`, `js/storage.js`, `js/ui.js` |
-| Görünüm, düzen | `css/CLAUDE.md` | `css/style.css` |
+| Görünüm, düzen, yatay ekran | `css/CLAUDE.md` | `css/style.css`, `js/ekran.js` |
+| 4. sınıf, Müzeyyen Hoca | `docs/OYUN-AKISI.md`, `docs/ICERIK-VE-KAYIT.md` | `js/grades.js`, `js/teacher.js`, `data/*4.js` |
 | Test, ekran görüntüsü | `tests/CLAUDE.md` | `tests/` |
 | Bir şey neden böyle? | `docs/gelistirmeler/README.md` | - |
 | Öğretmene anlatım | `README.txt` | - |
@@ -56,16 +57,20 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/levels.js` | 16 bölümün elle çizilmiş 15 satırlık haritası |
 | `js/stages.js` | Haritayı 3 aşamalı yapar, balonları düzeltir |
 | `js/sky.js` | Gökyüzü katmanı, kırılır tuğlalar, okul alanı |
+| `js/grades.js` | Sınıf seçimi (`Grades`), 4. sınıf bölümleri |
 | `js/storage.js` | Kayıt (`SaveData`) |
 | `js/audio.js` | Ses ve sesli okuma (`Sound`) |
 | `js/music.js` | Arka plan müziği (`Music`) |
+| `js/ekran.js` | Yatay görünüm ve ekran boyutu (`Ekran`) |
 | `js/engine.js` | Döngü, canvas boyutu, girdi (`Engine`, `Input`) |
 | `js/entities.js` | Varlıklar, dünya, çarpışma, çizim (`Entities`, `World`) |
 | `js/school.js` | Okul binası ve Türk bayrağı |
+| `js/teacher.js` | Müzeyyen Hoca (4. sınıf) |
 | `js/ui.js` | DOM ekranları, HUD, rapor (`UI`) |
 | `js/game.js` | Durum makinesi ve oyun kuralları (`Game`) |
-| `data/words.js`, `data/sentences.js` | Ders içeriği |
-| `data/students.js`, `data/names.js`, `data/avatars.js`, `data/genders.js` | **Gizli**: gerçek öğrenci adları, şifre |
+| `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |
+| `data/words4.js`, `data/sentences4.js` | 4. sınıf içeriği ve ipuçları |
+| `data/students.js`, `data/students4.js`, `data/names.js`, `data/avatars.js`, `data/genders.js` | **Gizli**: gerçek öğrenci adları, şifre |
 | `tests/calistir.sh`, `tests/test.js`, `tests/ses.js`, `tests/degerlendir.pl` | Başsız Edge testi ve ekran görüntüsü |
 
 ## Değişmez kurallar

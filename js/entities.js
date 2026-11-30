@@ -882,6 +882,7 @@
     this.stars = [];          // gökyüzünde toplanan yıldızlar
     this.popups = [];         // yükselip kaybolan yazılar (+100 gibi)
     this.bonusSigns = [];     // bonus sorusu tabelaları (Game doldurur)
+    this.teachers = [];       // yardımcı öğretmen (js/teacher.js; yalnız 4. sınıf)
     this.time = 0;
     this.level = null;
   }
@@ -1297,6 +1298,7 @@
     for (i = 0; i < this.enemies.length; i++) if (this.enemies[i].alive) alive.push(this.enemies[i]);
     this.enemies = alive;
 
+    for (i = 0; i < this.teachers.length; i++) this.teachers[i].update(dt, this);
     for (i = 0; i < this.bubbles.length; i++) this.bubbles[i].update(dt, this);
     if (this.flag) this.flag.update(dt, this);
     if (this.school) {
@@ -1563,6 +1565,7 @@
     this.drawGates(ctx);
     if (this.school && vis(this.school)) this.school.draw(ctx);
     if (this.flag && vis(this.flag)) this.flag.draw(ctx);
+    for (i = 0; i < this.teachers.length; i++) if (vis(this.teachers[i])) this.teachers[i].draw(ctx);
     for (i = 0; i < this.enemies.length; i++) if (vis(this.enemies[i])) this.enemies[i].draw(ctx);
     for (i = 0; i < this.bubbles.length; i++) if (vis(this.bubbles[i])) this.bubbles[i].draw(ctx);
     this.drawStars(ctx);

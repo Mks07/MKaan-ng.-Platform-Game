@@ -295,7 +295,7 @@
     for (var d = 1; d < 6; d++) if (w.isSolid(c, r + d)) return (r + d) * T;
     return null;
   }
-  function step(n) { for (var i = 0; i < n; i++) { window.__u(DT); I.endFrame(); } }
+  function step(n) { for (var i = 0; i < n; i++) { if (Game.state === "teacher" && !window.__keepCard) Game.closeTeacher(); window.__u(DT); I.endFrame(); } }
   function playLevel(i) {
     Game.startLevel(i);
     var run = Game.run, w = run.world, fails = 0, guard = 0, jumpFail = 0;
@@ -323,7 +323,7 @@
       if (w.entering && entered < 0) { entered = f; t0 = run.timeLeft; }
     }
     I.reset();
-    log("oyna B" + (i + 1) + ": son=" + Game.state + " yanlis=" + errors + " kafaVurulamayan=" + jumpFail + " giris@" + entered + " sure=" + (f - entered) + " kare, zaman durdu=" + (run.timeLeft === t0) + " can=" + run.lives);
+    log("oyna" + (Grades.current === 4 ? "4" : "") + " B" + (i + 1) + ": son=" + Game.state + " yanlis=" + errors + " kafaVurulamayan=" + jumpFail + " giris@" + entered + " sure=" + (f - entered) + " kare, zaman durdu=" + (run.timeLeft === t0) + " can=" + run.lives);
   }
   function lockedTest() {
     Game.startLevel(0);
@@ -340,6 +340,142 @@
     log("gokyuzunde canavar/toplam: " + gy.join(" "));
   }
 
+  // Sınıflar: giriş kuralları, ayrı kayıt, öğretmen şifresi, rapor
+  function gradeTests() {
+    function $(id) { return document.getElementById(id); }
+    function login(g, name) {
+      $("menu-student" + g).click();
+      $("student-name").value = name;
+      $("student-form").dispatchEvent(new Event("submit", { cancelable: true }));
+      return UI.currentScreen;
+    }
+    function admin(pw) {
+      $("menu-admin").click();
+      $("admin-pass").value = pw;
+      $("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
+      return UI.currentScreen;
+    }
+    var P = window.ADMIN_PASSWORD;
+    log("sifre: ayni=" + admin(P) + " buyuk=" + admin(P.toUpperCase()) + " kucuk=" + admin(P.toLowerCase()) + " yanlis=" + admin(P + "x") + " bos=" + admin(""));
+    $("menu-student5").click(); var t5 = $("student-title").textContent;
+    $("menu-student4").click(); var t4 = $("student-title").textContent;
+    log("giris basliklari: " + /5\. Sınıf/.test(t5) + " " + /4\. Sınıf/.test(t4));
+    SaveData.resetUser(STUDENTS[0], 5);
+    SaveData.listUsers(4).forEach(function (n) { SaveData.removeUser(n, 4); });
+    log("5 kayitsiz: " + login(5, "qqwwzz yok") + " 5 kayitli: " + login(5, STUDENTS[0].toLocaleLowerCase("tr-TR")) + " bolum=" + LEVELS.length);
+    SaveData.setLevelResult(1, 3, 100);
+    $("map-back").click();
+    log("4 kayitsiz: " + ["0", "14", "abc", ""].map(function (x) { return login(4, x); }).join(",") + " etiket=" + $("student-label").textContent);
+    log("4 giris: " + login(4, " 07 ") + " ad=" + SaveData.getUser() + " bolum=" + LEVELS.length + " kart=" + document.querySelectorAll(".level-card").length);
+    var u0 = SaveData.load().unlocked;
+    SaveData.setLevelResult(1, 2, 50);
+    $("map-back").click();
+    log("4 acilan=" + u0 + " (1) 4 tekrar: " + login(4, "7") + " acilan=" + SaveData.load().unlocked + " (2) kullanici=" + SaveData.listUsers(4).length + " (1)");
+    $("map-back").click();
+    log("cikista sinif=" + Grades.current + " (5)");
+    $("menu-student5").click();
+    log("5 etiketi: " + $("student-label").textContent + " 13: " + login(4, "13") + " ogrenci=" + STUDENTS_4.length);
+    $("map-back").click();
+    admin(P);
+    $("report-tab4").click();
+    var r4 = document.querySelectorAll("#report-table tbody tr").length, h4 = document.querySelectorAll(".lv-head").length;
+    $("report-tab5").click();
+    var r5 = document.querySelectorAll("#report-table tbody tr").length, h5 = document.querySelectorAll(".lv-head").length;
+    log("rapor: 4=" + r4 + "/" + h4 + " (13/20) 5=" + (r5 === STUDENTS.length) + "/" + h5 + " (true/16)");
+    $("report-back").click();
+    ["7", "13"].forEach(function (x) { SaveData.removeUser(x, 4); });
+    SaveData.resetUser(STUDENTS[0], 5);
+    log("silinince: " + SaveData.listUsers(4).length + " (0)");
+  }
+
+  // Müzeyyen Hoca: her bölümde var, yere basıyor, değince kart açılıyor, can ve puan değişmiyor
+  function teacherTests() {
+    function txt(id) { return document.getElementById(id).textContent; }
+    Grades.set(5); Game.startLevel(0);
+    log("5. sinifta ogretmen: " + Game.run.world.teachers.length + " (0)");
+    Grades.set(4);
+    var bad = [], n = [], clues = 0;
+    THEMES.forEach(function (t) {
+      if (!t.tips || t.tips.length < 3) bad.push("bilgi az " + t.id);
+      t.words.forEach(function (w) {
+        if (!w.clue) bad.push("ipucu yok " + w.en); else clues++;
+        if (w.clue && new RegExp("\\b" + w.en + "s?\\b", "i").test(w.clue)) bad.push("ipucu kelimeyi iceriyor: " + w.en);
+      });
+    });
+    LEVELS.forEach(function (lv, i) {
+      Game.startLevel(i);
+      var w = Game.run.world, e = explore(lv, { noBricks: true, open: 2 });
+      n.push(w.teachers.length);
+      w.teachers.forEach(function (t) {
+        var c = Math.floor((t.x + t.w / 2) / T), r = t.baseY / T;
+        if (!w.isFullSolid(c, r)) bad.push("B" + lv.id + " ogretmen havada");
+        if (!e.seen[c + "," + r]) bad.push("B" + lv.id + " ogretmene erisilemiyor " + c);
+      });
+    });
+    log((bad.length ? "HATA ogretmen: " + bad.join(" | ") : "ogretmen: ok ipucu=" + clues) + " sayi=" + n.join(","));
+
+    Game.startLevel(0);
+    var run = Game.run, w = run.world, p = w.player, t = w.teachers[0], o = [];
+    w.enemies = [];
+    window.__keepCard = true;
+    step(30); o.push(Game.state);
+    p.x = t.x - 60; p.y = t.baseY - p.h; p.vx = 0; step(2);
+    I.right = true;
+    for (var f = 0; f < 60 && Game.state === "playing"; f++) step(1);
+    I.reset();
+    o.push(Game.state + "/" + UI.currentScreen);
+    var L = run.lives, S0 = run.score, tl = run.timeLeft;
+    step(120); o.push("sure durdu=" + (tl === run.timeLeft));
+    o.push("metin=" + !!(txt("teacher-hint") && txt("teacher-clue") && txt("teacher-tip")));
+    Game.closeTeacher(); step(90); o.push("icindeyken=" + Game.state);
+    p.x = t.x - 80; p.vx = 0; step(3);
+    I.right = true; step(24); I.reset(); o.push("gecerken=" + Game.state);
+    p.x = t.x - 80; p.vx = 0; step(3); p.x = t.x + 4; p.vx = 0; step(40); o.push("durunca=" + Game.state);
+    Game.closeTeacher();
+    p.x = t.x - 100; p.vx = 0; step(30);
+    var cv = document.getElementById("game"), rc = cv.getBoundingClientRect(), k = rc.width / 960;
+    cv.dispatchEvent(new PointerEvent("pointerdown", { clientX: rc.left + (t.x + 17 - w.camera.x) * k, clientY: rc.top + (t.y + 50 - w.camera.y) * k }));
+    o.push("dokununca=" + Game.state);
+    step(40); I.jumpPressed = true; step(1); I.reset(); o.push("bosluk=" + Game.state);
+    o.push("can=" + (run.lives - L) + " puan=" + (run.score - S0));
+    window.__keepCard = false;
+    log("ogretmen karti: " + o.join(" "));
+
+    var empty = 0;
+    LEVELS.forEach(function (lv, i) {
+      Game.startLevel(i);
+      var ts = Game.run.world.teachers[0];
+      if (!ts) { empty++; return; }
+      Game.run.world.enemies = [];
+      window.__keepCard = true;
+      Game.run.world.player.x = ts.x + 5; Game.run.world.player.y = ts.baseY - 30; step(60);
+      if (Game.state !== "teacher" || /undefined|null/.test(txt("screen-teacher"))) empty++;
+      window.__keepCard = false;
+    });
+    log("kart acilmayan bolum: " + empty);
+  }
+
+  // Dik telefonda yatay döndürme
+  function screenTests() {
+    var iw = window.innerWidth, ih = window.innerHeight, o = [];
+    function size(a, b) {
+      Object.defineProperty(window, "innerWidth", { value: a, configurable: true, writable: true });
+      Object.defineProperty(window, "innerHeight", { value: b, configurable: true, writable: true });
+    }
+    size(390, 844);
+    Ekran.force(true); UI.showMenu();
+    o.push("menu=" + Ekran.rotated + " " + Ekran.width + "x" + Ekran.height + " olcek=" + Engine.scale.toFixed(3));
+    var q = Engine.toLogical(195, 422);
+    o.push("orta=" + Math.round(q.x) + "," + Math.round(q.y));
+    UI.showLogin("student"); o.push("giris=" + Ekran.rotated);
+    UI.showLogin("admin"); o.push("ogretmen=" + Ekran.rotated);
+    UI.showMenu(); o.push("donus=" + Ekran.rotated);
+    Ekran.force(false); o.push("bilgisayar=" + Ekran.rotated);
+    size(iw, ih);
+    Ekran.force(null);
+    log("ekran: " + o.join(" "));
+  }
+
   function finish() {
     log("konsol hatalari: " + errs.length + " " + errs.slice(0, 5).join(" || "));
     var pre = document.createElement("pre");
@@ -351,17 +487,40 @@
   window.addEventListener("load", function () {
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
-      try { staticTests(); contentTests(); brickTests(); featureTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
+      try { staticTests(); contentTests(); brickTests(); featureTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
       catch (e) { log("ISTISNA " + e.stack); }
       finish();
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
+    var noAnim = document.createElement("style"); // animasyon yarıda çekilmesin
+    noAnim.textContent = "*{animation:none !important}";
+    document.head.appendChild(noAnim);
+    // shot4-...: 4. sınıf. Sonda -dik: dik telefon gibi (döndürülmüş) çiz
     var m = mode.split("-"), idx = +m[1] - 1, sc = m[2];
+    if (m[0] === "shot4") Grades.set(4);
+    if (m[3] === "dik") Ekran.force(true);
+    if (sc === "login") { UI.showLogin("student", { grade: 4, label: "4. Sınıf", byNumber: true, count: 13 }); window.__r(Engine.ctx); return; }
+    if (sc === "map") { UI.showMap({ unlocked: 6, stars: { 1: 3, 2: 2 } }, "DENEME", Grades.get().label); window.__r(Engine.ctx); return; }
+    if (sc === "report") {
+      UI.showReport([5, 4].map(function (g) {
+        return { grade: g, label: Grades.get(g).label, levels: Grades.get(g).levels, rows: [{ name: "ÖĞRENCİ " + g, listed: g === 5,
+          data: { unlocked: 3, stars: { 1: 3, 2: 1 }, best: { 1: 900 }, plays: 4, wins: 2, mistakes: 3 } }] };
+      }));
+      if (m[0] === "shot4") document.getElementById("report-tab4").click();
+      window.__r(Engine.ctx);
+      return;
+    }
     if (sc === "menu") { step(2); window.__r(Engine.ctx); return; }
     Game.startLevel(idx);
     var run = Game.run, w = run.world, p = w.player;
     if (sc === "ground") step(5);
+    if (sc === "teacher" || sc === "card") {
+      var tt = w.teachers[0];
+      w.enemies = []; window.__keepCard = true;
+      p.x = sc === "card" ? tt.x + 6 : tt.x - 90; p.y = tt.baseY - p.h; p.avatar = Entities.makeAvatar("Deneme", "kiz");
+      w.snapCamera(); step(60);
+    }
     if (sc === "bonus") {
       var mb = run.bonus[0].bubbles[1];
       w.enemies = []; p.x = mb.cx - 12; p.y = (Math.floor(mb.cy / T) + 4) * T - p.h; w.snapCamera(); step(40);

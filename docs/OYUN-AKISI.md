@@ -4,12 +4,12 @@ Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-
 
 ## Durumlar
 
-`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `levelEnd`, `gameOver`.
+`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `levelEnd`, `gameOver`.
 Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
 
 ```
 menu -> login -> map (öğrenci) | report (öğretmen)      menu <-> settings
-map -> startLevel -> playing <-> paused
+map -> startLevel -> playing <-> paused      playing <-> teacher (ipucu kartı)
 playing -> levelEnd | gameOver -> tekrar / sonraki / map
 ```
 
@@ -19,9 +19,13 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
 
 ## Giriş
 
+- Menüde 5. ve 4. sınıf için ayrı öğrenci girişi vardır (`loginGrade`); giriş `Grades.set` ile içeriği seçer.
+- 4. sınıf listesi yalnız rakamlardan oluşuyorsa (`byNumber`) numara sorulur; baştaki sıfır yok sayılır, ekranda `No 7`
+  yazar (`displayName`).
+- 4. sınıf listesi boşsa (`openLogin`) en az 2 harfli her ad girebilir ve büyük harfle kaydedilir.
 - Öğrenci: `findStudent`, `normName` ile karşılaştırır (tr-TR büyük harf, `İ` yerine `I`, boşluk sadeleştirme) ve
   listedeki özgün yazımı döndürür. Ardından `SaveData.setUser`, `SaveData.markLogin`.
-- Öğretmen: `ADMIN_PASSWORD` ile düz karşılaştırma. Kod tarayıcıdadır; gerçek güvenlik sağlamaz.
+- Öğretmen: `ADMIN_PASSWORD`, `normName` ile karşılaştırılır (büyük/küçük harf ve i/İ fark etmez). Kod tarayıcıdadır; gerçek güvenlik sağlamaz.
 
 ## Bölüm kurulumu (`startLevel`)
 
@@ -80,6 +84,14 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 sesli okuma. Yanlış: yalnız o bonus kapanır; can ve `errors` değişmez. Hiç çıkılmasa da bölüm biter; aşamalar bittikten
 sonra da seçilebilir. Bonus balonları (`b.bonus`) `phaseBubbles` içine girmez.
 
+## Müzeyyen Hoca (yalnız 4. sınıf)
+
+Her aşama bölgesinde bir öğretmen bekler (`placeTeachers`: düz zemin, balondan uzak; yer hep aynıdır).
+- Oyuncu değince `openTeacher` kartı açar: ipucu (ilk harf, harf sayısı), İngilizce ipucu (`clue`, sesli okunur) ve
+  ünite bilgisi (`tips`, sırayla). Soru değişmediyse kart yalnız yanında 0,4 sn durunca yeniden açılır; oyuncu ayrılmadan açılmaz.
+- Ekranda üstüne dokunmak ya da tıklamak her zaman açar (`tapTeacher`).
+- Kart açıkken oyun ve süre durur; can, puan, yıldız değişmez. Anladım, Boşluk, P ya da Esc kapatır; 1 sn dokunulmazlık verir.
+
 ## Okula giriş
 
 `allFound` iken oyuncu bayrak kutusuna ya da okul kapısına değince `startEntering`. Bayrağa değildiyse önce `flagPoints` puanı
@@ -90,7 +102,7 @@ sahne bitince ve `startLevel`'da geri açılır.
 
 ## Ekranlar ve HUD
 
-- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover.
+- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher.
   `UI.showScreen(null)` hepsini kapatır.
 - `pushHUD` oyun sürerken her adımda `UI.updateHUD` çağırır. Hedef şeridi önceliği: okula gir > ipucu > bildirim > soru.
 - Can göstergesi: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).

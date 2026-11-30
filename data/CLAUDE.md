@@ -4,7 +4,7 @@ Biçim ve müfredat ayrıntısı: `docs/ICERIK-VE-KAYIT.md`.
 
 ## Gizli dosyalar
 
-`students.js`, `names.js`, `avatars.js`, `genders.js` gerçek öğrenci adları (ve öğretmen şifresi) içerir.
+`students.js`, `students4.js`, `names.js`, `avatars.js`, `genders.js` gerçek öğrenci adları (ve öğretmen şifresi) içerir.
 İş gerektirmedikçe okuma; içeriğini ekrana, belgeye ya da kayda yazma.
 Kullanıcı kararıyla depoya girerler (0008); boş hâlleri `*.ornek.js` dosyalarıdır.
 
@@ -15,6 +15,11 @@ Kullanıcı kararıyla depoya girerler (0008); boş hâlleri `*.ornek.js` dosyal
 - `en` küçük harf (özel ad hariç). Tema içinde `en` ya da `tr` tekrarı yok (`uniqueWords` tekrarı sessizce atar).
 - Ülke bayrağı emojisi kullanma: Windows'ta harf olarak görünür.
 - Türkiye ile ilgili kelime ve cümle konmaz (öğretmen isteği, 0007); başka ülke kullan.
+
+## words4.js, sentences4.js (4. sınıf)
+
+- 10 ünite, 20'şer kelime; aynı kurallar geçerlidir. Her kelimede `clue` (kısa, kolay İngilizce; kelimenin kendisini içermez),
+  her ünitede en az 3 `tips` (`en`, `tr`) olur. Program 2018'dir; neden: 0012.
 
 ## sentences.js
 

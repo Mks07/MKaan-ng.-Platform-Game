@@ -18,6 +18,8 @@ Tek dosya: `style.css`. Dış yazı tipi ve kaynak yok. Ekranların ne zaman aç
 
 ## Değişkenler
 
+- `--vw`, `--vh`, `--app-w`, `--app-h`: `js/ekran.js` yazar. **Dosyada vw / vh kullanma**: `calc(2 * var(--vw))`.
+- `--sal`, `--sar`: sol / sağ çentik payı (döndürülünce üst / alt olur).
 - `--bg`, `--shadow`: buton renkleri (`.btn-green`, `.btn-blue`, `.btn-orange`, `.btn-red`, `.btn-gray`).
 - `--theme`: HUD hedef kutusu; `UI.showHUD` verir.
 - `--c`: bölüm kartı; `UI.showMap` verir.
@@ -25,14 +27,14 @@ Tek dosya: `style.css`. Dış yazı tipi ve kaynak yok. Ekranların ne zaman aç
 ## Bölümlerin sırası
 
 Genel butonlar, ekran katmanları, bölüm haritası, ayarlar, HUD, dokunmatik butonlar, bölüm sonu,
-animasyonlar, ekran boyutları (media query), girişler, öğretmen raporu, aşamalar.
+animasyonlar, ekran boyutları, girişler, öğretmen raporu, aşamalar, yatay görünüm, sınıf sekmeleri, Müzeyyen Hoca kartı.
 
-Kırılımlar: `max-width: 1100px`; `max-height: 520px` (yatay telefon);
-`max-width: 700px` ile `max-height: 520px` birlikte; `max-width: 600px`.
+Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`, `h-520` (yatay telefon), `w-700.h-520`, `w-600`.
+`:where(html.h-520) .x` yazımı özgüllüğü artırmaz. Dik telefonda `html.rotated` `.app`'i 90 derece döndürür.
 
 ## Tuzaklar
 
-- Girişler, rapor ve aşamalar bölümleri media query'lerden **sonra** gelir; eşit özgüllükte onları ezer.
+- Girişler, rapor ve aşamalar bölümleri ekran boyutlarından **sonra** gelir; eşit özgüllükte onları ezer.
 - `.panel-menu` iki kez tanımlı; sondaki geçerlidir.
 - `.hud-target.long` ve `.hud-target.xlong` birkaç kez tanımlı; çakışan özellikte en sondaki geçerlidir.
   Bu sınıfları `renderTarget` metin uzunluğuna göre verir.
@@ -40,4 +42,5 @@ Kırılımlar: `max-width: 1100px`; `max-height: 520px` (yatay telefon);
 
 ## Denetim
 
-Geniş ve telefon boyutunda bak: `WS=740,360 bash tests/calistir.sh shot-1-ground`.
+Geniş ve telefon boyutunda bak: `WS=740,360 bash tests/calistir.sh shot-1-ground`;
+dik telefon: `WS=500,900 bash tests/calistir.sh shot-1-ground-dik`.

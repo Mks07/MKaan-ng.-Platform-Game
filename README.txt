@@ -1,7 +1,7 @@
 KELİME KOŞUSU — Öğretmen Kılavuzu
 =================================
 
-MEB 5. sınıf İngilizce dersi için İngilizce–Türkçe kelime eşleştirmeli bir
+MEB 5. ve 4. sınıf İngilizce dersleri için İngilizce–Türkçe kelime eşleştirmeli bir
 2D platform oyunu. İnternet bağlantısı ve kurulum gerektirmez.
 
 
@@ -19,9 +19,21 @@ MEB 5. sınıf İngilizce dersi için İngilizce–Türkçe kelime eşleştirmel
 
 GİRİŞLER
 --------
-Açılış ekranında iki giriş vardır:
+Açılış ekranında üç giriş vardır: 5. Sınıf Öğrenci Girişi, 4. Sınıf Öğrenci
+Girişi ve Öğretmen Girişi.
 
-Öğrenci Girişi:
+4. Sınıf Öğrenci Girişi:
+- Öğrenci adını değil numarasını yazar (1-13). Hangi numaranın hangi öğrenci
+  olduğunu siz not edin; oyunda 4. sınıf öğrencisinin adı tutulmaz.
+- Öğrenci eklemek için data/students4.js içindeki listeye sıradaki numarayı
+  yazın. Öğrencinin numarası sonradan değişmemeli; ilerlemesi ona bağlıdır.
+- 10 ünite, 20 bölüm vardır (MEB 2018 programı; 2026-2027'de 4. sınıf bu
+  programdadır). İçerik: data/words4.js ve data/sentences4.js.
+- Müzeyyen Hoca her aşamada bekler. Öğrenci ona değince (ya da ekranda üstüne
+  dokununca) ipucu ve İngilizce bilgi kartı açılır. Kart açıkken süre durur,
+  can ve puan değişmez. Aynı soruda kartı yeniden açmak için yanında durulur.
+
+5. Sınıf Öğrenci Girişi:
 - Öğrenci adını yazar. Yalnızca data/students.js içindeki kayıtlı isimler
   kabul edilir. Büyük/küçük harf ve i/İ farkı önemli değildir.
 - Kayıtlı olmayan bir isim yazılırsa giriş yapılmaz ve hata mesajı çıkar.
@@ -34,12 +46,14 @@ Açılış ekranında iki giriş vardır:
 
 Öğretmen (Admin) Girişi:
 - Şifre data/students.js içindeki window.ADMIN_PASSWORD satırındadır.
+  Büyük/küçük harf fark etmez.
   Şifreyi değiştirmek için o satırda tırnak içini düzenleyin.
-- Rapor ekranında her öğrenci için şunlar görünür: bitirdiği bölüm sayısı,
+- Rapor ekranında 5. Sınıf ve 4. Sınıf sekmeleri vardır. Her öğrenci için şunlar görünür: bitirdiği bölüm sayısı,
   toplam yıldız, toplam puan, deneme sayısı, yanlış cevap sayısı, son oynama
   tarihi ve her bölümde aldığı yıldız (1–16 numaralı sütunlar).
-- "⬇ Excel (CSV)" butonu raporu Excel'de açılabilen bir dosya olarak indirir.
+- "⬇ Excel (CSV)" butonu iki sınıfın raporunu Excel'de açılabilen tek dosya olarak indirir.
 - Satırdaki "Sıfırla" butonu o öğrencinin ilerlemesini siler (onay sorulur).
+  Listede olmayan 4. sınıf öğrencisinde "Sil" adı da rapordan kaldırır.
 
 Öğrenci listesini değiştirme: data/students.js dosyasını Not Defteri ile açıp
 window.STUDENTS listesine isim ekleyin ya da çıkarın (UTF-8 olarak kaydedin).
@@ -109,6 +123,9 @@ Akıllı tahta / dokunmatik ekran / fare:
   Sağ üstteki  ❚❚  butonu     : duraklatmak
 Dokunmatik butonlar Ayarlar > "Dokunmatik butonları göster" ile gizlenebilir
 (klavye kullanılan bilgisayarlarda ekranı sadeleştirir).
+
+Telefon: Oyun hep yatay görünür. Telefon dik tutulursa görüntü yan döner; telefonu
+  yan çevirin. Yalnız ad ve şifre yazılan ekranlar dik kalır (klavye için).
 
 Süre, bonus ve avatar:
   Her bölümün süresi 4 dakikadır (js/config.js, LEVEL_TIME).

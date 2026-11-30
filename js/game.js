@@ -39,7 +39,8 @@
     CONFIG: [],
     THEMES: 'array',
     LEVELS: 'array',
-    SaveData: ['load', 'save', 'setLevelResult', 'setSound', 'reset'],
+    Grades: ['get', 'set'],
+    SaveData: ['load', 'save', 'setLevelResult', 'setSound', 'reset', 'listUsers', 'removeUser'],
     Sound: ['setEnabled', 'unlock', 'speak', 'output', 'jump', 'correct', 'wrong', 'hurt', 'win', 'lose', 'click',
             'brick', 'stomp', 'land', 'crumble', 'fall', 'gate', 'school', 'star', 'tick', 'grow', 'shrink', 'collect', 'flag'],
     Music: ['play', 'stop', 'setEnabled', 'duck', 'trackFor'],
@@ -48,10 +49,10 @@
     Entities: [],
     World: ['fromLevel'],
     UI: ['init', 'showMenu', 'showMap', 'showSettings', 'updateHUD', 'showHUD', 'showPause',
-         'showLevelEnd', 'showGameOver', 'setTouchEnabled', 'setPlaying', 'showScreen']
+         'showLevelEnd', 'showGameOver', 'setTouchEnabled', 'setPlaying', 'showScreen', 'showTeacher']
   };
   var FILE_OF = {
-    CONFIG: 'js/config.js', THEMES: 'data/words.js', LEVELS: 'js/levels.js', SaveData: 'js/storage.js',
+    CONFIG: 'js/config.js', THEMES: 'data/words.js', LEVELS: 'js/levels.js', Grades: 'js/grades.js', SaveData: 'js/storage.js',
     Sound: 'js/audio.js', Music: 'js/music.js', Engine: 'js/engine.js', Input: 'js/engine.js', Entities: 'js/entities.js',
     World: 'js/entities.js', UI: 'js/ui.js'
   };
@@ -78,6 +79,7 @@
         if (!lv || !findTheme(lv.themeId)) problems.push('LEVELS[' + i + '] için tema bulunamadı (themeId: ' + (lv && lv.themeId) + ').');
       });
     }
+    if (window.Grades && !((window.Grades.get(4) || {}).levels || []).length) problems.push('4. sınıf içeriği yüklenemedi (data/words4.js).');
     problems.forEach(function (p) { err('Sözleşme hatası: ' + p); });
     return problems;
   }
@@ -165,6 +167,7 @@
   var frameErrors = 0;
 
   var currentStudent = null; // giriş yapan öğrencinin listedeki adı
+  var loginGrade = 5;        // açık olan öğrenci girişinin sınıfı
 
   function lives0() { return C.LIVES || 3; }
 
@@ -175,22 +178,40 @@
       .toLocaleUpperCase('tr-TR').replace(/İ/g, 'I');
   }
 
-  function studentList() {
-    var out = [], seen = {};
-    (window.STUDENTS || []).forEach(function (n) {
+  function gradeData(g) { return window.Grades ? window.Grades.get(g) : { grade: 5, students: window.STUDENTS || [] }; }
+
+  // Sınıfın öğrencileri: listedekiler + bu cihazda kaydı olup listede bulunmayanlar (yalnız açık girişli sınıf)
+  function studentList(g) {
+    var out = [], seen = {}, d = gradeData(g);
+    function add(n) {
       n = String(n || '').trim();
       var k = normName(n);
       if (n && !seen[k]) { seen[k] = true; out.push(n); }
-    });
+    }
+    (d.students || []).forEach(add);
+    if (g !== 5 && hasFn(window.SaveData, 'listUsers')) window.SaveData.listUsers(g).forEach(add);
     return out;
   }
 
-  function findStudent(input) {
-    var k = normName(input);
+  // Ekranda görünen ad: numaralı sınıfta "No 7"
+  function displayName(name, g) {
+    return name && gradeData(g).byNumber && /^\d+$/.test(name) ? 'No ' + name : (name || '');
+  }
+
+  function isListed(name, g) {
+    var k = normName(name);
+    return (gradeData(g).students || []).some(function (n) { return normName(n) === k; });
+  }
+
+  function findStudent(input, g) {
+    var k = normName(input), d = gradeData(g);
+    if (d.byNumber) k = k.replace(/^0+(?=\d)/, ''); // 07 = 7
     if (!k) return null;
-    var list = studentList();
-    for (var i = 0; i < list.length; i++) if (normName(list[i]) === k) return list[i];
-    return null;
+    var list = d.openLogin ? studentList(g) : (d.students || []);
+    for (var i = 0; i < list.length; i++) if (normName(list[i]) === k) return String(list[i]).trim();
+    if (!d.openLogin) return null;
+    // Açık giriş: ad ilk kez yazılıyor, büyük harfle kaydedilir
+    return String(input).trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR');
   }
 
   // data/avatars.js içinde bu öğrenciye ait avatar varsa döndürür (isim büyük/küçük harf duyarsız)
@@ -202,7 +223,7 @@
     }
     // Özel avatarı yoksa türüne göre insan avatarı üretilir (data/genders.js)
     if (window.Entities && hasFn(window.Entities, 'makeAvatar')) {
-      var genders = window.STUDENT_GENDERS || {}, gender = null;
+      var genders = gradeData().genders || {}, gender = null;
       for (var g in genders) {
         if (Object.prototype.hasOwnProperty.call(genders, g) && normName(g) === k) gender = genders[g];
       }
@@ -214,15 +235,23 @@
   function showReport() {
     state = 'report';
     run = null;
-    var rows = studentList().map(function (n) {
-      var d = hasFn(window.SaveData, 'loadUser') ? window.SaveData.loadUser(n) : {};
-      return { name: n, data: d };
+    var groups = ((window.Grades && window.Grades.list) || [5]).map(function (g) {
+      var d = gradeData(g);
+      return {
+        grade: g,
+        label: d.label,
+        levels: d.levels || [],
+        rows: studentList(g).map(function (n) {
+          return { name: n, label: displayName(n, g), data: window.SaveData.loadUser(n, g), listed: isListed(n, g) };
+        })
+      };
     });
-    UI.showReport(rows, window.LEVELS || []);
+    UI.showReport(groups);
   }
 
   function logout() {
     currentStudent = null;
+    if (window.Grades) window.Grades.set(5);
     if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(null);
     showMenu();
   }
@@ -239,7 +268,7 @@
     run = null;
     if (!currentStudent) { showMenu(); return; } // girişsiz bölüm haritası yok
     save = loadSave();
-    UI.showMap(save, currentStudent);
+    UI.showMap(save, displayName(currentStudent), gradeData().label);
   }
 
   function openSettings() {
@@ -335,6 +364,11 @@
       wrongLock: []
     };
 
+    // Müzeyyen Hoca (yalnız 4. sınıf)
+    if (gradeData().teacher && window.Entities && hasFn(window.Entities, 'placeTeachers')) {
+      try { window.Entities.placeTeachers(world); } catch (e) { err('placeTeachers() hata verdi.', e); }
+    }
+
     // Canavarlar: sınıftaki her öğrenci için bir canavar (giriş yapan öğrencinin kendisi hariç)
     var monsterNames = enemyNameList();
     if (hasFn(world, 'populateMonsters')) {
@@ -344,7 +378,7 @@
     }
     assignEnemyNames(world, index);
     if (world.player) {
-      world.player.name = currentStudent || '';
+      world.player.name = displayName(currentStudent);
       world.player.avatar = findAvatar(currentStudent);
     }
 
@@ -539,7 +573,7 @@
   function enemyNameList() {
     var all = [];
     var me = normName(currentStudent);
-    (window.ENEMY_NAMES || window.STUDENTS || []).forEach(function (n) {
+    (gradeData().enemies || []).forEach(function (n) {
       n = String(n || '').trim();
       if (n && all.indexOf(n) < 0 && normName(n) !== me) all.push(n);
     });
@@ -555,7 +589,7 @@
     if (!enemies.length) return;
     var all = [];
     var me = normName(currentStudent);
-    (window.ENEMY_NAMES || []).forEach(function (n) {
+    (gradeData().enemies || []).forEach(function (n) {
       n = String(n || '').trim();
       // öğrencinin kendi adı canavarlara verilmez (kendi adı kuşun üstünde yazar)
       if (n && all.indexOf(n) < 0 && normName(n) !== me) all.push(n);
@@ -804,6 +838,101 @@
     if (el) el.style.visibility = on ? '' : 'hidden';
   }
 
+  // ---------- Müzeyyen Hoca: ipucu kartı ----------
+  // Kart açıkken oyun ve süre durur. İpucu cevabı doğrudan söylemez; can ve puan değişmez.
+  function questionKey() {
+    if (run.allFound) return 'bitti';
+    return run.phase + ':' + (run.phase === 0 ? run.qIndex + run.dir : run.phase === 1 ? run.fIndex : run.sIndex + '.' + run.built);
+  }
+
+  function letterHint(text) {
+    var parts = String(text).split(' ');
+    var n = parts.join('').length;
+    return '"' + text.charAt(0) + '" ile başlıyor, ' + n + ' harfli' + (parts.length > 1 ? ', ' + parts.length + ' kelimeden oluşuyor' : '') + '.';
+  }
+
+  function teacherCard() {
+    var tips = run.theme.tips || [];
+    if (run.tipIndex == null) run.tipIndex = Math.floor(Math.random() * Math.max(1, tips.length));
+    else run.tipIndex++;
+    var tip = tips.length ? tips[run.tipIndex % tips.length] : null;
+    var d = { title: 'Müzeyyen Hoca', color: run.color, tip: tip, unit: run.theme.titleEn };
+    var w;
+    if (run.allFound) {
+      d.hint = 'Harikasın! Bütün soruları bitirdin. Şimdi bayrağa zıpla ve okula gir.';
+      d.clue = 'Well done! Go to school!';
+    } else if (run.phase === 0) {
+      w = run.targets[run.qIndex];
+      if (w && run.dir === 'tr2en') {
+        d.hint = '"' + w.tr + '" kelimesinin İngilizcesi ' + letterHint(w.en);
+      } else if (w) {
+        d.hint = '"' + w.en + '" kelimesinin Türkçesi ' + letterHint(w.tr);
+      }
+      d.clue = w && w.clue;
+    } else if (run.phase === 1) {
+      var q = run.fillQs[run.fIndex];
+      w = q && q.word;
+      d.hint = w ? 'Boşluğa gelecek kelime ' + letterHint(w.en) + ' Türkçe cümleyi de oku: ' + q.tr : '';
+      d.clue = w && w.clue;
+    } else {
+      var s = run.sentences[run.sIndex];
+      if (s) {
+        d.hint = run.built === 0
+          ? 'Cümle ' + s.tokens.length + ' kelimeden oluşuyor. İlk kelime "' + s.tokens[0].charAt(0) + '" harfiyle başlıyor; büyük harfli balonu ara.'
+          : 'Sıradaki kelime "' + s.tokens[run.built].charAt(0) + '" harfiyle başlıyor, ' + s.tokens[run.built].length + ' harfli.';
+        d.clue = run.built > 0 ? s.tokens.slice(0, run.built).join(' ') + ' ...' : (s.punct === '?' ? 'It is a question.' : 'Start with a capital letter.');
+      }
+    }
+    return d;
+  }
+
+  function openTeacher(t) {
+    if (state !== 'playing' || !run || run.world.entering) return;
+    t.armed = false;
+    t.still = 0;
+    t.lastKey = questionKey();
+    state = 'teacher';
+    run.teacherTime = 0;
+    inputReset();
+    var d = teacherCard();
+    S('collect');
+    UI.showTeacher(d);
+    if (d.clue) S('speak', d.clue, 'en-US');
+  }
+
+  function closeTeacher() {
+    if (state !== 'teacher' || !run) return;
+    inputReset();
+    if (run.world.player) run.world.player.invuln = Math.max(run.world.player.invuln, 1); // karttan çıkınca hazırlıksız yakalanmasın
+    UI.showScreen(null);
+    UI.showHUD(true, run.color);
+    state = 'playing';
+    UI.setPlaying(true);
+    pushHUD();
+  }
+
+  // Değince açılır. Aynı soru için yeniden açılması: yanında kısa süre durmak ya da üstüne dokunmak.
+  function checkTeachers() {
+    var list = run.world.teachers || [];
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      if (t.touched && t.armed && (t.lastKey !== questionKey() || t.still > 0.4)) { openTeacher(t); return; }
+    }
+  }
+
+  // Ekranda Müzeyyen Hoca'ya dokunma / tıklama
+  function tapTeacher(x, y) {
+    if (state !== 'playing' || !run) return;
+    var p = hasFn(window.Engine, 'toLogical') ? window.Engine.toLogical(x, y) : null;
+    if (!p) return;
+    var w = run.world, wx = p.x + w.camera.x, wy = p.y + w.camera.y;
+    (w.teachers || []).some(function (t) {
+      if (wx < t.x - 14 || wx > t.x + t.w + 14 || wy < t.y - 34 || wy > t.y + t.h) return false;
+      openTeacher(t);
+      return true;
+    });
+  }
+
   // ---------- Döngü ----------
   function updatePlaying(dt) {
     if (inputFlag('pausePressed')) { pause(); return; }
@@ -861,6 +990,9 @@
 
     if (run.noticeTimer > 0) run.noticeTimer = Math.max(0, run.noticeTimer - dt);
 
+    checkTeachers();
+    if (state !== 'playing') return;
+
     // Seçim: balona ALTINDAN zıplayıp kafayla vurmak (bilgisayar + dokunmatik).
     // Bütün aşamalar bitince yalnızca bonus balonları seçilebilir.
     {
@@ -906,7 +1038,7 @@
   function syncMusic() {
     var M = window.Music;
     if (!M) return;
-    if (state === 'playing' && run) {
+    if ((state === 'playing' || state === 'teacher') && run) {
       var hurry = run.timeLimit > 0 && run.timeLeft <= 30;
       M.play(M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
     } else if (state === 'paused' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
@@ -924,6 +1056,9 @@
         updatePlaying(dt);
       } else if (state === 'paused') {
         if (inputFlag('pausePressed')) resume();
+      } else if (state === 'teacher' && run) {
+        run.teacherTime += dt;
+        if (run.teacherTime > 0.5 && (inputFlag('pausePressed') || inputFlag('jumpPressed'))) closeTeacher();
       } else if (state === 'menu' || state === 'map' || state === 'settings' || state === 'login' || state === 'report') {
         updateBackground(dt);
       }
@@ -946,7 +1081,7 @@
     ctx = ctx || (window.Engine && window.Engine.ctx);
     if (!ctx) return;
     try {
-      if (run && run.world && (state === 'playing' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
+      if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
         run.world.draw(ctx, run.color);
       } else if (bgWorld) {
         var t0 = (window.THEMES || [])[0];
@@ -964,29 +1099,46 @@
   // ---------- UI işleyicileri ----------
   var handlers = {
     onPlay: function () { showMap(); },
-    onStudentLoginOpen: function () { state = 'login'; run = null; UI.showLogin('student'); },
+    onStudentLoginOpen: function (g) {
+      loginGrade = g === 4 ? 4 : 5;
+      state = 'login';
+      run = null;
+      UI.showLogin('student', { grade: loginGrade, label: gradeData(loginGrade).label, open: gradeData(loginGrade).openLogin, byNumber: gradeData(loginGrade).byNumber, count: gradeData(loginGrade).students.length });
+    },
     onAdminLoginOpen: function () { state = 'login'; run = null; UI.showLogin('admin'); },
     onLoginBack: function () { showMenu(); },
     onStudentLogin: function (input) {
-      if (!String(input || '').trim()) { UI.showLoginError('student', 'Lütfen adını yaz.'); return; }
-      var name = findStudent(input);
+      if (!String(input || '').trim()) { UI.showLoginError('student', gradeData(loginGrade).byNumber ? 'Lütfen numaranı yaz.' : 'Lütfen adını yaz.'); return; }
+      if (gradeData(loginGrade).openLogin && normName(input).replace(/[^A-ZÇĞÖŞÜ]/g, '').length < 2) {
+        UI.showLoginError('student', 'Lütfen adını harflerle yaz.');
+        return;
+      }
+      var name = findStudent(input, loginGrade);
+      if (!name && gradeData(loginGrade).byNumber) {
+        UI.showLoginError('student', '"' + String(input).trim() + '" numaralı bir ' + gradeData(loginGrade).label + ' öğrencisi yok. Numaranı öğretmenine sor.');
+        return;
+      }
       if (!name) {
-        UI.showLoginError('student', '"' + String(input).trim() + '" adında kayıtlı bir öğrenci yok. Adını doğru yazdığından emin ol ya da öğretmenine sor.');
+        UI.showLoginError('student', '"' + String(input).trim() + '" adında kayıtlı bir ' + gradeData(loginGrade).label + ' öğrencisi yok. Adını doğru yazdığından emin ol ya da öğretmenine sor.');
         return;
       }
       currentStudent = name;
-      if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(name);
+      if (window.Grades) window.Grades.set(loginGrade);
+      if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(name, loginGrade);
       if (hasFn(window.SaveData, 'markLogin')) window.SaveData.markLogin();
       showMap();
     },
     onAdminLogin: function (pw) {
       var expected = window.ADMIN_PASSWORD == null ? '' : String(window.ADMIN_PASSWORD);
-      if (String(pw || '') !== expected) { UI.showLoginError('admin', 'Şifre yanlış.'); return; }
+      // Büyük/küçük harf ve i/İ/ı/I farkı önemli değildir
+      if (!expected || normName(pw) !== normName(expected)) { UI.showLoginError('admin', 'Şifre yanlış.'); return; }
       showReport();
     },
     onReportBack: function () { showMenu(); },
-    onResetStudent: function (name) {
-      if (hasFn(window.SaveData, 'resetUser')) window.SaveData.resetUser(name);
+    onResetStudent: function (name, g) {
+      // Listede olmayan (kendi adını yazıp girmiş) öğrencinin kaydı tümüyle silinir
+      if (isListed(name, g)) window.SaveData.resetUser(name, g);
+      else window.SaveData.removeUser(name, g);
       showReport();
     },
     onOpenSettings: function () { openSettings(); },
@@ -997,6 +1149,7 @@
       if (!lv || lv.id > (save.unlocked || 1)) return; // kilitli
       startLevel(i);
     },
+    onTeacherClose: function () { closeTeacher(); },
     onPause: function () { pause(); },
     onResume: function () { resume(); },
     onRestart: function () { if (run) startLevel(run.index); },
@@ -1047,6 +1200,7 @@
     var canvas = document.getElementById('game');
     if (!canvas) err('#game canvas elemanı bulunamadı (index.html).');
     api('Engine', 'init', [canvas]);
+    if (canvas) canvas.addEventListener('pointerdown', function (e) { tapTeacher(e.clientX, e.clientY); });
 
     save = loadSave();
     S('setEnabled', save.sound !== false);
@@ -1076,6 +1230,7 @@
     startLevel: startLevel,
     pause: pause,
     resume: resume,
+    closeTeacher: closeTeacher,
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

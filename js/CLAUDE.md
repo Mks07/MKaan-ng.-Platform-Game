@@ -17,6 +17,8 @@ Davranış: `docs/OYUN-AKISI.md`, `docs/HARITA-VE-FIZIK.md`. İmza: `CONTRACT.md
   (`baseEnemyDraw`, `baseBubbleDraw`, `basePlayerDraw`). İlk tanımı değiştirirken sarmalayanı da oku.
 - `isFullSolid` (oyuncu) ile `isSolid` (canavar, yerleşim) farklıdır. `-` karosunu yalnız `isOneWayTile` görür.
 - `SaveData` içindeki `sanitize` tanımadığı alanı atar. Yeni alan `defaults` ve `sanitize`'a birlikte eklenir.
+- `THEMES`, `SENTENCES`, `LEVELS` sınıfa göre değişir (`Grades.set`); yüklenirken değişkene alma.
+- Ekran boyutunu `window.innerWidth` yerine `Ekran.width` / `height` ile oku (döndürme).
 - `Input` basış bayrakları her adımdan sonra `endFrame` ile silinir; yalnız `update` içinde oku.
 - Harita dışı sağ/sol katıdır; alt boştur (düşme).
 - Türkçe büyük/küçük harf: ad karşılaştırması yalnız `normName` ile. Sabit metinde `toUpperCase` kullanma (i/İ).

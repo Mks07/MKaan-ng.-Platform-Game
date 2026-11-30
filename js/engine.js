@@ -183,8 +183,8 @@
       Engine.canvas = canvas;
       Engine.ctx = canvas.getContext("2d");
       applySize();
-      window.addEventListener("resize", applySize);
-      window.addEventListener("orientationchange", applySize);
+      if (window.Ekran) window.Ekran.onChange(applySize);
+      else window.addEventListener("resize", applySize);
 
       window.addEventListener("keydown", onKeyDown);
       window.addEventListener("keyup", onKeyUp);
@@ -226,7 +226,17 @@
     },
 
     // Canvas iç çözünürlüğünü ve CSS boyutunu yeniden hesaplar
-    resize: function () { applySize(); }
+    resize: function () { applySize(); },
+
+    // Ekran (client) noktasını 960x540 mantıksal noktaya çevirir; canvas dışındaysa null
+    toLogical: function (x, y) {
+      var c = Engine.canvas;
+      if (!c) return null;
+      var p = window.Ekran ? window.Ekran.toApp(x, y) : { x: x, y: y };
+      var lx = (p.x - (parseFloat(c.style.left) || 0)) / Engine.scale;
+      var ly = (p.y - (parseFloat(c.style.top) || 0)) / Engine.scale;
+      return lx < 0 || ly < 0 || lx > W || ly > H ? null : { x: lx, y: ly };
+    }
   };
 
   var updateFn = null;
@@ -248,8 +258,9 @@
     }
     Engine.dpr = dpr;
 
-    var vw = window.innerWidth || W;
-    var vh = window.innerHeight || H;
+    var E = window.Ekran; // telefonda yatay döndürülmüş boyut
+    var vw = (E && E.width) || window.innerWidth || W;
+    var vh = (E && E.height) || window.innerHeight || H;
     var s = Math.min(vw / W, vh / H);
     if (!(s > 0)) s = 1;
     Engine.scale = s;

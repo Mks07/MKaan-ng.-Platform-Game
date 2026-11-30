@@ -10,19 +10,21 @@ WS=740,360 bash tests/calistir.sh shot-4-sky     # başka pencere boyutu
 TEST_OUT=/yol bash tests/calistir.sh test        # başka çıktı klasörü
 ```
 
-Sahneler: ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, avatars (ve `shot-1-menu`).
+4. sınıf: `shot4-<bölüm>-<sahne>`. Dik telefon (döndürülmüş): sona `-dik`, `WS=500,900`.
+Sahneler: login, map, report, teacher, card, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, avatars (ve `shot-1-menu`).
 Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi olabilir; projeye koyma.
 
 ## Çıktıyı okuma
 
 Çıktı `SONUÇ: GEÇTİ` (çıkış 0) ya da nedenleriyle `SONUÇ: KALDI` (çıkış 1) ile biter; koşullar `degerlendir.pl` içindedir:
 
-- 16 bölümün hepsi `ok`; hiçbir satırda `HATA` ya da `ISTISNA` yok.
+- 16 bölümün hepsi `ok` (4. sınıf aynı haritaları kullanır); hiçbir satırda `HATA` ya da `ISTISNA` yok.
 - `gok[...]` içinde ulaşılan/toplam eşit; `tugla` satırlarında sonuç parantezdeki beklenene eşit.
 - `kilitliyken okul: state=playing entering=false`; gökyüzünde canavar 0, `KAM` yok.
 - Her `oyna` satırında `son=levelEnd yanlis=0 kafaVurulamayan=0`, `zaman durdu=true`, `can=10` (`CONFIG.LIVES`).
 - `konsol hatalari: 0`.
-- `icerik` satırları: 8 temanın ve bölümlerin hepsi `ok` (words, sentences, levels uyumu). Tek doğru cevap elle denetlenir.
+- `oyna4`: 4. sınıfın 20 bölümü. `sifre`, `giris`, `rapor`, `ogretmen`, `ekran` satırları parantezdekine uyar.
+- `icerik` satırları: 8 + 10 temanın ve bölümlerin hepsi `ok` (words, sentences, levels uyumu). Tek doğru cevap elle denetlenir.
 - `yukseklik[4: 3: 2:]`: balonların zemine uzaklığı (satır). Çoğu 4 olmalı.
 - `ses`: her parça `ok`, `farkli parca` tam, satır sonundaki parantez beklenendir, `ayar dugmesi: false false`.
 
@@ -35,11 +37,12 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   ulaşılabilirlik (gerçek `Player.update` ile `explore`), balon erişimi, gökyüzü erişimi (yalnız rapor).
 - `featureTests`: hamburger, küçülme, yıldız, bonus, bayrak puanı, avatar.
 - `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
+- `gradeTests`: girişler, şifre, ayrı kayıt, rapor. `teacherTests`: Müzeyyen Hoca. `screenTests`: döndürme.
 - `playLevel`: her bölümü uçtan uca oynar, okula girer.
 
 ## Sınamadıkları
 
-Canavar çarpışması (listeler boşaltılır), UI ekranları, giriş ve rapor, `SaveData` ayrıntısı, kulakla dinleme ve sesli okuma,
+Canavar çarpışması (listeler boşaltılır), UI ekranlarının görünümü, gerçek telefonda yatay kilit, kulakla dinleme ve sesli okuma,
 dokunmatik, mobil yerleşim. Hareketli platform ve çöken blok `explore`'da durağandır.
 
 ## Tuzaklar

@@ -3,13 +3,16 @@
 (function () {
   "use strict";
 
-  var PREFIX = "kelimeKosusu.v2.ogrenci.";
+  // 5. sınıf anahtarı eskisiyle aynıdır: eski kayıtlar korunur
+  var PREFIXES = { 5: "kelimeKosusu.v2.ogrenci.", 4: "kelimeKosusu.v2.sinif4.ogrenci." };
   var GUEST = "kelimeKosusu.v2.misafir";
   var SOUND_KEY = "kelimeKosusu.sound";
   var memory = {};   // localStorage kullanılamazsa burada tutulur
   var user = null;   // giriş yapan öğrencinin adı
+  var grade = 5;     // giriş yapan öğrencinin sınıfı
 
-  function keyFor(name) { return name ? PREFIX + name : GUEST; }
+  function prefix(g) { return PREFIXES[g] || PREFIXES[5]; }
+  function keyFor(name, g) { return name ? prefix(g) + name : GUEST; }
 
   function defaults() {
     return {
@@ -88,14 +91,14 @@
 
   var SaveData = {
     // Giriş yapan öğrenciyi belirler (null = çıkış)
-    setUser: function (name) { user = name ? String(name) : null; },
+    setUser: function (name, g) { user = name ? String(name) : null; grade = g || 5; },
     getUser: function () { return user; },
 
-    load: function () { return loadKey(keyFor(user)); },
+    load: function () { return loadKey(keyFor(user, grade)); },
 
     save: function (data) {
       var d = sanitize(data);
-      writeKey(keyFor(user), d);
+      writeKey(keyFor(user, grade), d);
       d.sound = readSound();
       return d;
     },
@@ -138,16 +141,39 @@
 
     // Giriş yapan öğrencinin ilerlemesini sıfırlar
     reset: function () {
-      writeKey(keyFor(user), defaults());
+      writeKey(keyFor(user, grade), defaults());
       return SaveData.load();
     },
 
     // Öğretmen raporu için: bir öğrencinin kaydı (giriş yapan kullanıcıyı değiştirmez)
-    loadUser: function (name) { return loadKey(keyFor(name)); },
+    loadUser: function (name, g) { return loadKey(keyFor(name, g)); },
 
-    resetUser: function (name) {
+    resetUser: function (name, g) {
       if (!name) return;
-      writeKey(keyFor(name), defaults());
+      writeKey(keyFor(name, g), defaults());
+    },
+
+    // Kaydı tümüyle siler (listede olmayan, kendi adını yazıp girmiş öğrenci için)
+    removeUser: function (name, g) {
+      if (!name) return;
+      var key = keyFor(name, g);
+      delete memory[key];
+      try { window.localStorage.removeItem(key); } catch (e) { /* bellekten silindi */ }
+    },
+
+    // Bu cihazda kaydı olan adlar
+    listUsers: function (g) {
+      var pre = prefix(g), found = {}, i, k;
+      for (k in memory) {
+        if (Object.prototype.hasOwnProperty.call(memory, k) && k.indexOf(pre) === 0) found[k.slice(pre.length)] = true;
+      }
+      try {
+        for (i = 0; i < window.localStorage.length; i++) {
+          k = window.localStorage.key(i);
+          if (k && k.indexOf(pre) === 0) found[k.slice(pre.length)] = true;
+        }
+      } catch (e) { /* localStorage yok */ }
+      return Object.keys(found).sort(function (a, b) { return a.localeCompare(b, "tr"); });
     }
   };
 

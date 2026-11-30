@@ -2,6 +2,9 @@
 
 * { box-sizing: border-box; }
 
+/* js/ekran.js bunları piksel olarak yazar (telefonda yatay döndürülmüş boyut). Dosyada vw / vh kullanma. */
+:root { --vw: 1vw; --vh: 1vh; --app-w: 100vw; --app-h: 100vh; --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+
 html, body {
   margin: 0;
   padding: 0;
@@ -58,7 +61,7 @@ button {
   border-radius: 18px;
   background: var(--bg);
   color: #fff;
-  font-size: clamp(20px, 2.2vw, 28px);
+  font-size: clamp(20px, calc(2.2 * var(--vw)), 28px);
   font-weight: 800;
   letter-spacing: 0.3px;
   cursor: pointer;
@@ -71,8 +74,8 @@ button {
 .btn:focus-visible { outline: 4px solid #ffd93b; outline-offset: 3px; }
 .btn:disabled { filter: grayscale(0.8) opacity(0.6); cursor: not-allowed; }
 
-.btn-big { min-height: 72px; font-size: clamp(24px, 2.8vw, 34px); padding: 12px 40px; }
-.btn-small { min-width: 110px; font-size: clamp(18px, 1.8vw, 22px); padding: 8px 18px; }
+.btn-big { min-height: 72px; font-size: clamp(24px, calc(2.8 * var(--vw)), 34px); padding: 12px 40px; }
+.btn-small { min-width: 110px; font-size: clamp(18px, calc(1.8 * var(--vw)), 22px); padding: 8px 18px; }
 .btn-green { --bg: #3cbf5c; --shadow: #23863c; }
 .btn-blue { --bg: #4F8EF7; --shadow: #2f63bd; }
 .btn-orange { --bg: #ff9f2e; --shadow: #c46d0b; }
@@ -109,11 +112,11 @@ button {
 
 .panel {
   position: relative;
-  width: min(640px, 96vw);
-  max-height: calc(100vh - 24px);
+  width: min(640px, calc(96 * var(--vw)));
+  max-height: calc(calc(100 * var(--vh)) - 24px);
   overflow-y: auto;
   margin: auto;
-  padding: clamp(16px, 2.6vw, 34px);
+  padding: clamp(16px, calc(2.6 * var(--vw)), 34px);
   background: #fffdf6;
   border-radius: 30px;
   border: 6px solid #ffd93b;
@@ -121,20 +124,20 @@ button {
   text-align: center;
   animation: popIn 0.25s ease;
 }
-.panel-wide { width: min(1240px, 97vw); }
-.panel-menu { width: min(720px, 96vw); }
-.panel-end { width: min(760px, 96vw); }
+.panel-wide { width: min(1240px, calc(97 * var(--vw))); }
+.panel-menu { width: min(720px, calc(96 * var(--vw))); }
+.panel-end { width: min(760px, calc(96 * var(--vw))); }
 
 .panel-title {
   margin: 0 0 12px;
-  font-size: clamp(28px, 3.4vw, 44px);
+  font-size: clamp(28px, calc(3.4 * var(--vw)), 44px);
   font-weight: 900;
   color: #2b2f6b;
 }
 
 .game-title {
   margin: 0;
-  font-size: clamp(44px, 6.5vw, 86px);
+  font-size: clamp(44px, calc(6.5 * var(--vw)), 86px);
   font-weight: 900;
   line-height: 1.05;
   color: #ff8a1f;
@@ -144,7 +147,7 @@ button {
 }
 .subtitle {
   margin: 8px 0 4px;
-  font-size: clamp(20px, 2.2vw, 28px);
+  font-size: clamp(20px, calc(2.2 * var(--vw)), 28px);
   font-weight: 700;
   color: #3d4380;
 }
@@ -156,9 +159,9 @@ button {
   background: #eaf4ff;
   text-align: left;
 }
-.howto h2 { margin: 4px 0 6px; font-size: clamp(20px, 2vw, 26px); color: #2b5fb8; }
+.howto h2 { margin: 4px 0 6px; font-size: clamp(20px, calc(2 * var(--vw)), 26px); color: #2b5fb8; }
 .howto ul { margin: 0; padding-left: 22px; }
-.howto li { margin: 4px 0; font-size: clamp(16px, 1.6vw, 21px); line-height: 1.35; }
+.howto li { margin: 4px 0; font-size: clamp(16px, calc(1.6 * var(--vw)), 21px); line-height: 1.35; }
 
 .error-box, .info-box {
   margin: 14px 0 0;
@@ -181,7 +184,7 @@ button {
 .panel-head .panel-title { margin: 0; }
 .map-total {
   min-width: 110px;
-  font-size: clamp(18px, 2vw, 26px);
+  font-size: clamp(18px, calc(2 * var(--vw)), 26px);
   font-weight: 800;
   color: #e3a400;
   text-align: right;
@@ -190,7 +193,7 @@ button {
 .map-grid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: clamp(8px, 1.1vw, 16px);
+  gap: clamp(8px, calc(1.1 * var(--vw)), 16px);
 }
 
 .level-card {
@@ -233,9 +236,9 @@ button {
   font-weight: 900;
   text-shadow: none;
 }
-.lc-name { font-size: clamp(14px, 1.25vw, 19px); font-weight: 800; line-height: 1.15; }
-.lc-en { font-size: clamp(12px, 1.05vw, 16px); font-weight: 600; font-style: italic; opacity: 0.95; }
-.lc-stars { font-size: clamp(18px, 1.7vw, 24px); letter-spacing: 1px; line-height: 1; }
+.lc-name { font-size: clamp(14px, calc(1.25 * var(--vw)), 19px); font-weight: 800; line-height: 1.15; }
+.lc-en { font-size: clamp(12px, calc(1.05 * var(--vw)), 16px); font-weight: 600; font-style: italic; opacity: 0.95; }
+.lc-stars { font-size: clamp(18px, calc(1.7 * var(--vw)), 24px); letter-spacing: 1px; line-height: 1; }
 .lc-stars .on { color: #ffd93b; text-shadow: 0 2px 0 #b98a00; }
 .lc-stars .off { color: rgba(255, 255, 255, 0.45); text-shadow: none; }
 .lc-lock { font-size: 26px; line-height: 1; text-shadow: none; }
@@ -252,7 +255,7 @@ button {
   background: #f1f4ff;
   text-align: left;
 }
-.setting-label { font-size: clamp(18px, 2vw, 24px); font-weight: 700; }
+.setting-label { font-size: clamp(18px, calc(2 * var(--vw)), 24px); font-weight: 700; }
 .toggle { --bg: #8a93b5; --shadow: #5e6688; min-width: 130px; }
 .toggle[aria-pressed="true"] { --bg: #3cbf5c; --shadow: #23863c; }
 
@@ -279,7 +282,7 @@ button {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.88);
   color: #23264a;
-  font-size: clamp(18px, 1.9vw, 26px);
+  font-size: clamp(18px, calc(1.9 * var(--vw)), 26px);
   font-weight: 800;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
   white-space: nowrap;
@@ -289,7 +292,7 @@ button {
 
 .hud-target {
   flex: 0 1 auto;
-  max-width: 60vw;
+  max-width: calc(60 * var(--vw));
   min-height: 60px;
   padding: 8px 26px;
   border-radius: 24px;
@@ -301,7 +304,7 @@ button {
   justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: clamp(24px, 3vw, 42px);
+  font-size: clamp(24px, calc(3 * var(--vw)), 42px);
   font-weight: 900;
   color: #23264a;
   text-align: center;
@@ -324,14 +327,14 @@ button {
 }
 .touch-btn {
   position: fixed;
-  width: clamp(84px, 11vw, 140px);
-  height: clamp(84px, 11vw, 140px);
+  width: clamp(84px, calc(11 * var(--vw)), 140px);
+  height: clamp(84px, calc(11 * var(--vw)), 140px);
   min-height: 56px;
   border-radius: 50%;
   border: 4px solid rgba(255, 255, 255, 0.75);
   background: rgba(255, 255, 255, 0.28);
   color: rgba(255, 255, 255, 0.95);
-  font-size: clamp(32px, 4.2vw, 56px);
+  font-size: clamp(32px, calc(4.2 * var(--vw)), 56px);
   font-weight: 900;
   line-height: 1;
   pointer-events: auto;
@@ -343,17 +346,17 @@ button {
   user-select: none;
 }
 .touch-btn:active, .touch-btn.active, .touch-btn.pressed { background: rgba(255, 255, 255, 0.5); }
-#btn-left { left: max(16px, env(safe-area-inset-left)); bottom: 16px; }
-#btn-right { left: calc(max(16px, env(safe-area-inset-left)) + clamp(84px, 11vw, 140px) + 18px); bottom: 16px; }
+#btn-left { left: max(16px, var(--sal)); bottom: 16px; }
+#btn-right { left: calc(max(16px, var(--sal)) + clamp(84px, calc(11 * var(--vw)), 140px) + 18px); bottom: 16px; }
 #btn-jump {
-  right: max(16px, env(safe-area-inset-right));
+  right: max(16px, var(--sar));
   bottom: 16px;
-  width: clamp(96px, 13vw, 160px);
-  height: clamp(96px, 13vw, 160px);
+  width: clamp(96px, calc(13 * var(--vw)), 160px);
+  height: clamp(96px, calc(13 * var(--vw)), 160px);
 }
 #btn-pause {
   top: 10px;
-  right: max(12px, env(safe-area-inset-right));
+  right: max(12px, var(--sar));
   z-index: 25;
   width: 60px;
   height: 60px;
@@ -366,7 +369,7 @@ button {
 /* ---------- Bölüm sonu ---------- */
 .end-stars { display: flex; justify-content: center; gap: 14px; margin: 4px 0 6px; }
 .end-stars .star {
-  font-size: clamp(56px, 7vw, 92px);
+  font-size: clamp(56px, calc(7 * var(--vw)), 92px);
   line-height: 1;
   color: #d5d8e6;
   opacity: 0;
@@ -374,15 +377,15 @@ button {
   animation: starIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
 }
 .end-stars .star.on { color: #ffcc1f; text-shadow: 0 4px 0 #c99500, 0 0 18px rgba(255, 210, 40, 0.7); }
-.end-score { margin: 4px 0 10px; font-size: clamp(22px, 2.4vw, 32px); font-weight: 800; color: #2b2f6b; }
+.end-score { margin: 4px 0 10px; font-size: clamp(22px, calc(2.4 * var(--vw)), 32px); font-weight: 800; color: #2b2f6b; }
 .end-score small { display: block; font-size: 0.7em; font-weight: 700; color: #59608f; }
-.words-title { margin: 6px 0; font-size: clamp(18px, 1.9vw, 24px); color: #2b5fb8; }
+.words-title { margin: 6px 0; font-size: clamp(18px, calc(1.9 * var(--vw)), 24px); color: #2b5fb8; }
 .end-words {
   list-style: none;
   margin: 0 auto;
   padding: 0;
   max-width: 560px;
-  max-height: 34vh;
+  max-height: calc(34 * var(--vh));
   overflow-y: auto;
   touch-action: pan-y;
 }
@@ -395,7 +398,7 @@ button {
   padding: 6px 8px 6px 16px;
   border-radius: 16px;
   background: #f1f4ff;
-  font-size: clamp(19px, 2vw, 26px);
+  font-size: clamp(19px, calc(2 * var(--vw)), 26px);
   font-weight: 700;
   text-align: left;
 }
@@ -414,7 +417,7 @@ button {
 }
 .speak-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c9a400; }
 
-.over-text { font-size: clamp(20px, 2.2vw, 28px); font-weight: 700; color: #3d4380; line-height: 1.4; }
+.over-text { font-size: clamp(20px, calc(2.2 * var(--vw)), 28px); font-weight: 700; color: #3d4380; line-height: 1.4; }
 
 /* ---------- Animasyonlar ---------- */
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -423,56 +426,48 @@ button {
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 
 /* ---------- Ekran boyutları ---------- */
-@media (max-width: 1100px) {
-  .map-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .level-card { min-height: 116px; }
-}
+:where(html.w-1100) .map-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:where(html.w-1100) .level-card { min-height: 116px; }
 
 /* Telefon yatay / alçak ekranlar */
-@media (max-height: 520px) {
-  html, body { font-size: 15px; }
-  .screen { padding: 8px; align-items: flex-start; }
-  .panel { border-width: 4px; border-radius: 22px; padding: 12px 16px; max-height: calc(100vh - 16px); }
-  .game-title { font-size: 40px; }
-  .subtitle { font-size: 18px; }
-  .howto { margin-top: 10px; padding: 8px 14px; }
-  .howto li { font-size: 15px; }
-  .btn-row { margin-top: 10px; gap: 10px; }
-  .btn-col { flex-direction: row; }
-  .btn-col .btn { min-width: 160px; }
-  .btn-big { min-height: 56px; font-size: 22px; padding: 8px 24px; }
-  .btn { font-size: 18px; padding: 8px 18px; min-width: 110px; }
-  .map-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
-  .level-card { min-height: 104px; border-radius: 16px; padding: 6px 3px; }
-  .lc-num { width: 32px; height: 32px; line-height: 32px; font-size: 18px; }
-  .lc-name { font-size: 12px; }
-  .lc-en { font-size: 11px; }
-  .lc-stars { font-size: 15px; }
-  .hud-pill { font-size: 16px; padding: 4px 10px; }
-  .hud-side { min-width: 110px; gap: 4px; }
-  .hud-target { min-height: 46px; padding: 4px 14px; font-size: 22px; border-width: 4px; }
-  .hud-right { padding-right: 62px; }
-  #btn-pause { width: 52px; height: 52px; top: 6px; }
-  .end-stars .star { font-size: 48px; }
-  .end-words { max-height: 30vh; }
-  .end-words li { font-size: 17px; }
-}
+html.h-520, :where(html.h-520) body { font-size: 15px; }
+:where(html.h-520) .screen { padding: 8px; align-items: flex-start; }
+:where(html.h-520) .panel { border-width: 4px; border-radius: 22px; padding: 12px 16px; max-height: calc(calc(100 * var(--vh)) - 16px); }
+:where(html.h-520) .game-title { font-size: 40px; }
+:where(html.h-520) .subtitle { font-size: 18px; }
+:where(html.h-520) .howto { margin-top: 10px; padding: 8px 14px; }
+:where(html.h-520) .howto li { font-size: 15px; }
+:where(html.h-520) .btn-row { margin-top: 10px; gap: 10px; }
+:where(html.h-520) .btn-col { flex-direction: row; }
+:where(html.h-520) .btn-col .btn { min-width: 160px; }
+:where(html.h-520) .btn-big { min-height: 56px; font-size: 22px; padding: 8px 24px; }
+:where(html.h-520) .btn { font-size: 18px; padding: 8px 18px; min-width: 110px; }
+:where(html.h-520) .map-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+:where(html.h-520) .level-card { min-height: 104px; border-radius: 16px; padding: 6px 3px; }
+:where(html.h-520) .lc-num { width: 32px; height: 32px; line-height: 32px; font-size: 18px; }
+:where(html.h-520) .lc-name { font-size: 12px; }
+:where(html.h-520) .lc-en { font-size: 11px; }
+:where(html.h-520) .lc-stars { font-size: 15px; }
+:where(html.h-520) .hud-pill { font-size: 16px; padding: 4px 10px; }
+:where(html.h-520) .hud-side { min-width: 110px; gap: 4px; }
+:where(html.h-520) .hud-target { min-height: 46px; padding: 4px 14px; font-size: 22px; border-width: 4px; }
+:where(html.h-520) .hud-right { padding-right: 62px; }
+:where(html.h-520) #btn-pause { width: 52px; height: 52px; top: 6px; }
+:where(html.h-520) .end-stars .star { font-size: 48px; }
+:where(html.h-520) .end-words { max-height: calc(30 * var(--vh)); }
+:where(html.h-520) .end-words li { font-size: 17px; }
 
-@media (max-width: 700px) and (max-height: 520px) {
-  .map-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
+:where(html.w-700.h-520) .map-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
-@media (max-width: 600px) {
-  .map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hud-target { max-width: 50vw; font-size: 20px; }
-}
+:where(html.w-600) .map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:where(html.w-600) .hud-target { max-width: calc(50 * var(--vw)); font-size: 20px; }
 
 /* ---------- Girişler ---------- */
 .login-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 6px; }
-.login-label { font-size: clamp(20px, 2.2vw, 26px); font-weight: 800; color: #2b3a67; text-align: left; }
+.login-label { font-size: clamp(20px, calc(2.2 * var(--vw)), 26px); font-weight: 800; color: #2b3a67; text-align: left; }
 .text-input {
   font: inherit;
-  font-size: clamp(24px, 2.8vw, 34px);
+  font-size: clamp(24px, calc(2.8 * var(--vw)), 34px);
   font-weight: 700;
   padding: 12px 18px;
   border: 4px solid #c9d6f5;
@@ -496,7 +491,7 @@ button {
 .map-user { color: #23863c; font-size: 0.75em; white-space: nowrap; }
 
 /* ---------- Öğretmen raporu ---------- */
-.panel-report { max-height: 94vh; display: flex; flex-direction: column; }
+.panel-report { max-height: calc(94 * var(--vh)); display: flex; flex-direction: column; }
 .report-summary { margin: 0 0 10px; font-size: 18px; font-weight: 700; color: #2b3a67; }
 .report-wrap { overflow: auto; flex: 1 1 auto; border-radius: 14px; border: 2px solid #e2e8f7; background: #fff; }
 .report-table { border-collapse: collapse; width: 100%; font-size: 15px; color: #1d2747; }
@@ -520,16 +515,54 @@ button {
 .lv-cell.locked { background: #f3f4f8; }
 .btn-tiny { min-height: 32px; min-width: 0; padding: 4px 12px; font-size: 14px; border-radius: 10px; }
 .report-note { margin: 10px 0 0; font-size: 14px; color: #55607f; }
-.panel-menu { width: min(860px, 96vw); }
+.panel-menu { width: min(860px, calc(96 * var(--vw))); }
 .menu-small-row { margin-top: 12px; }
 
 /* ---------- Aşamalar / Seç butonu ---------- */
 .hud-stage { font-size: 0.72em; background: #1d2050; color: #ffd23f; }
 .hud-target.long { font-size: 0.86em; }
-.hud-target.xlong { font-size: 0.8em; max-width: 66vw; }
+.hud-target.xlong { font-size: 0.8em; max-width: calc(66 * var(--vw)); }
 .hud-target.long .t-sub, .hud-target.xlong .t-sub { display: block; font-size: 0.78em; }
 .hud-target.long, .hud-target.xlong { flex-wrap: wrap; justify-content: center; row-gap: 0; line-height: 1.15; }
 .hud-target.long .t-sub, .hud-target.xlong .t-sub { flex-basis: 100%; text-align: center; font-size: 0.72em; }
-.hud-target.long { font-size: clamp(19px, 2.2vw, 32px); }
-.hud-target.xlong { font-size: clamp(18px, 1.95vw, 28px); }
+.hud-target.long { font-size: clamp(19px, calc(2.2 * var(--vw)), 32px); }
+.hud-target.xlong { font-size: clamp(18px, calc(1.95 * var(--vw)), 28px); }
 
+
+/* ---------- Telefonda yatay görünüm (js/ekran.js) ---------- */
+html.rotated { --sal: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-bottom, 0px); }
+html.rotated .app {
+  inset: auto;
+  top: 0;
+  left: var(--app-h);
+  width: var(--app-w);
+  height: var(--app-h);
+  transform-origin: 0 0;
+  transform: rotate(90deg);
+}
+html.rotated .screen, html.rotated .end-words, html.rotated .panel, html.rotated .report-wrap { touch-action: pan-x pan-y; }
+
+/* ---------- Sınıf girişleri ve rapor sekmeleri ---------- */
+.login-note { margin: 0; font-size: 17px; line-height: 1.35; color: #3d4380; text-align: left; }
+.report-tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 10px; }
+
+/* ---------- Müzeyyen Hoca kartı ---------- */
+.panel-teacher { width: min(860px, calc(96 * var(--vw))); padding: 18px 24px; }
+.teacher-body { display: flex; gap: 18px; align-items: flex-end; text-align: left; }
+.teacher-portrait { flex: 0 0 auto; width: 160px; height: 258px; border-radius: 18px; background: linear-gradient(#dff1ff, #f6fbff); }
+.teacher-text { flex: 1 1 auto; min-width: 0; }
+.teacher-text .panel-title { font-size: clamp(22px, calc(2.6 * var(--vw)), 34px); margin-bottom: 6px; }
+.teacher-part { margin: 6px 0; padding: 6px 12px; border-radius: 14px; background: #f1f4ff; }
+.teacher-part h3 { margin: 0; font-size: 15px; color: #8a2b6e; }
+.teacher-part p { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 0; font-size: clamp(17px, calc(1.8 * var(--vw)), 22px); font-weight: 700; color: #1d2050; line-height: 1.25; }
+.teacher-part .teacher-tr { font-size: 16px; font-weight: 600; color: #3c4a8a; }
+.teacher-part .speak-btn { min-width: 44px; min-height: 40px; font-size: 20px; }
+html.h-520 .teacher-portrait { width: 112px; height: 181px; }
+html.h-520 .panel-teacher { padding: 8px 14px; }
+html.h-520 .teacher-part { margin: 4px 0; padding: 3px 10px; }
+html.h-520 .teacher-part p { font-size: 16px; }
+html.h-520 .teacher-part .teacher-tr { font-size: 14px; }
+html.h-520 .teacher-part h3 { font-size: 13px; }
+html.h-520 .panel-teacher .btn-row { margin-top: 6px; }
+html.h-520 .panel-teacher .btn-big { min-height: 46px; }
+html.w-600 .teacher-portrait { width: 84px; height: 136px; }

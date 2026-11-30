@@ -13,12 +13,16 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `ENEMY_NAMES` | `data/names.js` |
 | `AVATARS` | `data/avatars.js` |
 | `STUDENT_GENDERS` | `data/genders.js` |
+| `THEMES_4`, `SENTENCES_4` | `data/words4.js`, `data/sentences4.js` |
+| `STUDENTS_4`, `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` | `data/students4.js` |
 | `LEVELS` | `js/levels.js` (sonra `js/stages.js`, `js/sky.js` değiştirir) |
+| `Grades` | `js/grades.js` (`THEMES`, `SENTENCES`, `LEVELS` globallerini değiştirir) |
 | `SaveData` | `js/storage.js` |
 | `Sound` | `js/audio.js` |
 | `Music` | `js/music.js` |
+| `Ekran` | `js/ekran.js` |
 | `Engine`, `Input` | `js/engine.js` |
-| `Entities`, `World` | `js/entities.js` (`js/school.js` ekler) |
+| `Entities`, `World` | `js/entities.js` (`js/school.js`, `js/teacher.js` ekler) |
 | `UI` | `js/ui.js` |
 | `Game` | `js/game.js` |
 
@@ -28,6 +32,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 
 ```js
 THEMES    = [{ id, title, titleEn, color, words: [{ en, tr, emoji? }] }]
+THEMES_4  = THEMES + kelimede clue, temada tips: [{ en, tr }]
 SENTENCES = { temaId: { fill: [{ s: "... ___ ...", a, tr }], build: [{ en, tr }] } }
 STUDENTS = [ad]   ADMIN_PASSWORD = metin   ENEMY_NAMES = [ad]
 AVATARS = { ad: { skin, skinShade, hair, beard, eyes, shirt, pants, shoes } }
@@ -53,12 +58,20 @@ skyRows
 
 Karo karakterleri: `docs/HARITA-VE-FIZIK.md`.
 
+## Grades
+
+```
+list  current  get(sinif?) -> { grade, label, teacher, openLogin, byNumber, themes, sentences, levels, students, genders, enemies }
+set(5|4)
+```
+
 ## SaveData
 
 ```
-setUser(ad|null)  getUser()  load()  save(kayit)
+setUser(ad|null, sinif = 5)  getUser()  load()  save(kayit)
 setLevelResult(levelId, stars, score)      recordAttempt(levelId, kazandi, yanlis)
-markLogin()  setSound(bool)  reset()       loadUser(ad)  resetUser(ad)
+markLogin()  setSound(bool)  reset()       loadUser(ad, sinif)  resetUser(ad, sinif)
+removeUser(ad, sinif)  listUsers(sinif) -> [ad]
 kayit = { unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin }
 ```
 
@@ -79,10 +92,16 @@ grow() shrink() collect() flag() win() star(i) lose() tick() click()
 enabled  setEnabled(bool)  play(ad | null, hiz = 1)  stop()  duck(ms)  trackFor(temaSirasi)  tracks  renderTo(ctx, hedef, ad)
 ```
 
+## Ekran
+
+```
+width  height  rotated  apply()  setUpright(bool)  onChange(fn)  toApp(x, y) -> {x, y}  force(bool|null)   // force: test
+```
+
 ## Engine, Input
 
 ```
-Engine.init(canvas)  start(update, render)  stop()  resize()  overlaps(a, b)
+Engine.init(canvas)  start(update, render)  stop()  resize()  toLogical(x, y) -> {x, y}|null  overlaps(a, b)
 Engine.canvas  ctx  dpr  scale  step  running
 Input.left  right  jump                              // basılı mı
 Input.jumpPressed  pausePressed       // bu adımda basıldı mı
@@ -95,7 +114,8 @@ DOM butonları: `btn-left`, `btn-right`, `btn-jump` (`btn-pause` UI'dadır).
 ## Entities
 
 `Player(x, y)`, `Enemy(x, y, fast)`, `Monster(kind, x, y, opts)`, `WordBubble(cx, cy)`, `MovingPlatform(x, y, vertical)`,
-`CrumbleBlock(x, y)`, `Flag(x, y)`, `School(x, baseY)`, `drawTurkishFlag(ctx, x, y, G, t)`.
+`CrumbleBlock(x, y)`, `Flag(x, y)`, `School(x, baseY)`, `drawTurkishFlag(ctx, x, y, G, t)`,
+`Teacher(cx, baseY)`, `placeTeachers(world)`, `drawTeacherPortrait(canvas)`, `teacherName`.
 
 - Varlıklar: `x, y, w, h`, `update(dt, world)`, `draw(ctx)` (kamera uygulanmış).
 - `Player` olayları (Game okur, sıfırlar): `hurt`, `fellOut`, `jumped`, `brickBroken`, `stomped`, `crumbled`, `landed`, `grew`, `starsGot`; `setBig(bool, world)`.
@@ -105,6 +125,7 @@ DOM butonları: `btn-left`, `btn-right`, `btn-jump` (`btn-pause` UI'dadır).
 - `Enemy` / `Monster`: `alive`, `squashed`, `squash()`, `name`, `palette`, `friendly`, `speed`.
 - `WordBubble`: `text`, `word`, `state` (`idle`, `correct`, `gone`), `cooldown`, `highlight`,
   `setText(metin, kelime)`, `flashWrong()`, `markCorrect()`.
+- `Teacher`: `touched`, `still` (kendisi günceller); `armed`, `lastKey` (Game yazar). `world.teachers` içindedir.
 - `Flag`: `open`, `baseY`. `School`: `open`, `door` (kutu), `doorK`, `doorTarget`, `baseY`.
 
 ## World
@@ -130,8 +151,9 @@ snapCamera()  updateCamera(dt)  cameraTarget()  cameraTargetY()  maxCameraY()
 
 ```
 init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive()
-showMenu()  showLogin("student"|"admin")  showLoginError(tur, metin)
-showMap(kayit, ad)  showReport([{ name, data }], levels)
+showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count })  showLoginError(tur, metin)
+showMap(kayit, ad, sinifAdi)  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }])
+showTeacher({ title, unit, hint, clue, tip: { en, tr }|null, color })
 showSettings({ sound, music, touch })  updateSettings({ sound, music, touch })  showSettingsMessage(metin)
 showHUD(acik, renk)
 updateHUD({ lives, maxLives, score, time|null, progress, stage, target })
@@ -142,11 +164,11 @@ showGameOver({ reason: "lives"|"time", color })
 setTouchEnabled(bool)  setPlaying(bool)
 ```
 
-`handlers`: `onStudentLoginOpen`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`,
-`onResetStudent`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
+`handlers`: `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`,
+`onResetStudent(ad, sinif)`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
 `onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
 
 ## Game
 
-`boot()`, `startLevel(index)`, `pause()`, `resume()`, salt okunur `state` ve `run`.
+`boot()`, `startLevel(index)`, `pause()`, `resume()`, `closeTeacher()`, salt okunur `state` ve `run`.
 Zorunlu API listesi `js/game.js` içinde `REQUIRED`; `boot` sırasında `checkContract` denetler.

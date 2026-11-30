@@ -22,6 +22,17 @@ Kaynaklar:
 
 Türkçe tema adları `data/words.js` içindeki `title` alanındadır. Yazım: Türkiye.
 
+### 4. sınıf
+
+Kaynaklar:
+- MEB, *İngilizce Dersi Öğretim Programı (2-8)*, TTK 19.01.2018/15, 4. sınıf: s. 39-48 (https://mufredat.meb.gov.tr/).
+- Neden bu program: TEGM, 2026-2027 taslak çerçeve planlar, "4.Sınıf" sayfası (0012).
+
+Üniteler (id): Classroom Rules (g4rules), Nationality (g4nation), Cartoon Characters (g4heroes), Free Time (g4free),
+My Day (g4day), Fun with Science (g4science), Jobs (g4jobs), My Clothes (g4clothes), My Friends (g4friends),
+Food and Drinks (g4food). Ünite başına 2 bölüm; 20 bölüm `js/grades.js` içinde üretilir, haritalar 5. sınıfınkilerdir.
+`data/words4.js` kelimede ayrıca `clue`, temada `tips` taşır.
+
 ## THEMES (`data/words.js`)
 
 `{ id, title, titleEn, color, words: [{ en, tr, emoji? }] }`. Temada 20 kelime; `en` en çok 12, `tr` en çok 14 karakter,
@@ -59,6 +70,7 @@ Ham alanlar: `id`, `themeId`, `name`, `wordCount`, `distractors` (okunmaz), `mix
 | Dosya | Biçim |
 |---|---|
 | `data/students.js` | `STUDENTS`: ad dizisi; `ADMIN_PASSWORD`: metin |
+| `data/students4.js` | `STUDENTS_4`: numara dizisi (boşsa giriş adla ve serbest), `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` (uydurma adlar) |
 | `data/names.js` | `ENEMY_NAMES`: canavar adı dizisi (canavar sayısını belirler) |
 | `data/genders.js` | `STUDENT_GENDERS`: ad -> `"kiz"` / `"erkek"`; yazılmayan nötr insan avatarı alır (`makeAvatar`) |
 | `data/avatars.js` | `AVATARS`: ad -> `{ skin, skinShade, hair, beard, eyes, shirt, pants, shoes }` renkleri |
@@ -67,7 +79,8 @@ Ham alanlar: `id`, `themeId`, `name`, `wordCount`, `distractors` (okunmaz), `mix
 
 | localStorage anahtarı | İçerik |
 |---|---|
-| `kelimeKosusu.v2.ogrenci.` + ad | öğrencinin kaydı (JSON) |
+| `kelimeKosusu.v2.ogrenci.` + ad | 5. sınıf öğrencisinin kaydı (JSON) |
+| `kelimeKosusu.v2.sinif4.ogrenci.` + ad | 4. sınıf öğrencisinin kaydı |
 | `kelimeKosusu.v2.misafir` | giriş yokken kullanılan kayıt |
 | `kelimeKosusu.sound` | `"0"` / `"1"`, ortak |
 | `kelimeKosusu.music` | `"0"` / `"1"`, ortak (`js/music.js` yazar) |
@@ -86,5 +99,6 @@ Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlaye
 
 ## Rapor
 
-`showReport` (`js/game.js`) `STUDENTS` içindeki herkes için `SaveData.loadUser` okur; `UI.showReport` tabloyu kurar,
-`summarize` toplar. `downloadCSV`: `;` ayraç, UTF-8 BOM (Türkçe Excel). Sıfırlama: satır butonu, onay, `SaveData.resetUser`.
+`showReport` (`js/game.js`) her sınıfın öğrencileri için `SaveData.loadUser` okur (4. sınıfta bu cihazda kaydı olanlar da
+eklenir); `UI.showReport` sınıf sekmelerini, `renderReport` tabloyu kurar, `summarize` toplar. CSV iki sınıfı birlikte içerir.
+Listede olmayan öğrencinin satırında "Sil" vardır (`removeUser`). `downloadCSV`: `;` ayraç, UTF-8 BOM (Türkçe Excel). Sıfırlama: satır butonu, onay, `SaveData.resetUser`.

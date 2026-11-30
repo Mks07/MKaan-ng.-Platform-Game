@@ -19,15 +19,19 @@
 | 5 | `data/avatars.js` | `AVATARS` |
 | 5b | `data/genders.js` | `STUDENT_GENDERS` |
 | 6 | `data/sentences.js` | `SENTENCES` |
+| 6b | `data/words4.js`, `data/sentences4.js`, `data/students4.js` | `THEMES_4`, `SENTENCES_4`, `STUDENTS_4`, `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` |
 | 7 | `js/levels.js` | `LEVELS` |
 | 8 | `js/stages.js` | LEVELS'i değiştirir (`LEVELS.__staged`) |
 | 9 | `js/sky.js` | LEVELS'i değiştirir (`LEVELS.__sky`) |
+| 9b | `js/grades.js` | `Grades` (LEVELS hazır olduktan sonra) |
 | 10 | `js/storage.js` | `SaveData` |
 | 11 | `js/audio.js` | `Sound` (yüklenirken `SaveData.load` çağırır) |
 | 12 | `js/music.js` | `Music` (`Sound.output` kullanır) |
+| 12b | `js/ekran.js` | `Ekran` |
 | 13 | `js/engine.js` | `Engine`, `Input` |
 | 14 | `js/entities.js` | `Entities`, `World` |
 | 15 | `js/school.js` | `Entities.School`, `Entities.drawTurkishFlag` ekler |
+| 15b | `js/teacher.js` | `Entities.Teacher`, `placeTeachers`, `drawTeacherPortrait` ekler |
 | 16 | `js/ui.js` | `UI` |
 | 17 | `js/game.js` | `Game`; `DOMContentLoaded`'da `Game.boot` |
 
@@ -45,11 +49,20 @@ Game -> UI.updateHUD ve ekranlar;  Game -> SaveData -> localStorage
 UI butonları -> handlers (game.js) -> durum değişimi
 ```
 
+`Grades.set(sinif)` girişte çağrılır ve `THEMES`, `SENTENCES`, `LEVELS` globallerini değiştirir; çıkışta 5'e döner.
+Bu globalleri yüklenirken kopyalama, her kullanımda `window`dan oku.
+
 ## Döngü
 
 - `Engine.start(update, render)` bir kez çağrılır ve hep çalışır; hangi işin yapılacağına `Game` durumu karar verir.
 - Sabit adım 1/60 sn, karede en çok 5 adım; kare süresi 0,25 sn ile sınırlı. Her adımdan sonra `Input.endFrame`.
 - Mantıksal alan `CONFIG.WIDTH` x `CONFIG.HEIGHT`; piksel oranı en çok 3; pencereye 16:9 sığdırılır (`applySize`).
+
+## Yatay ekran (`js/ekran.js`)
+
+- Telefonda menü butonuna basınca tam ekran ve yatay kilit denenir (`lock`); olmazsa sessizce geçilir.
+- Dokunmatik cihaz hâlâ dikse `html.rotated` ile `.app` 90 derece döner. Öğrenci ve öğretmen girişi döndürülmez (klavye).
+- `Ekran.width` / `height` oyunun gördüğü boyuttur. Fare/parmak noktası gerekiyorsa `Engine.toLogical` kullan.
 
 ## Açılış (`Game.boot`)
 
