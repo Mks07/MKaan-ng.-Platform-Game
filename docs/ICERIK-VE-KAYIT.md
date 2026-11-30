@@ -101,6 +101,6 @@ Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlaye
 
 ## Rapor
 
-`showReport` (`js/game.js`) her sınıfın öğrencileri için `SaveData.loadUser` okur (4. sınıfta bu cihazda kaydı olanlar da
-eklenir); `UI.showReport` sınıf sekmelerini, `renderReport` tabloyu kurar, `summarize` toplar. CSV iki sınıfı birlikte içerir.
+`showReport` (`js/game.js`) her sınıfın öğrencileri için `SaveData.loadUser` okur (liste boşsa bu cihazda kaydı
+olanlar); `UI.showReport` sınıf sekmelerini, `renderReport` tabloyu kurar, `summarize` toplar. CSV iki sınıfı birlikte içerir.
 Listede olmayan öğrencinin satırında "Sil" vardır (`removeUser`). `downloadCSV`: `;` ayraç, UTF-8 BOM (Türkçe Excel). Sıfırlama: satır butonu, onay, `SaveData.resetUser`.

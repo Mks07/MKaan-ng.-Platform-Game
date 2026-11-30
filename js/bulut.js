@@ -96,6 +96,20 @@
         return { status: r.status };
       });
     },
+    // Bütün öğrencileri sıfırlar; bu cihazdaki kopyalar eşitlemede ya da students ile verilirse hemen sıfırlanır
+    resetAll: function (pw, students) {
+      return post({ op: "resetAll", pw: String(pw || "") }).then(function (r) {
+        var rec = r.status === 200 && r.body && r.body.records;
+        if (rec) {
+          writePending([]);
+          (students || []).forEach(function (s) {
+            var d = rec[window.Birlestir.idFor(s.name, s.grade)];
+            if (d) window.SaveData.mergeUser(s.name, s.grade, d);
+          });
+        }
+        return { status: r.status };
+      });
+    },
     _force: function (on) { enabled = !!on; } // test
   };
 

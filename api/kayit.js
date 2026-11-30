@@ -2,6 +2,7 @@
 //   { op: "sync", id, data }     -> kaydı birleştirir, birleşmiş hâlini döndürür
 //   { op: "report", pw }         -> { records: { id: kayıt } }            (öğretmen)
 //   { op: "reset", id, pw }      -> kaydı sıfırlar, epoch'u artırır       (öğretmen)
+//   { op: "resetAll", pw }       -> listedeki herkesi sıfırlar, liste dışı kayıtları siler (öğretmen)
 // Veritabanı: Upstash Redis REST (Vercel Marketplace). Bağımlılık yok. Ayrıntı: docs/ORTAK-KAYIT.md
 "use strict";
 var fs = require("fs");
@@ -11,6 +12,11 @@ var B = require("../js/birlestir.js");
 var HASH = "kk:kayit";
 var MAX_BODY = 20000;
 var MAX_FAIL = 10, FAIL_SEC = 600; // öğretmen şifresi: 10 dakikada en çok 10 yanlış deneme
+
+// 4. sınıfın numarayla girdiği dönemin kayıtları (1-13, bkz. 0013): öğretmen raporu açınca silinir.
+// Liste dışı başka hiçbir kayıt silinmez: yazım hatası öğrencinin kaydını yok etmemeli.
+var OLD_NUMBERS = [];
+for (var no = 1; no <= 13; no++) OLD_NUMBERS.push(B.idFor(String(no), 4));
 
 // ---- Veritabanı ----
 // Bağlama sırasında verilen öneke göre adlar değişebilir: ..._REST_API_URL / ..._REDIS_REST_URL
@@ -86,9 +92,31 @@ async function handle(req) {
   if (body.op === "report") {
     var s = await teacher(req, body.pw);
     if (s !== 200) return [s, { error: "sifre" }];
-    var flat = (await redis(["HGETALL", HASH])) || [], known = lists().ids, records = {};
+    var flat = (await redis(["HGETALL", HASH])) || [], known = lists().ids, records = {}, stale = [];
+    OLD_NUMBERS.forEach(function (x) { if (!known[x] && flat.indexOf(x) >= 0) stale.push(x); });
+    if (stale.length) await redis(["HDEL", HASH].concat(stale));
     for (var i = 0; i + 1 < flat.length; i += 2) if (known[flat[i]]) records[flat[i]] = B.sanitize(parse(flat[i + 1]));
     return [200, { records: records }];
+  }
+
+  if (body.op === "resetAll") {
+    var sa = await teacher(req, body.pw);
+    if (sa !== 200) return [sa, { error: "sifre" }];
+    var all = (await redis(["HGETALL", HASH])) || [], cur0 = {}, gone = [], set = [], fresh0 = {};
+    for (var j = 0; j + 1 < all.length; j += 2) {
+      if (Object.prototype.hasOwnProperty.call(lists().ids, all[j])) cur0[all[j]] = B.sanitize(parse(all[j + 1]));
+      else gone.push(all[j]);
+    }
+    // Kaydı olmayana da yazılır: cihazında gönderilmemiş eski ilerleme geri gelmesin
+    Object.keys(lists().ids).forEach(function (k) {
+      var d = B.defaults();
+      d.epoch = (cur0[k] ? cur0[k].epoch : 0) + 1;
+      fresh0[k] = d;
+      set.push(k, JSON.stringify(d));
+    });
+    await redis(["HSET", HASH].concat(set));
+    if (gone.length) await redis(["HDEL", HASH].concat(gone));
+    return [200, { records: fresh0 }];
   }
 
   var id = String(body.id || "");

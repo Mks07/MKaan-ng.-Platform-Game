@@ -385,6 +385,12 @@
     var r5 = document.querySelectorAll("#report-table tbody tr").length, h5 = document.querySelectorAll(".lv-head").length;
     log("rapor: 4=" + r4 + "/" + h4 + " (" + STUDENTS_4.length + "/20) 5=" + (r5 === STUDENTS.length) + "/" + h5 + " (true/16)");
     $("report-back").click();
+    SaveData.setUser("7", 4); SaveData.markLogin(); SaveData.setUser(null);
+    admin(P); $("report-tab4").click();
+    log("eski numara raporda: " + (document.querySelectorAll("#report-table tbody tr").length - STUDENTS_4.length) + " (0)");
+    $("report-back").click();
+    Game.removeOldNumbers();
+    log("eski numara kaydi: " + SaveData.listUsers(4).filter(function (x) { return /^\d+$/.test(x); }).length + " (0) adli: " + SaveData.listUsers(4).length + " (" + STUDENTS_4.length + ")");
     STUDENTS_4.forEach(function (x) { SaveData.removeUser(x, 4); });
     SaveData.resetUser(STUDENTS[0], 5);
     log("silinince: " + SaveData.listUsers(4).length + " (0)");
@@ -527,6 +533,15 @@
     then(function (r) { o.push("sifirla=" + r.body.data.epoch); return call({ op: "sync", id: id5, data: old }); });
     then(function (r) { o.push("eski geri gelmez=" + r.body.data.plays + "/" + r.body.data.epoch); return call({ op: "sync", id: id5, data: { epoch: 1, unlocked: 2, stars: { 1: 1 } } }); });
     then(function (r) { o.push("yeni=" + r.body.data.stars[1]); });
+    then(function () {
+      srv.redis(["HSET", "kk:kayit", B.idFor("7", 4), "{}"]);
+      srv.redis(["HSET", "kk:kayit", "5-baska", "{}"]);
+      return call({ op: "report", pw: P });
+    });
+    then(function (r) {
+      var all = srv.redis(["HGETALL", "kk:kayit"]);
+      o.push("eski numara=" + (all.indexOf(B.idFor("7", 4)) < 0) + " digerleri=" + (all.indexOf("5-baska") >= 0 && all.indexOf(id5) >= 0));
+    });
     for (var k = 0; k < 10; k++) then(function () { return call({ op: "report", pw: "x" }, "3"); });
     then(function () { return call({ op: "report", pw: P }, "3"); });
     then(function (r) { o.push("cok deneme=" + r.status); return call({ op: "sync", id: id5, data: { x: new Array(30000).join("a") } }); });
@@ -592,9 +607,44 @@
     then(function () {
       o.push("internetsiz rapor=" + UI.currentScreen + "/" + /ulaşılamadı/.test(document.getElementById("report-cloud").textContent));
       document.getElementById("report-back").click();
+      log("istemci: " + o.join(" ")); o = [];
+      srv.offline = false;
+      return call({ op: "resetAll", pw: "yanlis" }, "5");
+    });
+    then(function (r) {
+      o.push("sifresiz=" + r.status);
+      srv.redis(["HSET", "kk:kayit", "5-eskiad", "{}"]);
+      return call({ op: "sync", id: id4, data: { epoch: 1, unlocked: 6, stars: { 1: 3 } } });
+    });
+    then(function () {
+      SaveData.mergeUser(st, 5, { unlocked: 9, epoch: 1, stars: { 1: 2 } });
+      document.getElementById("menu-admin").click();
+      document.getElementById("admin-pass").value = P;
+      document.getElementById("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
+      return wait(40);
+    });
+    then(function () {
+      var asked = 0;
+      window.confirm = function () { return ++asked < 2; };
+      document.getElementById("report-reset-all").click();
+      o.push("vazgecince=" + asked + "/" + SaveData.loadUser(st, 5).unlocked);
+      window.confirm = function () { return true; };
+      document.getElementById("report-reset-all").click();
+      return wait(80);
+    });
+    then(function () {
+      var flat = srv.redis(["HGETALL", "kk:kayit"]), n = 0, dirty = 0;
+      for (var q = 0; q < flat.length; q += 2) { n++; var d = B.sanitize(JSON.parse(flat[q + 1])); if (d.unlocked > 1 || d.epoch < 1) dirty++; }
+      o.push("kayit=" + (n === STUDENTS.length + STUDENTS_4.length) + " kirli=" + dirty + " cihaz=" + SaveData.loadUser(st, 5).unlocked + " ekran=" + UI.currentScreen);
+      return call({ op: "sync", id: id5, data: { epoch: 1, unlocked: 9, stars: { 1: 3 } } });
+    });
+    then(function (r) {
+      o.push("eski cihaz=" + r.body.data.unlocked);
+      document.getElementById("report-back").click();
+      log("toplu sifirlama: " + o.join(" "));
+      SaveData.resetUser(st, 5);
       Bulut._force(false);
       SaveData.removeUser(n4, 4);
-      log("istemci: " + o.join(" "));
     });
     return p;
   }

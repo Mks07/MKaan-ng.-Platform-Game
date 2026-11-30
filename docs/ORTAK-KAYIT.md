@@ -26,6 +26,8 @@ oyun -> SaveData (cihaz, her zaman önce) -> Bulut.sync -> POST /api/kayit -> Up
 
 - Öğrencinin kodu `idFor`: sınıf + adın özeti. Ad veritabanına yazılmaz. Özet gizli değildir: adı bilen kodu hesaplar.
 - Sunucu yalnız `data/students.js` ve `data/students4.js` içindeki öğrencileri kabul eder.
+- Toplu sıfırlama (`resetAll`): listedeki herkesin epoch'u artar, liste dışı kayıtlar silinir. Raporda iki onay ister.
+- Rapor açılınca 0013 döneminin numara kayıtları (1-13) silinir; liste dışı başka kayıt silinmez.
 - PIN yoktur: başkasının adıyla girilebilir, sahte ilerleme eklenebilir; ama var olan ilerleme silinemez.
 - Rapor ve sıfırlama öğretmen şifresi ister; IP başına 10 dakikada 10 yanlış deneme.
 - Şifre: Vercel ortam değişkeni `TEACHER_PASSWORD`; yoksa `ADMIN_PASSWORD`. `ADMIN_PASSWORD` internetsiz (yalnız cihaz) raporu açar.

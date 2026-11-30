@@ -3,7 +3,7 @@
 // Öğrenci eklemek/çıkarmak için listeyi düzenleyin (tırnak ve virgüllere dikkat).
 window.STUDENTS = [
   "ADAR", "ARİN", "AZRA", "EMİR", "ENES", "ESİN", "EVİNNUR", "EYMEN",
-  "HİRANUR", "MELEK", "MUHAMMED", "NURSELİN", "VEFA", "YİĞİT", "YUSUF", "MARAL"
+  "HİRANUR", "MELEK", "MUHAMMED FECRİ", "MUHAMMED KAAN", "NURSELİN", "VEFA", "YİĞİT", "YUSUF", "MARAL"
 ];
 
 // Öğretmen (admin) girişi şifresi. Değiştirmek için tırnak içini düzenleyin.

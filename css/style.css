@@ -544,7 +544,7 @@ html.rotated .screen, html.rotated .end-words, html.rotated .panel, html.rotated
 
 /* ---------- Sınıf girişleri ve rapor sekmeleri ---------- */
 .login-note { margin: 0; font-size: 17px; line-height: 1.35; color: #3d4380; text-align: left; }
-.report-tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 10px; }
+.report-tabs { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 10px; }
 
 /* ---------- Müzeyyen Hoca kartı ---------- */
 .panel-teacher { width: min(860px, calc(96 * var(--vw))); padding: 18px 24px; }

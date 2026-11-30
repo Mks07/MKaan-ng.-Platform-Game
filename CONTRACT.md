@@ -88,7 +88,8 @@ kayit = { unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed
 Birlestir.defaults()  sanitize(kayit, cihaz)  merge(a, b, cihaz)  normName(ad)  idFor(ad, sinif) -> "4-..."
 Bulut.enabled  sync(ad, sinif) -> Promise("ok"|"yok"|"bekliyor")  flush()  pending()
 Bulut.report(sifre) -> Promise({ status, records })   reset(ad, sinif, sifre) -> Promise({ status })
-POST /api/kayit { op: "sync", id, data } | { op: "report", pw } | { op: "reset", id, pw }
+Bulut.resetAll(sifre, [{ name, grade }]) -> Promise({ status })
+POST /api/kayit { op: "sync", id, data } | { op: "report", pw } | { op: "reset", id, pw } | { op: "resetAll", pw }
   200 tamam, 401 şifre, 404 öğrenci yok, 429 çok deneme, 503 veritabanı bağlı değil
 ```
 
@@ -180,11 +181,11 @@ showGameOver({ reason: "lives"|"time", color })
 setTouchEnabled(bool)  setPlaying(bool)
 ```
 
-`handlers`: `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`, `onReportRefresh`,
+`handlers`: `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
 `onResetStudent(ad, sinif)`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
 `onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
 
 ## Game
 
-`boot()`, `startLevel(index)`, `pause()`, `resume()`, `closeTeacher()`, salt okunur `state` ve `run`.
+`boot()`, `startLevel(index)`, `pause()`, `resume()`, `closeTeacher()`, `removeOldNumbers()`, salt okunur `state` ve `run`.
 Zorunlu API listesi `js/game.js` içinde `REQUIRED`; `boot` sırasında `checkContract` denetler.

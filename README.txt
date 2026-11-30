@@ -192,6 +192,9 @@ açılan konsolda hata satırı görülebilir.
 
 5) İLERLEMEYİ SIFIRLAMA
 -----------------------
+"Bütün ilerlemeleri sıfırla" butonu iki sınıftaki herkesi bütün cihazlarda
+sıfırlar (iki kez onay ister, geri alınamaz). Önce Excel (CSV) indirin.
+
 Öğretmen Girişi > rapor ekranında ilgili öğrencinin satırındaki "Sıfırla"
 butonuna basın ve onaylayın. O öğrencinin tüm yıldızları silinir, yalnızca
 1. bölüm açık kalır.

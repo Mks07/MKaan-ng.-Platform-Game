@@ -13,7 +13,7 @@ window.STUDENT_GENDERS = {
   "EMİR": "erkek",
   "ENES": "erkek",
   "EYMEN": "erkek",
-  "MUHAMMED": "erkek",
+  "MUHAMMED FECRİ": "erkek", "MUHAMMED KAAN": "erkek",
   "VEFA": "erkek",
   "YİĞİT": "erkek",
   "YUSUF": "erkek"

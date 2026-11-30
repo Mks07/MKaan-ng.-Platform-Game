@@ -12,11 +12,13 @@
       case "INCR": db[k] = (+db[k] || 0) + 1; return db[k];
       case "EXPIRE": return 1;
       case "HGET": h = db[k] || {}; return h[c[2]] == null ? null : h[c[2]];
-      case "HSET": h = db[k] || (db[k] = {}); h[c[2]] = c[3]; return 1;
+      case "HSET": h = db[k] || (db[k] = {}); for (var i = 2; i + 1 < c.length; i += 2) h[c[i]] = c[i + 1]; return 1;
+      case "HDEL": h = db[k] || {}; c.slice(2).forEach(function (x) { delete h[x]; }); return 1;
       case "HGETALL": h = db[k] || {}; return Object.keys(h).reduce(function (a, f) { a.push(f, h[f]); return a; }, []);
     }
     throw new Error("sahte redis: " + c[0]);
   }
+  srv.redis = run;
   srv.fetch = function (url, opt) {
     var r = run(JSON.parse(opt.body));
     return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ result: r }); } });

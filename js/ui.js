@@ -134,6 +134,16 @@
     bind('admin-back', 'onLoginBack');
     bind('report-back', 'onReportBack');
     bind('report-refresh', 'onReportRefresh');
+    var ra = $('report-reset-all');
+    if (ra) ra.addEventListener('click', function (e) {
+      e.preventDefault();
+      var ok = false;
+      try {
+        ok = window.confirm('İKİ SINIFTAKİ BÜTÜN öğrencilerin ilerlemesi bütün cihazlarda silinecek. Önce Excel (CSV) raporunu indirmeniz önerilir. Devam edilsin mi?') &&
+          window.confirm('Son onay: Bu işlem GERİ ALINAMAZ. Herkes sıfırdan başlasın mı?');
+      } catch (er) { ok = false; }
+      if (ok) fire('onResetAll');
+    });
     bind('menu-settings', 'onOpenSettings');
 
     var sf = $('student-form');

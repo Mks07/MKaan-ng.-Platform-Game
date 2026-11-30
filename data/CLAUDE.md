@@ -6,6 +6,7 @@ Biçim ve müfredat ayrıntısı: `docs/ICERIK-VE-KAYIT.md`.
 
 `students.js`, `students4.js`, `names.js`, `avatars.js`, `genders.js` gerçek öğrenci adları (ve öğretmen şifresi) içerir.
 İş gerektirmedikçe okuma; içeriğini ekrana, belgeye ya da kayda yazma.
+Aynı sınıfta iki öğrencinin adı aynı yazılmaz (tek öğrenci sayılır); ikinci ad ya da harf ekle.
 Kullanıcı kararıyla depoya girerler (0008); boş hâlleri `*.ornek.js` dosyalarıdır.
 
 ## words.js

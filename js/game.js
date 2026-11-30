@@ -181,7 +181,15 @@
 
   function gradeData(g) { return window.Grades ? window.Grades.get(g) : { grade: 5, students: window.STUDENTS || [] }; }
 
-  // Sınıfın öğrencileri: listedekiler + bu cihazda kaydı olup listede bulunmayanlar (yalnız açık girişli sınıf)
+  // 4. sınıfın numarayla girdiği dönemden (0013) kalan kayıtlar silinir; adlı kayıtlara dokunulmaz
+  function removeOldNumbers() {
+    if (gradeData(4).byNumber || gradeData(4).openLogin) return;
+    window.SaveData.listUsers(4).forEach(function (n) {
+      if (/^\d{1,2}$/.test(n) && !isListed(n, 4)) window.SaveData.removeUser(n, 4);
+    });
+  }
+
+  // Sınıfın öğrencileri: listedekiler; giriş serbestse (liste boş) bu cihazda kaydı olanlar
   function studentList(g) {
     var out = [], seen = {}, d = gradeData(g);
     function add(n) {
@@ -190,7 +198,7 @@
       if (n && !seen[k]) { seen[k] = true; out.push(n); }
     }
     (d.students || []).forEach(add);
-    if (g !== 5 && hasFn(window.SaveData, 'listUsers')) window.SaveData.listUsers(g).forEach(add);
+    if (d.openLogin && hasFn(window.SaveData, 'listUsers')) window.SaveData.listUsers(g).forEach(add);
     return out;
   }
 
@@ -1197,6 +1205,16 @@
     },
     onReportBack: function () { cloud = { state: 'none', pw: '', records: null, time: null }; showMenu(); },
     onReportRefresh: function () { refreshReport(); },
+    onResetAll: function () {
+      if (cloud.state !== 'ok') { UI.showReportNote('⚠ Toplu sıfırlama yalnız internetteki kayda bağlıyken yapılır.'); return; }
+      var all = [];
+      [5, 4].forEach(function (g) { studentList(g).forEach(function (n) { all.push({ name: n, grade: g }); }); });
+      window.Bulut.resetAll(cloud.pw, all).then(function (r) {
+        if (state !== 'report') return;
+        if (r.status === 200) refreshReport();
+        else UI.showReportNote('⚠ Sıfırlanamadı. Yenile\'ye basıp tekrar dene.');
+      });
+    },
     onResetStudent: function (name, g) {
       if (cloud.state === 'down') { UI.showReportNote('⚠ İnternete ulaşılamadı, sıfırlanmadı. Yenile\'ye basıp tekrar dene.'); return; }
       if (cloud.state === 'ok' && isListed(name, g)) {
@@ -1286,6 +1304,7 @@
     }
 
     buildMenuWorld();
+    removeOldNumbers();
 
     // Sekme gizlenince oyunu duraklat.
     document.addEventListener('visibilitychange', function () {
@@ -1302,6 +1321,7 @@
     pause: pause,
     resume: resume,
     closeTeacher: closeTeacher,
+    removeOldNumbers: removeOldNumbers,
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };
