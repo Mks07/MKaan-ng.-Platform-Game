@@ -31,4 +31,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0011](0011-sec-butonu-kaldirildi.md) | 2026-11-29 | Seç butonu tamamen kaldırıldı | Tamamlandı |
 | [0012](0012-dorduncu-sinif-yatay-ekran.md) | 2026-11-30 | 4. sınıf oyunu, Müzeyyen Hoca, yatay ekran, iki sınıflı rapor | Tamamlandı |
 | [0013](0013-numara-ile-giris.md) | 2026-11-30 | 4. sınıfta 13 öğrenci, numara ile giriş | Tamamlandı |
-| [0014](0014-ortak-kayit.md) | 2026-11-30 | Ortak kayıt (Vercel + Upstash Redis) | Kısmen |
+| [0014](0014-ortak-kayit.md) | 2026-11-30 | Ortak kayıt (Vercel + Upstash Redis) | Tamamlandı |

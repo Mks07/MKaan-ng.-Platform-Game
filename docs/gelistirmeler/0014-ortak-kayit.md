@@ -1,7 +1,7 @@
 # 0014 - Ortak kayıt (veritabanı)
 
 - Tarih: 2026-11-30
-- Durum: Kısmen (kod hazır; Vercel'de veritabanı bağlanması bekleniyor)
+- Durum: Tamamlandı (veritabanı bağlandı, canlı sunucu denendi)
 - Yedek: ingilizce-platform-oyunu-yedek-20261130-213059
 
 ## İstek
@@ -34,12 +34,11 @@
 - `tests/calistir.sh`, `index.html` içindeki `js/bulut.js` satırına dayanır.
 
 ## Test sonucu
-`bash tests/calistir.sh test`: GEÇTİ. Gerçek Vercel ve Upstash sınanmadı.
+`bash tests/calistir.sh test`: GEÇTİ. Canlı sunucuda eşitleme, rapor ve yanlış şifre curl ile denendi; iki gerçek cihazla denenmedi.
 
 ## Güncellenen belgeler
 `docs/ORTAK-KAYIT.md` (yeni), kök ve `tests/` `CLAUDE.md`, `CONTRACT.md`, `docs/MIMARI.md`, `docs/OYUN-AKISI.md`,
 `docs/ICERIK-VE-KAYIT.md`, `README.txt`
 
 ## Açık kalanlar
-- Vercel'de veritabanının bağlanması ve yayında deneme.
 - Depo herkese açık; içinde öğrenci adları ve şifre var.
