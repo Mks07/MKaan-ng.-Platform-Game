@@ -365,25 +365,25 @@
     log("5 kayitsiz: " + login(5, "qqwwzz yok") + " 5 kayitli: " + login(5, STUDENTS[0].toLocaleLowerCase("tr-TR")) + " bolum=" + LEVELS.length);
     SaveData.setLevelResult(1, 3, 100);
     $("map-back").click();
-    log("4 kayitsiz: " + ["0", "14", "abc", ""].map(function (x) { return login(4, x); }).join(",") + " etiket=" + $("student-label").textContent);
-    log("4 giris: " + login(4, " 07 ") + " ad=" + SaveData.getUser() + " bolum=" + LEVELS.length + " kart=" + document.querySelectorAll(".level-card").length);
+    log("4 kayitsiz: " + ["7", "qqwwzz yok", "12", ""].map(function (x) { return login(4, x); }).join(",") + " etiket=" + $("student-label").textContent);
+    log("4 giris: " + login(4, "  " + STUDENTS_4[0].toLocaleLowerCase("tr-TR").replace(" ", "  ") + " ") + " ad=" + (SaveData.getUser() === STUDENTS_4[0]) + " bolum=" + LEVELS.length + " kart=" + document.querySelectorAll(".level-card").length);
     var u0 = SaveData.load().unlocked;
     SaveData.setLevelResult(1, 2, 50);
     $("map-back").click();
-    log("4 acilan=" + u0 + " (1) 4 tekrar: " + login(4, "7") + " acilan=" + SaveData.load().unlocked + " (2) kullanici=" + SaveData.listUsers(4).length + " (1)");
+    log("4 acilan=" + u0 + " (1) 4 tekrar: " + login(4, STUDENTS_4[0]) + " acilan=" + SaveData.load().unlocked + " (2) kullanici=" + SaveData.listUsers(4).length + " (1)");
     $("map-back").click();
     log("cikista sinif=" + Grades.current + " (5)");
     $("menu-student5").click();
-    log("5 etiketi: " + $("student-label").textContent + " 13: " + login(4, "13") + " ogrenci=" + STUDENTS_4.length);
-    $("map-back").click();
+    log("5 etiketi: " + $("student-label").textContent + " hepsi: " + STUDENTS_4.filter(function (s) { var r = login(4, s) === "map"; $("map-back").click(); return r; }).length + " ogrenci=" + STUDENTS_4.length);
+    log("4 canavar: " + (ENEMY_NAMES_4.length === STUDENTS_4.length) + " turu yazilmamis=" + STUDENTS_4.filter(function (s) { return !STUDENT_GENDERS_4[s]; }).length + " fazla=" + Object.keys(STUDENT_GENDERS_4).filter(function (g) { return STUDENTS_4.indexOf(g) < 0; }).length);
     admin(P);
     $("report-tab4").click();
     var r4 = document.querySelectorAll("#report-table tbody tr").length, h4 = document.querySelectorAll(".lv-head").length;
     $("report-tab5").click();
     var r5 = document.querySelectorAll("#report-table tbody tr").length, h5 = document.querySelectorAll(".lv-head").length;
-    log("rapor: 4=" + r4 + "/" + h4 + " (13/20) 5=" + (r5 === STUDENTS.length) + "/" + h5 + " (true/16)");
+    log("rapor: 4=" + r4 + "/" + h4 + " (" + STUDENTS_4.length + "/20) 5=" + (r5 === STUDENTS.length) + "/" + h5 + " (true/16)");
     $("report-back").click();
-    ["7", "13"].forEach(function (x) { SaveData.removeUser(x, 4); });
+    STUDENTS_4.forEach(function (x) { SaveData.removeUser(x, 4); });
     SaveData.resetUser(STUDENTS[0], 5);
     log("silinince: " + SaveData.listUsers(4).length + " (0)");
   }
@@ -464,7 +464,7 @@
         srv.handler({ method: "POST", headers: { "x-real-ip": ip || "1" }, body: body }, res);
       });
     }
-    var st = STUDENTS[0], id5 = B.idFor(st, 5), id4 = B.idFor("7", 4), ids = {};
+    var st = STUDENTS[0], id5 = B.idFor(st, 5), n4 = STUDENTS_4[6], id4 = B.idFor(n4, 4), ids = {};
     STUDENTS.forEach(function (s) { ids[B.idFor(s, 5)] = 1; });
     STUDENTS_4.forEach(function (s) { ids[B.idFor(s, 4)] = 1; });
     log("bulut kod: ayri=" + (Object.keys(ids).length === STUDENTS.length + STUDENTS_4.length) + " harf=" + (B.idFor(st.toLocaleLowerCase("tr-TR"), 5) === id5) + " adsiz=" + (id5.indexOf(st) < 0));
@@ -495,7 +495,7 @@
 
     // İstemci: aynı öğrenci iki cihaz, internet kesintisi, öğretmen
     then(function () {
-      SaveData.resetUser("7", 4);
+      SaveData.resetUser(n4, 4);
       Bulut._force(true);
       window.fetch = function (u, opt) {
         if (u !== "/api/kayit") return srv.fetch(u, opt);
@@ -506,7 +506,7 @@
     });
     then(function () {
       document.getElementById("menu-student4").click();
-      document.getElementById("student-name").value = "7";
+      document.getElementById("student-name").value = n4;
       document.getElementById("student-form").dispatchEvent(new Event("submit", { cancelable: true }));
       o.push("ilk=" + SaveData.load().unlocked);
       return wait(40);
@@ -515,7 +515,7 @@
       o.push("baska cihazdan=" + SaveData.load().unlocked + "/" + document.querySelectorAll(".level-card:not(.locked)").length);
       srv.offline = true;
       SaveData.setLevelResult(4, 2, 300); SaveData.recordAttempt(4, true, 1);
-      return Bulut.sync("7", 4);
+      return Bulut.sync(n4, 4);
     });
     then(function (r) { o.push("cevrimdisi=" + r + "/" + Bulut.pending().length + "/" + SaveData.load().unlocked); srv.offline = false; Bulut.flush(); return wait(40); });
     then(function () { o.push("sonra=" + Bulut.pending().length); return call({ op: "report", pw: P }); });
@@ -538,11 +538,11 @@
       o.push("rapor=" + UI.currentScreen + "/" + /internetten/.test(document.getElementById("report-cloud").textContent));
       o.push("satir=" + document.querySelectorAll("#report-table tbody tr")[6].children[1].textContent);
       window.confirm = function () { return true; };
-      document.querySelector("[data-reset='7']").click();
+      document.querySelectorAll("[data-reset]")[6].click();
       return wait(60);
     });
     then(function () {
-      o.push("sifirlandi=" + document.querySelectorAll("#report-table tbody tr")[6].children[1].textContent + "/" + SaveData.loadUser("7", 4).epoch);
+      o.push("sifirlandi=" + document.querySelectorAll("#report-table tbody tr")[6].children[1].textContent + "/" + SaveData.loadUser(n4, 4).epoch);
       document.getElementById("report-back").click();
       srv.offline = true;
       document.getElementById("menu-admin").click();
@@ -554,7 +554,7 @@
       o.push("internetsiz rapor=" + UI.currentScreen + "/" + /ulaşılamadı/.test(document.getElementById("report-cloud").textContent));
       document.getElementById("report-back").click();
       Bulut._force(false);
-      SaveData.removeUser("7", 4);
+      SaveData.removeUser(n4, 4);
       log("istemci: " + o.join(" "));
     });
     return p;

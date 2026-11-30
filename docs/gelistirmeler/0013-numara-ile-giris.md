@@ -1,7 +1,7 @@
 # 0013 - 4. sınıfta 13 öğrenci, numara ile giriş
 
 - Tarih: 2026-11-30
-- Durum: Tamamlandı
+- Durum: Yerine geçen: 0015
 - Yedek: -
 
 ## İstek

@@ -23,10 +23,9 @@ Açılış ekranında üç giriş vardır: 5. Sınıf Öğrenci Girişi, 4. Sın
 Girişi ve Öğretmen Girişi.
 
 4. Sınıf Öğrenci Girişi:
-- Öğrenci adını değil numarasını yazar (1-13). Hangi numaranın hangi öğrenci
-  olduğunu siz not edin; oyunda 4. sınıf öğrencisinin adı tutulmaz.
-- Öğrenci eklemek için data/students4.js içindeki listeye sıradaki numarayı
-  yazın. Öğrencinin numarası sonradan değişmemeli; ilerlemesi ona bağlıdır.
+- Öğrenci adını yazar. Yalnızca data/students4.js içindeki adlar girebilir;
+  büyük/küçük harf önemli değildir. Aynı adlar canavarlara da verilir.
+- Adın yazımını sonradan değiştirmeyin: ilerleme o ada bağlıdır.
 - 10 ünite, 20 bölüm vardır (MEB 2018 programı; 2026-2027'de 4. sınıf bu
   programdadır). İçerik: data/words4.js ve data/sentences4.js.
 - Müzeyyen Hoca her aşamada bekler. Öğrenci ona değince (ya da ekranda üstüne
