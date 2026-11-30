@@ -39,5 +39,5 @@ window.CONFIG = {
   POINTS_BONUS: 200,     // gökyüzü bonus sorusu
   POINTS_STAR: 10,       // gökyüzü yıldızı
   POINTS_PER_SECOND: 5,
-  SPEECH_STAGE: false    // 4. sınıf telaffuz aşaması herkese açık mı (kapalıyken ?telaffuz=1 ile denenir)
+  SPEECH_STAGE: true     // 4. sınıf telaffuz aşaması herkese açık mı (kapalıyken ?telaffuz=1 ile denenir)
 };

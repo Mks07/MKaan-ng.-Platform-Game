@@ -4,7 +4,7 @@ Kod: `js/telaffuz.js` (tanıma ve karşılaştırma), `js/game.js` (kurallar), `
 
 ## Açma
 
-`CONFIG.SPEECH_STAGE` herkese açar. `false` iken adrese `?telaffuz=1` eklenince yalnız o sayfada açılır (deneme).
+`CONFIG.SPEECH_STAGE` herkese açar (şu an açık). `false` iken adrese `?telaffuz=1` eklenince yalnız o sayfada açılır (deneme).
 
 ## Akış
 

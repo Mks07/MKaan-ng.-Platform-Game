@@ -655,7 +655,8 @@
   function speechTests() {
     var o = [], bad = [], few = 99;
     Grades.set(4);
-    log("telaffuz kapali: " + Telaffuz.enabled + " (false)");
+    Telaffuz._force(null);
+    log("telaffuz ayari: " + (Telaffuz.enabled === CONFIG.SPEECH_STAGE));
     THEMES.forEach(function (t) {
       var el = t.words.filter(Telaffuz.eligible);
       few = Math.min(few, el.length);
@@ -777,6 +778,7 @@
   window.addEventListener("load", function () {
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
+      Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
       try { staticTests(); contentTests(); brickTests(); featureTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
       catch (e) { log("ISTISNA " + e.stack); }
       speechTests().then(cloudTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });

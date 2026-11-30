@@ -1,7 +1,7 @@
 # 0020 - 4. sınıfta telaffuz aşaması
 
 - Tarih: 2026-11-30
-- Durum: Kısmen (yayında kapalı; gerçek telefonda deneme bekleniyor)
+- Durum: Tamamlandı (öğretmen telefonda denedi, açıldı)
 - Yedek: aynı gün alınan son yedek klasörü
 
 ## İstek
@@ -29,10 +29,10 @@
 Ünitede uygun kelime azalırsa test uyarır.
 
 ## Test sonucu
-`bash tests/calistir.sh test`: GEÇTİ. Gerçek mikrofon sınanmadı.
+`bash tests/calistir.sh test`: GEÇTİ. Gerçek mikrofonu öğretmen kendi telefonunda denedi.
 
 ## Güncellenen belgeler
 `docs/TELAFFUZ.md` (yeni), kök `CLAUDE.md`, `CONTRACT.md`, `docs/MIMARI.md`, `docs/OYUN-AKISI.md`, `docs/ICERIK-VE-KAYIT.md`, `README.txt`
 
 ## Açık kalanlar
-Öğretmen denemesinden sonra `CONFIG.SPEECH_STAGE` açılacak.
+Yok.

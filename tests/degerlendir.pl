@@ -35,7 +35,7 @@ if ($mode eq 'test') {
   need($all =~ /^istemci: ilk=1 baska cihazdan=4\/4 cevrimdisi=bekliyor\/1\/5 sonra=0 sunucuda=5\/4 yanlis sifre=admin rapor=report\/true satir=4 \/ 20 sifirlandi=0 \/ 20\/1 internetsiz rapor=report\/true/m, "ortak kayıt istemcisi");
   need($all =~ /^eski numara raporda: 0 /m && $all =~ /^eski numara kaydi: 0 \(0\) adli: (\d+) \(\1\)/m, "eski numaralar");
   need($all =~ /^toplu sifirlama: sifresiz=401 vazgecince=2\/9 kayit=true kirli=0 cihaz=1 ekran=report eski cihaz=1\s*$/m, "toplu sıfırlama");
-  need($all =~ /^telaffuz kapali: false /m, "telaffuz aşaması açık (CONFIG.SPEECH_STAGE)");
+  need($all =~ /^telaffuz ayari: true/m, "telaffuz ayarı");
   need($all =~ /^telaffuz kelime: ok en az (\d+)/m && $1 >= 4, "telaffuz kelimeleri");
   need($all =~ m{^eslesme: true,true,true,true,true,true,true / false,false,false,false,false,false,false\s*$}m, "telaffuz karşılaştırma");
   need($all =~ m{^telaffuz akis: speech/speech sure=true kilitli=true kelime=2 yanlis=0/1 can=true hata=0 duyulan=true sessiz=1 teklif=false teklifsiz gecilemez=true dogru=1 puan=100 dortte ayni=true beste degisti=true bitti=playing/true/true\s*$}m, "telaffuz akışı");
