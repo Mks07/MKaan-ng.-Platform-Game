@@ -65,6 +65,7 @@ if ($mode eq 'test') {
   need($all =~ /^bayrak yerden: 100\/levelEnd\/true \(100\) ziplayarak: [45]00\/levelEnd\/true/m, "bayrak puanı");
   need($all =~ /^kilitliyken bayrak: puan=0 giris=false/m, "kilitliyken bayrak puanı");
   need($all =~ /^avatar: cizilen=90 /m && $all =~ /^turu yazilmamis ogrenci: 0 fazla: 0/m, "avatar ya da genders.js eksik");
+  need($all =~ m{^piksel avatar: ([1-9]\d*)/\1 bozuk=0 listede yok=0 cizilmeyen=0 4\. sinifta=0}m, "piksel avatar (avatars5.js)");
   my ($m) = $all =~ /^gokyuzunde canavar\/toplam: (.*)$/m;
   need(defined $m && $m !~ /KAM/ && $m !~ /(?:^| )[1-9]\d*\//, "gökyüzünde canavar ya da kamera sorunu");
 } else {

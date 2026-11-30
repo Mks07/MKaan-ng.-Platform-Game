@@ -74,6 +74,7 @@ Ham alanlar: `id`, `themeId`, `name`, `wordCount`, `distractors` (okunmaz), `mix
 | `data/names.js` | `ENEMY_NAMES`: canavar adı dizisi (canavar sayısını belirler) |
 | `data/genders.js` | `STUDENT_GENDERS`: ad -> `"kiz"` / `"erkek"`; yazılmayan nötr insan avatarı alır (`makeAvatar`) |
 | `data/avatars.js` | `AVATARS`: ad -> `{ skin, skinShade, hair, beard, eyes, shirt, pants, shoes }` renkleri |
+| `data/avatars5.js` | `AVATARS_5`: 5. sınıf piksel avatarları, ad -> `{ colors, pixels }` (24 satır x 18 harf, nokta saydam). Adı bulunan 5. sınıf öğrencisinde `AVATARS` ve `STUDENT_GENDERS` yerine bu kullanılır; 4. sınıfta kullanılmaz |
 
 ## Kayıt (`js/storage.js`)
 

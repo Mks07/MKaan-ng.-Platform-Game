@@ -76,7 +76,7 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/game.js` | Durum makinesi ve oyun kuralları (`Game`) |
 | `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |
 | `data/words4.js`, `data/sentences4.js` | 4. sınıf içeriği ve ipuçları |
-| `data/students.js`, `data/students4.js`, `data/names.js`, `data/avatars.js`, `data/genders.js` | **Gizli**: gerçek öğrenci adları, şifre |
+| `data/students.js`, `data/students4.js`, `data/names.js`, `data/avatars.js`, `data/avatars5.js`, `data/genders.js` | **Gizli**: gerçek öğrenci adları, şifre |
 | `tests/calistir.sh`, `tests/test.js`, `tests/sunucu.js`, `tests/ses.js`, `tests/degerlendir.pl` | Başsız Edge testi ve ekran görüntüsü |
 
 ## Değişmez kurallar

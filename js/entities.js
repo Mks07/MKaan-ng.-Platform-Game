@@ -2331,6 +2331,54 @@
     ctx.restore();
   }
 
+  // Piksel avatar (data/avatars5.js): satırlar bir kez küçük bir tuvale basılır, sonra parça parça çizilir.
+  var PIXEL = 2;        // oyundaki piksel boyu
+  var SHEET = 4;        // tuvaldeki piksel boyu (büyütülünce de net kalsın)
+  var LEG_ROW = 20;     // bacakların başladığı satır
+
+  function pixelSheet(a) {
+    if (a._sheet) return a._sheet;
+    var rows = a.pixels, cv = document.createElement("canvas");
+    cv.width = rows[0].length * SHEET;
+    cv.height = rows.length * SHEET;
+    var g = cv.getContext("2d");
+    rows.forEach(function (line, r) {
+      for (var c = 0; c < line.length; c++) {
+        var color = a.colors[line.charAt(c)];
+        if (!color) continue;
+        g.fillStyle = color;
+        g.fillRect(c * SHEET, r * SHEET, SHEET, SHEET);
+      }
+    });
+    a._sheet = cv;
+    return cv;
+  }
+
+  function drawPixelAvatar(p, ctx, a) {
+    var sheet = pixelSheet(a);
+    var cols = a.pixels[0].length, rows = a.pixels.length, half = cols / 2;
+    var walking = p.onGround && Math.abs(p.vx) > 20;
+    var sw = walking ? Math.sin(p.anim * 13) : 0;
+    var bob = walking ? -Math.abs(sw) * PIXEL : 0;
+    function part(c0, r0, w, h, dx, dy) {
+      ctx.drawImage(sheet, c0 * SHEET, r0 * SHEET, w * SHEET, h * SHEET,
+        (c0 - half) * PIXEL + dx, (r0 - rows) * PIXEL + dy, w * PIXEL, h * PIXEL);
+    }
+    function leg(c0, k) {
+      // Bir üst satır da çizilir: gövde yukarı oynayınca arada boşluk kalmaz
+      var dx = k * 2, dy = -Math.max(0, k) * 4;
+      part(c0, LEG_ROW, half, rows - LEG_ROW, dx, dy);
+      if (!dy) part(c0 ? half : 3, LEG_ROW - 1, half - 3, 1, dx, 0);
+    }
+    ctx.save();
+    ctx.translate(p.x + p.w / 2, p.y + p.h);
+    ctx.scale(p.facing < 0 ? -1 : 1, 1);
+    leg(0, p.onGround ? sw : -0.8);
+    leg(half, p.onGround ? -sw : 0.8);
+    part(0, 0, cols, LEG_ROW, 0, bob);
+    ctx.restore();
+  }
+
   // Öğrenciye göre insan avatarı üretir: tür ("kiz" / "erkek" / boş = nötr) saç biçimini,
   // addan hesaplanan sayı renkleri belirler (aynı öğrenci hep aynı avatarı alır).
   function makeAvatar(name, gender) {
@@ -2357,7 +2405,7 @@
     var av = this.avatar;
     if (av) {
       if (this.invuln > 0 && Math.floor(this.invuln * 12) % 2 === 0) return; // yanıp sönme
-      drawAvatar(this, ctx, av);
+      (av.pixels ? drawPixelAvatar : drawAvatar)(this, ctx, av);
     } else {
       basePlayerDraw.call(this, ctx);
     }

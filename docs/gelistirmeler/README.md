@@ -38,3 +38,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0018](0018-ayri-ogrenci-eski-numaralar.md) | 2026-11-30 | Aynı adlı iki öğrenci, eski numaraların silinmesi | Tamamlandı |
 | [0019](0019-toplu-sifirlama.md) | 2026-11-30 | Bütün ilerlemeleri sıfırlama butonu | Tamamlandı |
 | [0020](0020-telaffuz-asamasi.md) | 2026-11-30 | 4. sınıfta telaffuz aşaması | Tamamlandı |
+| [0021](0021-piksel-avatarlar.md) | 2026-12-01 | 5. sınıf piksel avatarları | Tamamlandı |

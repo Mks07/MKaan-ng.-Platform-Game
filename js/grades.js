@@ -119,7 +119,7 @@
     5: {
       grade: 5, label: "5. Sınıf", teacher: false, openLogin: false, byNumber: false,
       themes: window.THEMES, sentences: window.SENTENCES, levels: L5,
-      students: window.STUDENTS || [], genders: window.STUDENT_GENDERS || {}, enemies: window.ENEMY_NAMES || []
+      students: window.STUDENTS || [], genders: window.STUDENT_GENDERS || {}, avatars: window.AVATARS_5 || {}, enemies: window.ENEMY_NAMES || []
     },
     4: {
       grade: 4, label: "4. Sınıf", teacher: true,

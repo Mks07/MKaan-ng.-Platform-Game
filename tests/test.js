@@ -286,6 +286,25 @@
       }
     });
     log("avatar: cizilen=" + n + " kiz=" + Object.keys(kinds.kiz).sort().join(",") + " erkek=" + Object.keys(kinds.erkek).join(",") + " notr=" + Object.keys(kinds[""]).join(","));
+    // Piksel avatarlar (data/avatars5.js): biçim, listedeki adlar, öğrenci girişiyle seçim
+    var A5 = window.AVATARS_5 || {}, badPx = 0, unl = 0, lost = 0, sel = 0;
+    Object.keys(A5).forEach(function (nm) {
+      var a = A5[nm];
+      if (STUDENTS.indexOf(nm) < 0) unl++;
+      if (a.pixels.length !== 24 || a.pixels.some(function (l) { return l.length !== 18 || l.split("").some(function (ch) { return ch !== "." && !a.colors[ch]; }); })) badPx++;
+      [[0, true, 1], [200, true, -1], [200, false, 1]].forEach(function (v) {
+        var pl = new Entities.Player(60, 60); pl.avatar = a; pl.vx = v[0]; pl.onGround = v[1]; pl.facing = v[2]; pl.anim = 0.3;
+        cv.canvas.width = 200; cv.canvas.height = 200; pl.draw(cv);
+        var d = cv.getImageData(0, 0, 200, 200).data, cnt = 0;
+        for (var q = 3; q < d.length; q += 4) if (d[q]) cnt++;
+        if (cnt < 800) lost++;
+      });
+      if (Game._test.findAvatar(nm) === a) sel++;
+    });
+    Grades.set(4);
+    var leak = STUDENTS_4.filter(function (nm) { var f = Game._test.findAvatar(nm); return f && f.pixels; }).length;
+    Grades.set(5);
+    log("piksel avatar: " + sel + "/" + Object.keys(A5).length + " bozuk=" + badPx + " listede yok=" + unl + " cizilmeyen=" + lost + " 4. sinifta=" + leak);
     var missing = STUDENTS.filter(function (s) { return !STUDENT_GENDERS[s]; }).length;
     log("turu yazilmamis ogrenci: " + missing + " fazla: " + Object.keys(STUDENT_GENDERS).filter(function (g) { return STUDENTS.indexOf(g) < 0; }).length);
   }
@@ -846,6 +865,18 @@
         });
       };
     }
+    if (sc === "avatars5") {
+      w.enemies = []; w.bubbles = [];
+      step(2);
+      w.drawPlayer = function (ctx) {
+        Object.keys(AVATARS_5).forEach(function (nm, k) {
+          var pl = new Entities.Player(90 + (k % 9) * 100, w.pixelHeight - 440 + Math.floor(k / 9) * 130);
+          pl.avatar = AVATARS_5[nm]; pl.onGround = k % 5 !== 4; pl.vx = k % 2 ? 200 : 0; pl.anim = k * 0.07; pl.facing = k % 4 === 3 ? -1 : 1;
+          ctx.save(); ctx.translate(pl.x, pl.y); ctx.scale(1.6, 1.6); ctx.translate(-pl.x, -pl.y); pl.draw(ctx); ctx.restore();
+        });
+      };
+    }
+    if (sc === "avatar5oyun") { p.avatar = AVATARS_5[Object.keys(AVATARS_5)[6]]; p.vx = 150; }
     if (sc === "sky" || sc === "tower" || sc === "brick") {
       var best = null;
       for (var r = 0; r < w.rows; r++) for (var c = 0; c < w.cols; c++) {

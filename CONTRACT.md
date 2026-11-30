@@ -12,6 +12,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `STUDENTS`, `ADMIN_PASSWORD` | `data/students.js` |
 | `ENEMY_NAMES` | `data/names.js` |
 | `AVATARS` | `data/avatars.js` |
+| `AVATARS_5` | `data/avatars5.js` |
 | `STUDENT_GENDERS` | `data/genders.js` |
 | `THEMES_4`, `SENTENCES_4` | `data/words4.js`, `data/sentences4.js` |
 | `STUDENTS_4`, `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` | `data/students4.js` |
@@ -39,6 +40,7 @@ THEMES_4  = THEMES + kelimede clue, temada tips: [{ en, tr }]
 SENTENCES = { temaId: { fill: [{ s: "... ___ ...", a, tr }], build: [{ en, tr }] } }
 STUDENTS = [ad]   ADMIN_PASSWORD = metin   ENEMY_NAMES = [ad]
 AVATARS = { ad: { skin, skinShade, hair, beard, eyes, shirt, pants, shoes } }
+AVATARS_5 = { ad: { colors: { harf: renk }, pixels: [24 satır x 18 harf; "." saydam] } }
 ```
 
 Kurallar ve tema id'leri: `docs/ICERIK-VE-KAYIT.md`.

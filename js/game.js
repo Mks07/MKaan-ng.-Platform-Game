@@ -223,12 +223,14 @@
     return String(input).trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR');
   }
 
-  // data/avatars.js içinde bu öğrenciye ait avatar varsa döndürür (isim büyük/küçük harf duyarsız)
+  // Öğrencinin avatarı: önce sınıfının piksel avatarı, sonra data/avatars.js (isim büyük/küçük harf duyarsız)
   function findAvatar(name) {
     if (!name) return null;
-    var map = window.AVATARS || {}, k = normName(name);
-    for (var key in map) {
-      if (Object.prototype.hasOwnProperty.call(map, key) && normName(key) === k) return map[key];
+    var k = normName(name), maps = [gradeData().avatars, window.AVATARS];
+    for (var i = 0; i < maps.length; i++) {
+      for (var key in maps[i] || {}) {
+        if (Object.prototype.hasOwnProperty.call(maps[i], key) && normName(key) === k) return maps[i][key];
+      }
     }
     // Özel avatarı yoksa türüne göre insan avatarı üretilir (data/genders.js)
     if (window.Entities && hasFn(window.Entities, 'makeAvatar')) {
@@ -1495,7 +1497,7 @@
     resume: resume,
     closeTeacher: closeTeacher,
     removeOldNumbers: removeOldNumbers,
-    _test: { openFlag: openFlag },
+    _test: { openFlag: openFlag, findAvatar: findAvatar },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

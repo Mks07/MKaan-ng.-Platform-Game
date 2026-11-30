@@ -43,6 +43,9 @@ Girişi ve Öğretmen Girişi.
 - Bölüm haritasındaki "◀ Çıkış" ile öğrenci çıkış yapar.
 - Adı data/avatars.js içinde bulunan öğrenci kuş yerine kendi avatarıyla
   oynar. Avatarlar kodla çizilir; renkleri bu dosyadan değişir.
+- 5. sınıf öğrencilerinin piksel avatarları data/avatars5.js dosyasındadır.
+  Adlar students.js ile aynı yazılmalıdır; orada olmayan öğrenci otomatik
+  avatar alır.
 
 Öğretmen (Admin) Girişi:
 - Şifre data/students.js içindeki window.ADMIN_PASSWORD satırındadır.

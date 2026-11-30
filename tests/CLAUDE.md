@@ -11,7 +11,7 @@ TEST_OUT=/yol bash tests/calistir.sh test        # başka çıktı klasörü
 ```
 
 4. sınıf: `shot4-<bölüm>-<sahne>`. Dik telefon (döndürülmüş): sona `-dik`, `WS=500,900`.
-Sahneler: login, map, report, teacher, card, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, avatars (ve `shot-1-menu`).
+Sahneler: login, map, report, teacher, card, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, avatars, avatars5, avatar5oyun (ve `shot-1-menu`).
 Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi olabilir; projeye koyma.
 
 ## Çıktıyı okuma
@@ -35,7 +35,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 
 - `staticTests`: satır sayısı ve uzunluk, P/F, okul alanı, kapıların aşılamaması, tuğlalı ve tuğlasız
   ulaşılabilirlik (gerçek `Player.update` ile `explore`), balon erişimi, gökyüzü erişimi (yalnız rapor).
-- `featureTests`: hamburger, küçülme, yıldız, bonus, bayrak puanı, avatar.
+- `featureTests`: hamburger, küçülme, yıldız, bonus, bayrak puanı, avatar, piksel avatar (`piksel avatar: n/n`, kalanlar 0).
 - `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
 - `gradeTests`: girişler, şifre, ayrı kayıt, rapor. `teacherTests`: Müzeyyen Hoca. `screenTests`: döndürme.
 - `cloudTests`: `tests/sunucu.js` ile gerçek `api/kayit.js` ve bellekte Redis (`sunucu`, `istemci` satırları).

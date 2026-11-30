@@ -105,7 +105,7 @@ Gökyüzü yolunun boşluğuna denk gelirse yol köprüyle sürer. Yerler `lv.te
 ## Varlıklar (`js/entities.js`)
 
 - `Player`: olay bayrakları `hurt`, `fellOut`, `jumped`, `stomped`, `brickBroken`, `crumbled`, `landed`; `name`, `avatar`.
-  Avatar varsa `drawAvatar`, yoksa (girişsiz) kuş çizilir. `setBig` kutuyu büyütür; `scaleK` çizim ölçeğidir (1,35).
+  Avatarda `pixels` varsa `drawPixelAvatar` (bacaklar ayrı oynar, yöne göre aynalanır), yoksa `drawAvatar`; avatar yoksa (girişsiz) kuş çizilir. `setBig` kutuyu büyütür; `scaleK` çizim ölçeğidir (1,35).
 - `Enemy`: yürüyen / koşan; kenarda ve duvarda döner. `Monster`: `fly` (arı, yarasa), `hop`, `ghost`.
 - Üstten basınca `squash`; diğer temas `takeHit`.
 - `WordBubble`: `idle`, `correct`, `gone`; genişliği metne göre (`setText`).
