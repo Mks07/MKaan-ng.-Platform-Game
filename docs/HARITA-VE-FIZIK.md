@@ -6,7 +6,7 @@ Fizik sabitlerinin **değerleri yalnız bu belgede** ve `js/config.js`'te yazıl
 
 ```
 levels.js (elle, 15 satır) -> stages.js (3 aşama yan yana, 15 satır)
-  -> sky.js (üste 12 satır = 27 satır; sağa okul alanı) -> vine.js (yalnız 1. bölüm, üste ek satır) -> World.fromLevel
+  -> sky.js (üste 12 satır = 27 satır; sağa okul alanı) -> vine.js (üste sarmaşık satırları) -> World.fromLevel
 ```
 
 Dönüşüm yükleme anında, LEVELS üzerinde yerinde yapılır. `level.skyRows` dünyada `world.baseRow` olur:
@@ -24,7 +24,7 @@ Satır 0 en üsttedir. "Katı" sütunu oyuncu içindir (`isFullSolid`).
 | `S` | kırılmaz taş | evet | stages (`=` yerine) |
 | `-` | tek yönlü ahşap bulut | yalnız üstten | sky |
 | `M` | hamburger tuğla: alttan kırılınca `setBig` (bölümde 1 tane; ilk aşamanın ilerisinde, bir tuğla sırasının 4 satır üstünde; tuğlalar kırılsa da yanındaki `-` basamaktan yetişilir) | evet | sky (`placeBurger`) |
-| `Y` | sarmaşık tuğlası (`docs/SARMASIK.md`; yalnız 5. sınıf 1. bölüm) | evet | vine |
+| `Y` | sarmaşık tuğlası (`docs/SARMASIK.md`; her bölümde 1 tane, 1. aşamada) | evet | vine |
 | `B` | gökyüzü bonus balonu (bölgede 3 tane) | - | sky |
 | `*` | toplanan yıldız (`POINTS_STAR`) | - | sky |
 | `G` | aşama kapısı sütunu | kapalıyken (göğün üstünde de) | stages, sky |

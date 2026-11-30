@@ -1,7 +1,7 @@
 # Sarmaşık
 
 İsteğe bağlı bonus. Kod: `js/vine.js` (harita, fizik, çizim), `js/game.js` (`setupVine`, `handleVine`, `vineEvents`, `vineActive`).
-Şimdilik yalnız 5. sınıf 1. bölümün 1. aşamasında; 4. sınıf haritalarında yoktur.
+5. sınıfın 16, 4. sınıfın 20 bölümünde, 1. aşamada bir tane.
 
 ## Akış (`world.vine.state`)
 
@@ -18,12 +18,21 @@ Tepeye varmadan bırakan öğrenci yeniden tırmanabilir. Bölüm yeniden başla
 ## Tepedeki alan
 
 - Haritanın üstüne `EXTRA` satır eklenir; `lv.skyRows` de artar. Normal gökyüzünden zıplayarak ulaşılamaz (test denetler).
-- Platformlar `SPOTS`: her birinin 4 satır üstünde bir altın balon; uçlarda ve boşluklarda yıldız (`POINTS_STAR`).
+- Sarmaşığın iki yanına 7 sütun arayla en çok 8 platform (`MAX_WORDS`; dar aşamada 7): her birinin 4 satır üstünde bir altın balon; uçlarda ve boşluklarda yıldız (`POINTS_STAR`).
 - Kelimeler temadan, 1. aşamada sorulmayanlardan seçilir. Üstte Türkçesi sorulur.
 - Doğru: `POINTS_VINE` puan ve sesli okuma. Yanlış: soru puansız geçer, doğrusu gösterilir; can ve `errors` değişmez.
 - Süre işlemeyi sürdürür.
 
-## Başka bölüme eklemek
+## Tırmanma görünümü
 
-`addVine(bölüm, sütun, tuğla satırı)`: sütun tuğlanın üstünden göğe kadar boş, satırda `=` olmalı; uygun değilse konsola hata yazar.
-`SPOTS` 1. bölümün ilk aşamasının genişliğine (52 sütun) göredir. `lv.vine` haritanın `skyRows` satırlarıyla birlikte oluşur.
+`Player.climbT` yalnız yukarı çıkarken artar: asılıyken hareket durur. Avatarlar arkadan görünür (`backChar`, `drawAvatar` içindeki
+`climb`), kollar sırayla uzanır (`climbArms`), bacaklar çekilir; hepsi (kuş dahil) `swayed` ile salınır. Hız el el üstünde dalgalanır.
+
+## Yer seçimi (`findSpot`, `addVine`)
+
+- Her haritada 1. aşamanın ortasına en yakın uygun sütun seçilir. Yer bulunamazsa konsola hata yazılır (test de kalır).
+- Kırılmaz `-` basamak: yerden 2 satır yukarıda (gerekirse 2-3 basamak üst üste) ya da kuleye bitişik. 4 satır üstünde tuğla
+  sırası, ortasında `Y`: tuğlalar kırılsa da vurulur, zeminden en az 6 satır yukarıdadır.
+- Balon sarmaşığın sütununda ya da sıçrama yolunun 2 sütun yakınında olamaz; hamburgerden 4, Müzeyyen Hoca'dan 7 sütun uzaktadır.
+- Sütundaki sıradan `=` tuğlalar kaldırılır; `-` platformların içinden geçilir.
+- `vine.js`, `grades.js`'ten sonra çalışır; `lv.skyRows` ve `lv.teacherSpots` satırları `EXTRA` kadar kayar.

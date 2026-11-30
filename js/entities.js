@@ -2164,7 +2164,8 @@
     var walking = p.onGround && Math.abs(p.vx) > 20;
     var ph = p.anim * 13;
     var bob = walking ? -Math.abs(Math.sin(ph)) * 2.5 : 0;
-    var air = !p.onGround;
+    var climb = !!p.climbing, ck = climb ? Math.sin((p.climbT || 0) * 8) : 0;
+    var air = !p.onGround && !climb;
     var sw = walking ? Math.sin(ph) : 0;
 
     ctx.save();
@@ -2198,11 +2199,14 @@
 
     // Bacaklar + ayakkabılar
     var legs = [[-4, sw * 3], [4, -sw * 3]];
-    legs.forEach(function (l) {
+    legs.forEach(function (l, li) {
+      ctx.save();
+      if (climb) ctx.translate(0, -Math.max(0, li ? -ck : ck) * 5); // tırmanırken dizler sırayla çekilir
       ctx.fillStyle = a.pants;
       rrect(ctx, l[0] - 3 + l[1] * 0.3, -12, 6, 10, 2.5); ctx.fill();
       ctx.fillStyle = a.shoes;
       ellipse(ctx, l[0] + 1.5 + l[1] * 0.5, -1.8, 4.6, 2.4); ctx.fill();
+      ctx.restore();
     });
 
     // Kollar (gövdenin arkasındaki)
@@ -2217,7 +2221,7 @@
       rrect(ctx, -2.2, 5, 4.4, 5, 2); ctx.fill();
       ctx.restore();
     }
-    arm(-7.5, armAng);
+    if (!climb) arm(-7.5, armAng);
 
     // Gövde (tişört)
     ctx.fillStyle = a.shirt;
@@ -2226,7 +2230,7 @@
     ctx.fillStyle = a.skinShade;
     ellipse(ctx, 0, -24.6, 3.6, 1.6); ctx.fill();
 
-    arm(7.5, air ? -2.4 : -sw * 0.6);
+    if (!climb) arm(7.5, air ? -2.4 : -sw * 0.6);
 
     // Boyun
     ctx.fillStyle = a.skinShade;
@@ -2329,7 +2333,27 @@
     ctx.moveTo(2.8, hy + 0.5); ctx.quadraticCurveTo(4.6, hy + 3.4, 2.6, hy + 3.8);
     ctx.stroke();
 
+    if (climb) { // arkadan görünüş
+      ctx.fillStyle = a.hair;
+      ellipse(ctx, 0, hy - 1, 11.9, 12.4); ctx.fill();
+      climbArms(ctx, ck, a.shirt, a.skin, -22);
+    }
+
     ctx.restore();
+  }
+
+  // Tırmanan kollar: başın üstüne uzanır, sırayla çeker (k: -1..1)
+  function climbArms(ctx, k, sleeve, skin, shoulder) {
+    [-1, 1].forEach(function (d) {
+      var reach = 25 + d * k * 8, x0 = d * 10, x1 = d * 5;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x0, shoulder); ctx.lineTo(d * 13, shoulder - reach * 0.5); ctx.lineTo(x1, shoulder - reach);
+      ctx.lineWidth = 8; ctx.strokeStyle = "#1B1B24"; ctx.stroke();
+      ctx.lineWidth = 5; ctx.strokeStyle = sleeve || "#888"; ctx.stroke();
+      ellipse(ctx, x1, shoulder - reach, 4, 4);
+      ctx.fillStyle = skin; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "#1B1B24"; ctx.stroke();
+    });
   }
 
   // Piksel avatar (data/avatars5.js): satırlar bir kez küçük bir tuvale basılır, sonra parça parça çizilir.
@@ -2337,26 +2361,44 @@
   var SHEET = 4;        // tuvaldeki piksel boyu (büyütülünce de net kalsın)
   var LEG_ROW = 20;     // bacakların başladığı satır
 
-  function pixelSheet(a) {
-    if (a._sheet) return a._sheet;
+  // back: tırmanırken arkadan görünüş (yüz saçla, göğüs sırtın rengiyle kapanır)
+  function pixelSheet(a, back) {
+    var key = back ? "_back" : "_sheet";
+    if (a[key]) return a[key];
     var rows = a.pixels, cv = document.createElement("canvas");
     cv.width = rows[0].length * SHEET;
     cv.height = rows.length * SHEET;
     var g = cv.getContext("2d");
     rows.forEach(function (line, r) {
       for (var c = 0; c < line.length; c++) {
-        var color = a.colors[line.charAt(c)];
+        var ch = line.charAt(c);
+        if (back && ch !== ".") ch = backChar(a, r, c, ch);
+        var color = a.colors[ch];
         if (!color) continue;
         g.fillStyle = color;
         g.fillRect(c * SHEET, r * SHEET, SHEET, SHEET);
       }
     });
-    a._sheet = cv;
+    a[key] = cv;
     return cv;
   }
 
+  function backChar(a, r, c, ch) {
+    var line = a.pixels[r], n = line.length, edge = line.charAt(line.search(/[^.]/));
+    if (r < LEG_ROW - 8) { // baş: saç, ensede ten
+      if (ch === edge && (r < 2 || line.charAt(c - 1) === "." || line.charAt(c + 1) === "." || c === 0 || c === n - 1)) return ch;
+      return r <= 9 ? a.pixels[3].charAt(n / 2) : a.pixels[9].charAt(n / 2);
+    }
+    if (r < LEG_ROW - 1 && r > 12) {
+      if (c < 2 || c > n - 3) return ".";              // yandaki eller (kollar yukarıda)
+      if (c === 2 || c === n - 3) return edge;
+      if (c > 4 && c < n - 5) return line.charAt(4);   // sırt
+    }
+    return ch;
+  }
+
   function drawPixelAvatar(p, ctx, a) {
-    var sheet = pixelSheet(a);
+    var sheet = pixelSheet(a, p.climbing);
     var cols = a.pixels[0].length, rows = a.pixels.length, half = cols / 2;
     var walking = p.onGround && Math.abs(p.vx) > 20;
     var sw = walking ? Math.sin(p.anim * 13) : 0;
@@ -2374,9 +2416,11 @@
     ctx.save();
     ctx.translate(p.x + p.w / 2, p.y + p.h);
     ctx.scale(p.facing < 0 ? -1 : 1, 1);
-    leg(0, p.onGround ? sw : -0.8);
-    leg(half, p.onGround ? -sw : 0.8);
+    var ck = p.climbing ? Math.sin((p.climbT || 0) * 8) : 0;
+    leg(0, p.climbing ? ck : p.onGround ? sw : -0.8);
+    leg(half, p.climbing ? -ck : p.onGround ? -sw : 0.8);
     part(0, 0, cols, LEG_ROW, 0, bob);
+    if (p.climbing) climbArms(ctx, ck, a.colors[a.pixels[15].charAt(4)], a.colors[a.pixels[17].charAt(2)] || "#F1C9A5", -18);
     ctx.restore();
   }
 
@@ -2402,13 +2446,23 @@
   }
 
   var basePlayerDraw = Player.prototype.draw;
+  // Tırmanırken gövde sağa sola salınır; asılı dururken kıpırdamaz
+  function swayed(p, ctx, draw) {
+    if (!p.climbing) { draw(); return; }
+    var k = Math.sin((p.climbT || 0) * 8), cx = p.x + p.w / 2, by = p.y + p.h;
+    ctx.save();
+    ctx.translate(cx + k * 2, by); ctx.rotate(k * 0.09); ctx.translate(-cx, -by);
+    draw();
+    ctx.restore();
+  }
+
   Player.prototype.draw = function (ctx) {
-    var av = this.avatar;
+    var av = this.avatar, self = this;
     if (av) {
       if (this.invuln > 0 && Math.floor(this.invuln * 12) % 2 === 0) return; // yanıp sönme
-      (av.pixels ? drawPixelAvatar : drawAvatar)(this, ctx, av);
+      swayed(this, ctx, function () { (av.pixels ? drawPixelAvatar : drawAvatar)(self, ctx, av); });
     } else {
-      basePlayerDraw.call(this, ctx);
+      swayed(this, ctx, function () { basePlayerDraw.call(self, ctx); });
     }
     if (!this.name) return;
     ctx.save();

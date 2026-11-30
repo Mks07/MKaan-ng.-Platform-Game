@@ -21,8 +21,8 @@
     Object.keys(w.crumbleAt).forEach(function (key) { var a = key.split(","); w.tiles[+a[1]][+a[0]] = "-"; });
     w.platforms = []; w.crumbles = []; w.oneWay = []; w.crumbleAt = {};
     for (k = 0; k < (opts.open || 0); k++) w.openGate(k);
-    var ate = false;
-    w.breakBrick = function (bc, br) { if (w.tileAt(bc, br) === "M") ate = true; return false; };
+    var ate = false, hitY = false;
+    w.breakBrick = function (bc, br) { if (w.tileAt(bc, br) === "M") ate = true; if (w.tileAt(bc, br) === "Y") hitY = true; return false; };
     var spike = {};
     w.spikes.forEach(function (s) { spike[s.col + "," + s.row] = 1; });
     w.spikes = [];
@@ -65,7 +65,7 @@
       }
     }
     I.reset();
-    return { seen: seen, w: w, bubbles: bubbles, ate: ate };
+    return { seen: seen, w: w, bubbles: bubbles, ate: ate, hitY: hitY };
   }
   function maxCol(seen) { var m = 0; Object.keys(seen).forEach(function (k) { m = Math.max(m, +k.split(",")[0]); }); return m; }
 
@@ -325,11 +325,12 @@
       r = Game.run; w = r.world; p = w.player; v = w.vine; w.enemies = [];
     }
     function under() { p.x = v.x - p.w / 2; p.y = v.groundY - p.h; p.vx = p.vy = 0; I.reset(); step(5); }
+    function onStep() { under(); p.y = v.spec.step * T - p.h; step(5); }
     function hit() { I.jump = true; I.jumpPressed = true; step(20); I.reset(); step(40); }
     function climb(n) { I.jump = true; for (f = 0; f < n && v.state !== "arrived"; f++) step(1); I.reset(); step(10); return f; }
     fresh(); under();
-    climb(60); o.push("tuglasiz=" + v.state + "/" + (p.y > v.groundY - 160));
-    fresh(); under(); hit(); o.push("vurunca=" + v.state);
+    climb(60); o.push("tuglasiz=" + v.state + "/" + (p.y > v.groundY - 200));
+    fresh(); onStep(); hit(); o.push("vurunca=" + v.state);
     step(200); o.push("buyudu=" + v.state);
     under(); I.right = true; I.jump = true; step(20); o.push("kosarken=" + !!p.climbing); I.reset();
     under(); I.jump = true; step(60); I.reset(); step(30);
@@ -353,15 +354,46 @@
     for (x = 0; x < 12 && !r.vine.over; x++) { step(100); bump(bubble(true)); }
     o.push("bitti=" + r.vine.over + "/" + r.vine.right + " kalan=" + r.vine.bubbles.filter(function (b) { return b.state === "idle"; }).length + " asama=" + r.phase + "/" + r.qIndex);
     // Düşme
-    fresh(); under(); hit(); step(200); under(); climb(600); step(60);
-    p.x = 26.5 * T; step(200);
+    fresh(); onStep(); hit(); step(200); under(); climb(600); step(60);
+    p.x = v.x + 2.9 * T + 18; step(200);
     o.push("dusunce=" + v.state + "/" + r.vine.over + " can=" + (r.lives - CONFIG.LIVES));
-    step(150); under(); climb(400); o.push("tekrar=" + v.state + "/" + (p.y > v.groundY - 160));
-    fresh(); under(); hit(); step(200); under(); I.jump = true; step(60); p.takeHit(null); o.push("hasar=" + !p.climbing); I.reset(); step(60);
+    step(150); under(); climb(400); o.push("tekrar=" + v.state + "/" + (p.y > v.groundY - 200));
+    fresh(); onStep(); hit(); step(200); under(); I.jump = true; step(60); p.takeHit(null); o.push("hasar=" + !p.climbing); I.reset(); step(60);
     fresh(); o.push("yeniden=" + v.state + "/" + r.vine.i);
-    p.setBig(true, w); under(); hit(); step(200); under(); climb(600); o.push("buyuk=" + v.state);
-    var n5 = LEVELS.filter(function (l) { return l.vine; }).length; Grades.set(4);
-    o.push("bolum=" + n5 + "/" + LEVELS.filter(function (l) { return l.vine || l.map.join("").indexOf("Y") >= 0; }).length);
+    p.setBig(true, w); onStep(); hit(); step(200); under(); climb(600); o.push("buyuk=" + v.state);
+    // Her bölümde: yer, basamaktan vurma, gerçek tırmanma, tepede her platforma erişim
+    [5, 4].forEach(function (gr) {
+      Grades.set(gr);
+      var n = 0, bad = [], mid = [];
+      LEVELS.forEach(function (lv, i) {
+        Game.startLevel(i);
+        r = Game.run; w = r.world; p = w.player; v = w.vine; w.enemies = [];
+        if (!v) { bad.push(lv.id + " yok"); return; }
+        var s = lv.vine, B = "B" + lv.id + " ";
+        mid.push(Math.round(100 * (s.col - lv.regions[0].start) / (lv.regions[0].end - lv.regions[0].start)));
+        if (lv.map[s.row][s.col] !== "Y" || lv.map.join("").split("Y").length !== 2) bad.push(B + "Y");
+        if (lv.map[s.row][s.col - 1] !== "=" || lv.map[s.row][s.col + 1] !== "=") bad.push(B + "yaninda tugla yok");
+        if (s.ground - s.row < 6) bad.push(B + "alcak");
+        var ee = explore(lv, { noBricks: true, open: 0 });
+        if (!ee.seen[s.col + "," + s.step]) bad.push(B + "basamaga cikilamiyor");
+        if (!ee.hitY) bad.push(B + "Yye vurulamiyor");
+        lv.map.forEach(function (row, y) { for (var x2 = 0; x2 < row.length; x2++) if (y < s.extra && ee.seen[x2 + "," + y] && row[x2] === "-") bad.push(B + "sarmasiksiz " + x2); });
+        // tırmanma
+        p.x = v.x - p.w / 2; p.y = s.step * T - p.h; p.vx = p.vy = 0; I.reset(); step(5);
+        hit(); step(250);
+        p.x = v.x - p.w / 2; p.y = v.groundY - p.h; step(5); climb(900);
+        if (v.state !== "arrived" || !p.onGround) bad.push(B + "tepeye cikilamadi " + v.state);
+        if (r.vine.words.length < 6) bad.push(B + "kelime " + r.vine.words.length);
+        // tepede gezinme: sarmaşığın tepesinden başlayarak
+        var lt = {}; for (var k2 in lv) lt[k2] = lv[k2];
+        lt.map = lv.map.map(function (row, y) { row = row.replace("P", "."); return y === s.top - 1 ? row.slice(0, s.col) + "P" + row.slice(s.col + 1) : row; });
+        var et = explore(lt, { noBricks: true, open: 0 });
+        s.bubbles.forEach(function (b) { if (!et.seen[b.col + "," + (b.row + 4)]) bad.push(B + "tepe platformu " + b.col); });
+        if (!bad.length) n++;
+      });
+      if (bad.length) log("HATA sarmasik " + gr + ": " + bad.join(" | "));
+      o.push("sinif" + gr + "=" + n + "/" + LEVELS.length + " orta=" + mid.join(","));
+    });
     Grades.set(5);
     log("sarmasik: " + o.join(" "));
   }
@@ -510,7 +542,7 @@
       lv.map.forEach(function (row, y) {
         for (var x = 0; x < row.length; x++) {
           if (row[x] === "M") for (var d = 2; d <= 4; d++) if (eg.seen[x + "," + (y + d)]) burger = true;
-          if (row[x] === "-" && y < 12 && !e.seen[x + "," + y]) bad.push(BL + "gokyuzu erisilemez " + x + "," + y);
+          if (row[x] === "-" && y >= lv.vine.extra && y < lv.skyRows && !e.seen[x + "," + y]) bad.push(BL + "gokyuzu erisilemez " + x + "," + y);
         }
       });
       if (!burger) bad.push(BL + "hamburgere erisilemiyor");
@@ -519,7 +551,7 @@
         var r = t.baseY / T, near = 99;
         for (var y = r - 5; y < r + 2; y++) for (var x = t.col - 8; x <= t.col + 8; x++) {
           var ch = (lv.map[y] || "")[x];
-          if (ch && "W=MSC^HVBG".indexOf(ch) >= 0) near = Math.min(near, Math.abs(x - t.col));
+          if (ch && "W=MYSC^HVBG".indexOf(ch) >= 0) near = Math.min(near, Math.abs(x - t.col));
         }
         minGap = Math.min(minGap, near);
         if (near < 5) bad.push(BL + "ogretmen engele yakin " + near);
@@ -920,13 +952,24 @@
       for (var fq = 0; fq < 120 && !w.entering; fq++) { I.right = true; I.jump = true; I.jumpPressed = fq === 0; step(1); }
       step(12);
     }
+    if (sc === "climbers") {
+      w.enemies = []; w.bubbles = []; step(2);
+      w.drawPlayer = function (ctx) {
+        Object.keys(AVATARS_5).slice(0, 10).concat(["kiz", "erkek", "", "kus"]).forEach(function (nm, k) {
+          var pl = new Entities.Player(100 + (k % 7) * 110, w.pixelHeight - 420 + Math.floor(k / 7) * 130);
+          pl.avatar = k < 10 ? AVATARS_5[nm] : nm === "kus" ? null : Entities.makeAvatar("Deneme" + k, nm);
+          pl.climbing = true; pl.climbT = k * 0.13;
+          ctx.save(); ctx.translate(pl.x, pl.y); ctx.scale(1.7, 1.7); ctx.translate(-pl.x, -pl.y); pl.draw(ctx); ctx.restore();
+        });
+      };
+    }
     if (sc === "vineleft") {
       w.enemies = []; w.vine.state = "arrived"; p.x = 2 * T; p.y = run.level.map.length && 9 * T - p.h; w.snapCamera(); step(60);
     }
     if (sc === "vinebrick" || sc === "vinegrow" || sc === "vineclimb" || sc === "vinetop") {
       var vn = w.vine; w.enemies = [];
       p.avatar = Entities.makeAvatar("Deneme", "kiz");
-      p.x = vn.x - p.w / 2 - (sc === "vinebrick" ? 70 : 0); p.y = vn.groundY - p.h; w.snapCamera(); step(10);
+      p.x = vn.x - p.w / 2; p.y = vn.spec.step * T - p.h; w.snapCamera(); step(10);
       if (sc !== "vinebrick") { I.jump = true; I.jumpPressed = true; step(20); I.reset(); step(sc === "vinegrow" ? 22 : 100); }
       if (sc === "vineclimb" || sc === "vinetop") { I.jump = true; step(sc === "vineclimb" ? 130 : 400); I.reset(); step(200); }
     }

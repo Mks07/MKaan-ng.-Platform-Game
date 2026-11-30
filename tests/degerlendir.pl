@@ -67,7 +67,7 @@ if ($mode eq 'test') {
   need($all =~ /^kilitliyken bayrak: puan=0 giris=false/m, "kilitliyken bayrak puanı");
   need($all =~ /^avatar: cizilen=90 /m && $all =~ /^turu yazilmamis ogrenci: 0 fazla: 0/m, "avatar ya da genders.js eksik");
   need($all =~ m{^piksel avatar: ([1-9]\d*)/\1 bozuk=0 listede yok=0 cizilmeyen=0 4\. sinifta=0}m, "piksel avatar (avatars5.js)");
-  need($all =~ m{^sarmasik: tuglasiz=hidden/true vurunca=growing buyudu=grown kosarken=false asili=true birakti=true/grown tepe=arrived ayakta=true kelime=8 hud=true hedefte=0 dogru=\+100/1 yanlis=\+0/2 can=0 hata=0 bitti=true/7 kalan=0 asama=0/0 dusunce=fallen/true can=0 tekrar=fallen/true hasar=true yeniden=hidden/0 buyuk=arrived bolum=1/0\s*$}m, "sarmaşık");
+  need($all =~ m{^sarmasik: tuglasiz=hidden/true vurunca=growing buyudu=grown kosarken=false asili=true birakti=true/grown tepe=arrived ayakta=true kelime=[78] hud=true hedefte=0 dogru=\+100/1 yanlis=\+0/2 can=0 hata=0 bitti=true/[67] kalan=0 asama=0/0 dusunce=fallen/true can=0 tekrar=fallen/true hasar=true yeniden=hidden/0 buyuk=arrived sinif5=16/16 orta=[\d,]+ sinif4=20/20 orta=[\d,]+\s*$}m, "sarmaşık");
   my ($m) = $all =~ /^gokyuzunde canavar\/toplam: (.*)$/m;
   need(defined $m && $m !~ /KAM/ && $m !~ /(?:^| )[1-9]\d*\//, "gökyüzünde canavar ya da kamera sorunu");
 } else {

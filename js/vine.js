@@ -1,7 +1,7 @@
-// Sarmaşık (isteğe bağlı bonus, şimdilik yalnız 5. sınıf 1. bölümün 1. aşaması). Ayrıntı: docs/SARMASIK.md
+// Sarmaşık (isteğe bağlı bonus; 5. ve 4. sınıfın bütün bölümlerinin 1. aşamasında). Ayrıntı: docs/SARMASIK.md
 //  - Yeşil sembollü tuğlaya (Y) alttan vurulunca sarmaşık büyür; öğrenci zıpla tuşunu basılı tutarak tırmanır.
 //  - Tepedeki alan normal gökyüzünün üstündedir; zıplayarak ulaşılamaz. Düşen öğrenci geri çıkamaz (sarmaşık kurur).
-// teacher.js'ten sonra yüklenir: 4. sınıf haritaları kopyalanmış olur, onlara dokunulmaz.
+// grades.js ve teacher.js'ten sonra yüklenir: 4. sınıf haritaları hazır olur, her haritada ayrı yer aranır.
 (function () {
   "use strict";
   var C = window.CONFIG, T = C.TILE;
@@ -10,41 +10,114 @@
   var GROW = 620;          // büyüme hızı (px/sn)
   var GRAB = 16;           // sarmaşığa tutunma uzaklığı (px)
 
-  // Tepedeki platformlar: [ilk sütun, uzunluk, satır]; her birinin 4 satır üstünde bir kelime balonu
-  var SPOTS = [[0, 5, 9], [7, 5, 8], [14, 5, 9], [21, 5, 9], [28, 5, 9], [35, 5, 8], [42, 5, 9], [49, 3, 8]];
+  var TOP = 9, LOW_STEP = 2; // tepe platformlarının satırı; alttaki basamağın zeminden yüksekliği
+  var MAX_WORDS = 8;         // tepedeki en çok platform (kelime)
 
   // ---- Harita ----
-  function addVine(lv, col, brickRow) {
-    if (!lv || lv.vine) return;
-    var W = lv.map[0].length, g = [], r, c;
+  // İlk aşamanın ortasına en yakın uygun yer: zeminden 2 satır yukarıda ya da kuleye bitişik "-" basamak, onun 4 satır üstünde tuğla sırası,
+  // sıranın ortasında yeşil tuğla (Y). Basamak kırılmaz: öbür tuğlalar kırılsa da Y'ye vurulabilir.
+  function findSpot(lv) {
+    var m = lv.map, W = m[0].length, base = lv.skyRows || 0, reg = lv.regions[0], R = m.length;
+    var moving = {}, burger = -99, best = null, r, c, q;
+    for (r = 0; r < R; r++) for (c = 0; c < W; c++) {
+      var n = m[r][c] === "H" ? 7 : (m[r][c] === "V" ? 3 : 0);
+      for (q = 0; q < n; q++) moving[c + q] = true;
+      if (m[r][c] === "M" && c <= reg.end) burger = c;
+    }
+    function ground(col) {
+      for (var y = base; y < R; y++) if (m[y][col] === "#") return y;
+      return -1;
+    }
+    function clear(c0, c1, y0, y1) {
+      for (var x = c0; x <= c1; x++) for (var y = y0; y <= y1; y++) {
+        var t = (m[y] || "")[x];
+        if (t !== "." && t !== "e" && t !== "E") return false;
+      }
+      return true;
+    }
+    function has(ch, c0, c1, y0, y1) {
+      for (var x = c0; x <= c1; x++) for (var y = y0 || 0; y <= (y1 == null ? R - 1 : y1); y++) if ((m[y] || "")[x] === ch) return true;
+      return false;
+    }
+    function edge(col) { var y = ground(col); return y < 0 ? R : y; } // çukur en alçak zemin sayılır
+    var goal = (reg.start + reg.end) / 2;
+    function consider(c, step, h, stack) { // stack: altına dizilen basamak sayısı
+      var br = step - 4;
+      if (c < reg.start + 8 || c > reg.end - 5 || br < base + 3 || Math.abs(c - burger) < 4) return;
+      if ((lv.teacherSpots || []).some(function (s) { return Math.abs(s.col - c) < 7; })) return;
+      if (moving[c - 1] || moving[c] || moving[c + 1]) return;
+      if (!clear(c - 1, c + 1, br - 2, step)) return;
+      for (var y = step + 1; y < h; y++) if (".eE=-".indexOf(m[y][c]) < 0) return;
+      // Balon: sarmaşığın sütununda hiç; sıçrama yolunun yakınında yok (kafa tuğla yerine balona çarpmasın)
+      if (has("W", c, c) || has("B", c, c) || has("W", c - 2, c + 2, br - 1, step + 1)) return;
+      var planks = 0, r, t;
+      for (r = 0; r < br; r++) {
+        t = m[r][c];
+        if (t === "-") planks++;
+        else if (t === "=") planks += 2; // gökyüzü tuğlası yalnız ektir: sütundan kaldırılır
+        else if (t !== "." && t !== "*") return;
+      }
+      // Yanına her iki yanda 1-2 tuğla
+      var left = clear(c - 2, c - 2, br - 2, br + 1) && !moving[c - 2] ? 2 : 1;
+      var right = clear(c + 2, c + 2, br - 2, br + 1) && !moving[c + 2] ? 2 : 1;
+      var cost = Math.abs(c - goal) + planks + (4 - left - right) + (stack || 0) * 2;
+      if (!best || cost < best.cost) best = { col: c, row: br, step: step, ground: h, left: left, right: right, stack: stack || 0, cost: cost };
+    }
+    for (c = reg.start; c <= reg.end; c++) {
+      var h = ground(c);
+      if (h < 0) continue;
+      // Yerde basamak
+      if (edge(c - 1) >= h && edge(c + 1) >= h) for (var n = 0; n < 3; n++) {
+        if (clear(c - 1, c + 1, h - LOW_STEP * (n + 1), h - 1)) consider(c, h - LOW_STEP * (n + 1), h, n);
+      }
+      // Kulenin basamağına bitişik
+      for (r = base; r < h - 1; r++) if (m[r][c - 2] === "-" || m[r][c + 2] === "-") consider(c, r, h);
+    }
+    return best;
+  }
+
+  function addVine(lv) {
+    if (!lv || lv.vine || !lv.regions) return;
+    var sp = findSpot(lv);
+    if (!sp) { console.error("vine.js: sarmaşığa yer yok, bölüm " + lv.id); return; }
+    var W = lv.map[0].length, reg = lv.regions[0], g = [], r, c, k;
     for (r = 0; r < EXTRA; r++) {
       g.push([]);
       for (c = 0; c < W; c++) g[r].push((lv.gateCols || []).indexOf(c) >= 0 ? "G" : ".");
     }
     g = g.concat(lv.map.map(function (row) { return row.split(""); }));
-    var br = brickRow + EXTRA, ground = br;
-    while (ground < g.length && g[ground][col] !== "#") ground++;
-    for (r = 0; r < ground; r++) {
-      var t = g[r][col];
-      if (r === br ? t !== "=" : t !== ".") { console.error("vine.js: sütun uygun değil " + col + "," + r + " " + t); return; }
+    var br = sp.row + EXTRA;
+    for (c = sp.col - sp.left; c <= sp.col + sp.right; c++) g[br][c] = "=";
+    for (k = 0; k <= sp.stack; k++) for (c = sp.col - 1; c <= sp.col + 1; c++) g[sp.step + EXTRA + k * LOW_STEP][c] = "-";
+    g[br][sp.col] = "Y";
+    for (r = 0; r < sp.ground + EXTRA; r++) if (g[r][sp.col] === "=") g[r][sp.col] = "."; // sarmaşığın yolu açık olsun
+
+    // Tepe: sarmaşığın iki yanına 7 sütun arayla 5'lik platformlar (kenarda kısalır), her birinin 4 satır üstünde balon
+    var spots = [];
+    for (k = 0; spots.length < MAX_WORDS && k < 2 * MAX_WORDS; k++) {
+      var d = (k % 2 ? 1 : -1) * Math.ceil(k / 2), mid = sp.col + d * 7;
+      var c0 = Math.max(reg.start, mid - 2), c1 = Math.min(reg.end - 1, mid + 2);
+      if (c1 - c0 < 2) continue;
+      spots.push({ c0: c0, c1: c1, row: d % 2 ? TOP - 1 : TOP });
     }
-    g[br][col] = "Y";
-    SPOTS.forEach(function (s, i) {
-      for (c = 0; c < s[1]; c++) g[s[2]][s[0] + c] = "-";
-      g[s[2] - 1][s[0]] = g[s[2] - 1][s[0] + s[1] - 1] = "*";
-      var n = SPOTS[i + 1];
-      if (n) g[Math.min(s[2], n[2]) - 3][s[0] + s[1]] = "*"; // boşluğun üstünde
+    spots.sort(function (a, b) { return a.c0 - b.c0; });
+    spots.forEach(function (s, i) {
+      for (c = s.c0; c <= s.c1; c++) g[s.row][c] = "-";
+      g[s.row - 1][s.c0] = g[s.row - 1][s.c1] = "*";
+      var n = spots[i + 1];
+      if (n) g[Math.min(s.row, n.row) - 3][s.c1 + 1] = "*"; // boşluğun üstünde
     });
     lv.map = g.map(function (row) { return row.join(""); });
     lv.skyRows = (lv.skyRows || 0) + EXTRA;
-    var top = SPOTS.filter(function (s) { return col >= s[0] && col < s[0] + s[1]; })[0];
+    if (lv.teacherSpots) lv.teacherSpots = lv.teacherSpots.map(function (s) { return { col: s.col, row: s.row + EXTRA }; });
     lv.vine = {
-      col: col, row: br, ground: ground, top: top[2], extra: EXTRA,
-      bubbles: SPOTS.map(function (s) { return { col: s[0] + Math.floor(s[1] / 2), row: s[2] - 4 }; })
+      col: sp.col, row: br, step: sp.step + EXTRA, ground: sp.ground + EXTRA, top: TOP, extra: EXTRA,
+      bubbles: spots.map(function (s) { return { col: Math.floor((s.c0 + s.c1) / 2), row: s.row - 4 }; })
     };
   }
-  var l5 = window.Grades ? window.Grades.get(5).levels : window.LEVELS;
-  addVine(l5 && l5[0], 23, 22);
+  (window.Grades ? window.Grades.list : [5]).forEach(function (g) {
+    ((window.Grades ? window.Grades.get(g).levels : window.LEVELS) || []).forEach(addVine);
+  });
 
   // ---- Sarmaşık ----
   // state: hidden -> growing -> grown -> arrived (tepeye çıkıldı) -> fallen (kurur, bir daha çıkılmaz)
@@ -102,8 +175,14 @@
     p.canCut = false;
     var dx = this.x - cx, step = 320 * dt;
     p.x += Math.abs(dx) < step ? dx : (dx < 0 ? -step : step);
-    // Büyüyen ucu geçemez
-    if (I.jump) p.y = Math.min(p.y, Math.max(p.y - CLIMB * dt, this.tip - p.h - 1));
+    if (I.jump) {
+      var y0 = p.y;
+      // El el üstünde: hız dalgalanır. Büyüyen ucu geçemez.
+      p.climbT = (p.climbT || 0) + dt;
+      var v = CLIMB * (0.6 + 0.65 * Math.abs(Math.sin(p.climbT * 8)));
+      p.y = Math.min(p.y, Math.max(p.y - v * dt, this.tip - p.h - 1));
+      if (p.y === y0) p.climbT -= dt; // ilerlemiyorsa asılı durur
+    }
     if (this.state === "grown" && p.y + p.h <= this.topY) {
       p.y = this.topY - p.h - 1;
       p.climbing = false;

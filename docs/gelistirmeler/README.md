@@ -42,4 +42,5 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0022](0022-sifre-sunucuda.md) | 2026-12-01 | Öğretmen şifresi yalnız sunucuda | Kısmen |
 | [0023](0023-duraklatta-cikis.md) | 2026-12-01 | Duraklat ekranına Çıkış butonu | Tamamlandı |
 | [0024](0024-hamburger-yeri.md) | 2026-12-01 | Hamburger ileride ve tuğlaların üstünde | Tamamlandı |
-| [0025](0025-sarmasik.md) | 2026-12-01 | Sarmaşık (5. sınıf 1. bölüm) | Tamamlandı |
+| [0025](0025-sarmasik.md) | 2026-12-01 | Sarmaşık (5. sınıf 1. bölüm) | Tamamlandı (yer seçimi: 0026) |
+| [0026](0026-sarmasik-butun-bolumler.md) | 2026-12-01 | Sarmaşık bütün bölümlerde, tırmanma animasyonu | Tamamlandı |
