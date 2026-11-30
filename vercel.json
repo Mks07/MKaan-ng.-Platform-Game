@@ -1,7 +1,12 @@
 {
+  "functions": {
+    "api/kayit.js": { "includeFiles": "data/students*.js", "maxDuration": 10 }
+  },
   "headers": [
     { "source": "/(.*)", "headers": [
-      { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+      { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+    ] },
+    { "source": "/((?!api/).*)", "headers": [
       { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
     ] }
   ]

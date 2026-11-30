@@ -39,8 +39,9 @@
     CONFIG: [],
     THEMES: 'array',
     LEVELS: 'array',
+    Birlestir: ['sanitize', 'merge', 'idFor'],
     Grades: ['get', 'set'],
-    SaveData: ['load', 'save', 'setLevelResult', 'setSound', 'reset', 'listUsers', 'removeUser'],
+    SaveData: ['load', 'save', 'setLevelResult', 'setSound', 'reset', 'listUsers', 'removeUser', 'mergeUser'],
     Sound: ['setEnabled', 'unlock', 'speak', 'output', 'jump', 'correct', 'wrong', 'hurt', 'win', 'lose', 'click',
             'brick', 'stomp', 'land', 'crumble', 'fall', 'gate', 'school', 'star', 'tick', 'grow', 'shrink', 'collect', 'flag'],
     Music: ['play', 'stop', 'setEnabled', 'duck', 'trackFor'],
@@ -52,7 +53,7 @@
          'showLevelEnd', 'showGameOver', 'setTouchEnabled', 'setPlaying', 'showScreen', 'showTeacher']
   };
   var FILE_OF = {
-    CONFIG: 'js/config.js', THEMES: 'data/words.js', LEVELS: 'js/levels.js', Grades: 'js/grades.js', SaveData: 'js/storage.js',
+    CONFIG: 'js/config.js', THEMES: 'data/words.js', LEVELS: 'js/levels.js', Grades: 'js/grades.js', Birlestir: 'js/birlestir.js', SaveData: 'js/storage.js',
     Sound: 'js/audio.js', Music: 'js/music.js', Engine: 'js/engine.js', Input: 'js/engine.js', Entities: 'js/entities.js',
     World: 'js/entities.js', UI: 'js/ui.js'
   };
@@ -232,6 +233,57 @@
     return null;
   }
 
+  // ---------- Ortak kayıt (js/bulut.js) ----------
+  var cloud = { state: 'none', pw: '', records: null, time: null }; // state: ok | none (kapalı) | down (ulaşılamıyor)
+
+  // Giriş yapan öğrencinin kaydını gönderir; haritadaysa başka cihazdan gelen ilerlemeyi gösterir
+  function syncNow() {
+    if (!window.Bulut || !window.Bulut.enabled || !currentStudent) return;
+    var name = currentStudent, g = gradeData().grade, before = JSON.stringify([save.unlocked, save.stars]);
+    window.Bulut.sync(name, g).then(function () {
+      if (state !== 'map' || currentStudent !== name || gradeData().grade !== g) return;
+      var d = loadSave();
+      if (JSON.stringify([d.unlocked, d.stars]) !== before) showMap();
+    });
+  }
+
+  function cloudNote() {
+    if (cloud.state === 'ok') return '☁ Bütün cihazların kaydı internetten alındı (' + cloud.time + ').';
+    if (cloud.state === 'down') return '⚠ İnternetteki kayda ulaşılamadı; yalnız bu cihazdaki kayıtlar gösteriliyor.';
+    return 'Yalnız bu cihazdaki kayıtlar gösteriliyor.';
+  }
+
+  function cloudResult(r, pw) {
+    if (r.status === 200 && r.records) {
+      var t = new Date();
+      cloud = { state: 'ok', pw: pw, records: r.records, time: ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) };
+    } else {
+      cloud = { state: r.status === 503 ? 'none' : 'down', pw: pw, records: null, time: null };
+    }
+  }
+
+  function refreshReport() {
+    if (!window.Bulut || !window.Bulut.enabled) { showReport(); return; }
+    var pw = cloud.pw;
+    window.Bulut.report(pw).then(function (r) {
+      if (state !== 'report') return;
+      cloudResult(r, pw);
+      showReport();
+    });
+  }
+
+  function reportData(name, g) {
+    var local = window.SaveData.loadUser(name, g);
+    var remote = cloud.records && cloud.records[window.Birlestir.idFor(name, g)];
+    return remote ? window.Birlestir.merge(local, remote) : local;
+  }
+
+  function localPasswordOk(pw) {
+    var expected = window.ADMIN_PASSWORD == null ? '' : String(window.ADMIN_PASSWORD);
+    // Büyük/küçük harf ve i/İ/ı/I farkı önemli değildir
+    return !!expected && normName(pw) === normName(expected);
+  }
+
   function showReport() {
     state = 'report';
     run = null;
@@ -242,11 +294,11 @@
         label: d.label,
         levels: d.levels || [],
         rows: studentList(g).map(function (n) {
-          return { name: n, label: displayName(n, g), data: window.SaveData.loadUser(n, g), listed: isListed(n, g) };
+          return { name: n, label: displayName(n, g), data: reportData(n, g), listed: isListed(n, g) };
         })
       };
     });
-    UI.showReport(groups);
+    UI.showReport(groups, cloudNote());
   }
 
   function logout() {
@@ -736,6 +788,7 @@
     state = 'gameOver';
     inputReset();
     if (hasFn(window.SaveData, 'recordAttempt')) window.SaveData.recordAttempt(run.level.id, false, run.errors);
+    syncNow();
     S('lose');
     UI.showGameOver({ reason: reason, color: run.color });
   }
@@ -751,6 +804,7 @@
 
     api('SaveData', 'setLevelResult', [run.level.id, stars, run.score]);
     if (hasFn(window.SaveData, 'recordAttempt')) window.SaveData.recordAttempt(run.level.id, true, run.errors);
+    syncNow();
     save = loadSave();
     S('win');
     for (var si = 0; si < stars; si++) S('star', si);
@@ -1127,15 +1181,38 @@
       if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(name, loginGrade);
       if (hasFn(window.SaveData, 'markLogin')) window.SaveData.markLogin();
       showMap();
+      syncNow();
     },
     onAdminLogin: function (pw) {
-      var expected = window.ADMIN_PASSWORD == null ? '' : String(window.ADMIN_PASSWORD);
-      // Büyük/küçük harf ve i/İ/ı/I farkı önemli değildir
-      if (!expected || normName(pw) !== normName(expected)) { UI.showLoginError('admin', 'Şifre yanlış.'); return; }
-      showReport();
+      function local(st) {
+        if (!localPasswordOk(pw)) { UI.showLoginError('admin', 'Şifre yanlış.'); return; }
+        cloud = { state: st, pw: pw, records: null, time: null };
+        showReport();
+      }
+      if (!window.Bulut || !window.Bulut.enabled) { local('none'); return; }
+      if (!String(pw || '')) { UI.showLoginError('admin', 'Şifre yanlış.'); return; }
+      UI.setLoginBusy(true);
+      window.Bulut.report(pw).then(function (r) {
+        UI.setLoginBusy(false);
+        if (state !== 'login' || UI.currentScreen !== 'admin') return;
+        if (r.status === 200 && r.records) { cloudResult(r, pw); showReport(); }
+        else if (r.status === 401) UI.showLoginError('admin', 'Şifre yanlış.');
+        else if (r.status === 429) UI.showLoginError('admin', 'Çok fazla yanlış deneme. 10 dakika sonra yeniden dene.');
+        else local(r.status === 503 ? 'none' : 'down');
+      });
     },
-    onReportBack: function () { showMenu(); },
+    onReportBack: function () { cloud = { state: 'none', pw: '', records: null, time: null }; showMenu(); },
+    onReportRefresh: function () { refreshReport(); },
     onResetStudent: function (name, g) {
+      if (cloud.state === 'down') { UI.showReportNote('⚠ İnternete ulaşılamadı, sıfırlanmadı. Yenile\'ye basıp tekrar dene.'); return; }
+      if (cloud.state === 'ok' && isListed(name, g)) {
+        window.Bulut.reset(name, g, cloud.pw).then(function (r) {
+          if (state !== 'report') return;
+          if (r.status === 200) refreshReport();
+          else UI.showReportNote('⚠ Sıfırlanamadı. Yenile\'ye basıp tekrar dene.');
+        });
+        return;
+      }
       // Listede olmayan (kendi adını yazıp girmiş) öğrencinin kaydı tümüyle silinir
       if (isListed(name, g)) window.SaveData.resetUser(name, g);
       else window.SaveData.removeUser(name, g);

@@ -17,7 +17,9 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `STUDENTS_4`, `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` | `data/students4.js` |
 | `LEVELS` | `js/levels.js` (sonra `js/stages.js`, `js/sky.js` değiştirir) |
 | `Grades` | `js/grades.js` (`THEMES`, `SENTENCES`, `LEVELS` globallerini değiştirir) |
+| `Birlestir` | `js/birlestir.js` (sunucuda `require`) |
 | `SaveData` | `js/storage.js` |
+| `Bulut` | `js/bulut.js` |
 | `Sound` | `js/audio.js` |
 | `Music` | `js/music.js` |
 | `Ekran` | `js/ekran.js` |
@@ -71,11 +73,22 @@ set(5|4)
 setUser(ad|null, sinif = 5)  getUser()  load()  save(kayit)
 setLevelResult(levelId, stars, score)      recordAttempt(levelId, kazandi, yanlis)
 markLogin()  setSound(bool)  reset()       loadUser(ad, sinif)  resetUser(ad, sinif)
-removeUser(ad, sinif)  listUsers(sinif) -> [ad]
-kayit = { unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin }
+removeUser(ad, sinif)  listUsers(sinif) -> [ad]  mergeUser(ad, sinif, kayit)
+kayit = { unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin,
+          epoch, dev: { cihaz: { plays, wins, mistakes, tries } } }   // plays, wins, mistakes, tries: dev toplamı
 ```
 
 `localStorage` erişimleri korumalıdır; yoksa bellekte çalışır. Anahtarlar: `docs/ICERIK-VE-KAYIT.md`.
+
+## Birlestir, Bulut, /api/kayit
+
+```
+Birlestir.defaults()  sanitize(kayit, cihaz)  merge(a, b, cihaz)  normName(ad)  idFor(ad, sinif) -> "4-..."
+Bulut.enabled  sync(ad, sinif) -> Promise("ok"|"yok"|"bekliyor")  flush()  pending()
+Bulut.report(sifre) -> Promise({ status, records })   reset(ad, sinif, sifre) -> Promise({ status })
+POST /api/kayit { op: "sync", id, data } | { op: "report", pw } | { op: "reset", id, pw }
+  200 tamam, 401 şifre, 404 öğrenci yok, 429 çok deneme, 503 veritabanı bağlı değil
+```
 
 ## Sound
 
@@ -152,7 +165,8 @@ snapCamera()  updateCamera(dt)  cameraTarget()  cameraTargetY()  maxCameraY()
 ```
 init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive()
 showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count })  showLoginError(tur, metin)
-showMap(kayit, ad, sinifAdi)  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }])
+showMap(kayit, ad, sinifAdi)  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not)
+showReportNote(metin)  setLoginBusy(bool)
 showTeacher({ title, unit, hint, clue, tip: { en, tr }|null, color })
 showSettings({ sound, music, touch })  updateSettings({ sound, music, touch })  showSettingsMessage(metin)
 showHUD(acik, renk)
@@ -164,7 +178,7 @@ showGameOver({ reason: "lives"|"time", color })
 setTouchEnabled(bool)  setPlaying(bool)
 ```
 
-`handlers`: `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`,
+`handlers`: `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`, `onReportRefresh`,
 `onResetStudent(ad, sinif)`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
 `onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
 

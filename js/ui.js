@@ -133,6 +133,7 @@
     bind('student-back', 'onLoginBack');
     bind('admin-back', 'onLoginBack');
     bind('report-back', 'onReportBack');
+    bind('report-refresh', 'onReportRefresh');
     bind('menu-settings', 'onOpenSettings');
 
     var sf = $('student-form');
@@ -291,12 +292,26 @@
   }
 
   // groups: [{ grade, label, levels, rows: [{ name, data: SaveData kaydı, listed }] }]
-  function showReport(groups) {
+  function showReport(groups, note) {
     setPlaying(false);
     showHUD(false);
     lastReport = groups || [];
     renderReport();
+    showReportNote(note || '');
     showScreen('report');
+  }
+
+  function showReportNote(text) {
+    var e = $('report-cloud');
+    if (e) e.textContent = text;
+  }
+
+  // Öğretmen şifresi sunucuda denetlenirken
+  function setLoginBusy(on) {
+    var b = $('admin-submit');
+    if (!b) return;
+    b.disabled = !!on;
+    b.textContent = on ? 'Bağlanıyor…' : 'Giriş ▶';
   }
 
   function renderReport() {
@@ -729,6 +744,8 @@
     showLogin: showLogin,
     showLoginError: showLoginError,
     showReport: showReport,
+    showReportNote: showReportNote,
+    setLoginBusy: setLoginBusy,
     showSettings: showSettings,
     updateSettings: updateSettings,
     showSettingsMessage: showSettingsMessage,

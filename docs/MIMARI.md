@@ -4,7 +4,7 @@
 
 ## Kısıtlar
 
-- `file://` ile çalışır: ES module, `import`, `fetch` yok; derleme ve bağımlılık yok.
+- `file://` ile çalışır: ES module, `import` yok; `fetch` yalnız `js/bulut.js` (sitede); derleme ve bağımlılık yok.
 - Her dosya klasik `<script>`'tir ve bir ya da birkaç global tanımlar; kod dosyaları ES5 IIFE'dir.
 - Görseller canvas ile çizilir; efektler WebAudio, okuma `speechSynthesis` ile üretilir.
 
@@ -24,7 +24,9 @@
 | 8 | `js/stages.js` | LEVELS'i değiştirir (`LEVELS.__staged`) |
 | 9 | `js/sky.js` | LEVELS'i değiştirir (`LEVELS.__sky`) |
 | 9b | `js/grades.js` | `Grades` (LEVELS hazır olduktan sonra) |
+| 9c | `js/birlestir.js` | `Birlestir` |
 | 10 | `js/storage.js` | `SaveData` |
+| 10b | `js/bulut.js` | `Bulut` |
 | 11 | `js/audio.js` | `Sound` (yüklenirken `SaveData.load` çağırır) |
 | 12 | `js/music.js` | `Music` (`Sound.output` kullanır) |
 | 12b | `js/ekran.js` | `Ekran` |

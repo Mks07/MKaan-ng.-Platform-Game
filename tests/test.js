@@ -455,6 +455,113 @@
     log("kart acilmayan bolum: " + empty);
   }
 
+  // Ortak kayıt: gerçek api/kayit.js, bellekte sahte Redis ile. Bütün sözler (promise) sayfa kapanmadan çözülür.
+  function cloudTests() {
+    var B = Birlestir, srv = window.__srv, o = [];
+    function call(body, ip) {
+      return new Promise(function (ok) {
+        var res = { setHeader: function () { }, end: function (t) { ok({ status: res.statusCode, body: JSON.parse(t) }); } };
+        srv.handler({ method: "POST", headers: { "x-real-ip": ip || "1" }, body: body }, res);
+      });
+    }
+    var st = STUDENTS[0], id5 = B.idFor(st, 5), id4 = B.idFor("7", 4), ids = {};
+    STUDENTS.forEach(function (s) { ids[B.idFor(s, 5)] = 1; });
+    STUDENTS_4.forEach(function (s) { ids[B.idFor(s, 4)] = 1; });
+    log("bulut kod: ayri=" + (Object.keys(ids).length === STUDENTS.length + STUDENTS_4.length) + " harf=" + (B.idFor(st.toLocaleLowerCase("tr-TR"), 5) === id5) + " adsiz=" + (id5.indexOf(st) < 0));
+    var old = B.sanitize({ unlocked: 3, stars: { 1: 3, 2: 2 }, best: { 1: 500 }, plays: 4, wins: 2, mistakes: 1, tries: { 1: 4 } }, "cihaz1");
+    var two = B.sanitize({ unlocked: 2, stars: { 1: 2 }, best: { 1: 700 }, plays: 3, wins: 1, mistakes: 5, tries: { 1: 3 } }, "cihaz2");
+    var m = B.merge(B.merge(old, two), two);
+    log("birlestir: " + [m.unlocked, m.stars[1], m.stars[2], m.best[1], m.plays, m.wins, m.mistakes, m.tries[1]].join(",") + " (3,3,2,700,7,3,6,7)");
+    var bad = B.sanitize({ unlocked: 9999, stars: { 1: 99, __proto__x: 5, "999": 1 }, best: { 1: 1e12 }, dev: { "<b>": { plays: 1 } }, lastPlayed: "<script>" });
+    log("bozuk veri: " + [bad.unlocked, bad.stars[1], Object.keys(bad.stars).length, bad.best[1], bad.plays, bad.lastPlayed].join(",") + " (41,3,1,1000000,0,)");
+    var P = srv.password, p = Promise.resolve();
+    function then(fn) { p = p.then(fn); }
+    then(function () { srv.off = true; return call({ op: "report", pw: P }); });
+    then(function (r) { o.push("dbsiz=" + r.status); srv.off = false; return call({ op: "sync", id: "5-yok", data: {} }); });
+    then(function (r) { o.push("listedisi=" + r.status); return call({ op: "sync", id: id5, data: old }); });
+    then(function () { return call({ op: "sync", id: id5, data: two }); });
+    then(function (r) { o.push("iki cihaz=" + r.body.data.plays + "/" + r.body.data.stars[1]); return call({ op: "sync", id: id5, data: { epoch: 50, unlocked: 1 } }); });
+    then(function (r) { o.push("silinemez=" + r.body.data.epoch + "/" + r.body.data.stars[1]); return call({ op: "report", pw: P.toUpperCase() }); });
+    then(function (r) { o.push("rapor=" + r.status + "/" + Object.keys(r.body.records).length); return call({ op: "report", pw: "yanlis" }, "2"); });
+    then(function (r) { o.push("yanlis=" + r.status); return call({ op: "reset", id: id5, pw: "" }, "2"); });
+    then(function (r) { o.push("sifresiz sifirla=" + r.status); return call({ op: "reset", id: id5, pw: P }); });
+    then(function (r) { o.push("sifirla=" + r.body.data.epoch); return call({ op: "sync", id: id5, data: old }); });
+    then(function (r) { o.push("eski geri gelmez=" + r.body.data.plays + "/" + r.body.data.epoch); return call({ op: "sync", id: id5, data: { epoch: 1, unlocked: 2, stars: { 1: 1 } } }); });
+    then(function (r) { o.push("yeni=" + r.body.data.stars[1]); });
+    for (var k = 0; k < 10; k++) then(function () { return call({ op: "report", pw: "x" }, "3"); });
+    then(function () { return call({ op: "report", pw: P }, "3"); });
+    then(function (r) { o.push("cok deneme=" + r.status); return call({ op: "sync", id: id5, data: { x: new Array(30000).join("a") } }); });
+    then(function (r) { o.push("buyuk=" + r.status); log("sunucu: " + o.join(" ")); o = []; });
+
+    // İstemci: aynı öğrenci iki cihaz, internet kesintisi, öğretmen
+    then(function () {
+      SaveData.resetUser("7", 4);
+      Bulut._force(true);
+      window.fetch = function (u, opt) {
+        if (u !== "/api/kayit") return srv.fetch(u, opt);
+        if (srv.offline) return Promise.reject(new Error("internet yok"));
+        return call(JSON.parse(opt.body), "9").then(function (r) { return { ok: r.status === 200, status: r.status, json: function () { return Promise.resolve(r.body); } }; });
+      };
+      return call({ op: "sync", id: id4, data: { unlocked: 4, stars: { 1: 3, 2: 3, 3: 1 }, dev: { baska: { plays: 3, wins: 3 } } } });
+    });
+    then(function () {
+      document.getElementById("menu-student4").click();
+      document.getElementById("student-name").value = "7";
+      document.getElementById("student-form").dispatchEvent(new Event("submit", { cancelable: true }));
+      o.push("ilk=" + SaveData.load().unlocked);
+      return wait(40);
+    });
+    then(function () {
+      o.push("baska cihazdan=" + SaveData.load().unlocked + "/" + document.querySelectorAll(".level-card:not(.locked)").length);
+      srv.offline = true;
+      SaveData.setLevelResult(4, 2, 300); SaveData.recordAttempt(4, true, 1);
+      return Bulut.sync("7", 4);
+    });
+    then(function (r) { o.push("cevrimdisi=" + r + "/" + Bulut.pending().length + "/" + SaveData.load().unlocked); srv.offline = false; Bulut.flush(); return wait(40); });
+    then(function () { o.push("sonra=" + Bulut.pending().length); return call({ op: "report", pw: P }); });
+    then(function (r) {
+      o.push("sunucuda=" + r.body.records[id4].unlocked + "/" + r.body.records[id4].plays);
+      document.getElementById("map-back").click();
+      document.getElementById("menu-admin").click();
+      document.getElementById("admin-pass").value = "yanlis";
+      document.getElementById("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
+      return wait(40);
+    });
+    then(function () {
+      o.push("yanlis sifre=" + UI.currentScreen);
+      document.getElementById("admin-pass").value = P;
+      document.getElementById("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
+      return wait(40);
+    });
+    then(function () {
+      document.getElementById("report-tab4").click();
+      o.push("rapor=" + UI.currentScreen + "/" + /internetten/.test(document.getElementById("report-cloud").textContent));
+      o.push("satir=" + document.querySelectorAll("#report-table tbody tr")[6].children[1].textContent);
+      window.confirm = function () { return true; };
+      document.querySelector("[data-reset='7']").click();
+      return wait(60);
+    });
+    then(function () {
+      o.push("sifirlandi=" + document.querySelectorAll("#report-table tbody tr")[6].children[1].textContent + "/" + SaveData.loadUser("7", 4).epoch);
+      document.getElementById("report-back").click();
+      srv.offline = true;
+      document.getElementById("menu-admin").click();
+      document.getElementById("admin-pass").value = window.ADMIN_PASSWORD;
+      document.getElementById("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
+      return wait(40);
+    });
+    then(function () {
+      o.push("internetsiz rapor=" + UI.currentScreen + "/" + /ulaşılamadı/.test(document.getElementById("report-cloud").textContent));
+      document.getElementById("report-back").click();
+      Bulut._force(false);
+      SaveData.removeUser("7", 4);
+      log("istemci: " + o.join(" "));
+    });
+    return p;
+  }
+  // Söz zincirlerinin ilerlemesi için n mikro görev bekler
+  function wait(n) { var q = Promise.resolve(); for (var i = 0; i < n; i++) q = q.then(function () { }); return q; }
+
   // Dik telefonda yatay döndürme
   function screenTests() {
     var iw = window.innerWidth, ih = window.innerHeight, o = [];
@@ -489,7 +596,7 @@
     if (mode === "test") {
       try { staticTests(); contentTests(); brickTests(); featureTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
       catch (e) { log("ISTISNA " + e.stack); }
-      finish();
+      cloudTests().then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>

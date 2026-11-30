@@ -82,18 +82,20 @@ Ham alanlar: `id`, `themeId`, `name`, `wordCount`, `distractors` (okunmaz), `mix
 | `kelimeKosusu.v2.ogrenci.` + ad | 5. sınıf öğrencisinin kaydı (JSON) |
 | `kelimeKosusu.v2.sinif4.ogrenci.` + ad | 4. sınıf öğrencisinin kaydı |
 | `kelimeKosusu.v2.misafir` | giriş yokken kullanılan kayıt |
+| `kelimeKosusu.cihaz` | tarayıcının rastgele kodu (`dev` anahtarı) |
+| `kelimeKosusu.bulut.bekleyen` | sunucuya gönderilemeyen kayıtlar |
 | `kelimeKosusu.sound` | `"0"` / `"1"`, ortak |
 | `kelimeKosusu.music` | `"0"` / `"1"`, ortak (`js/music.js` yazar) |
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
 
-Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin }`
+Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev }`
 (`stars`, `best`, `tries` bölüm id'sine göre; tarihler ISO metni).
 
 - Anahtar listedeki özgün yazımdır: **listede ad yazımı değişirse eski kayıt görünmez olur.**
 - `sanitize` tanımadığı alanı atar. `sound` öğrenci kaydından değil ortak anahtardan okunur.
 - `setLevelResult` en iyi yıldız ve puanı tutar, sonraki bölümü açar.
 - `recordAttempt` bitirince ve kaybedince çağrılır; haritaya çıkmak ya da yeniden başlatmak deneme sayılmaz.
-- Kayıt tarayıcıya ve bilgisayara özeldir.
+- Kayıt önce tarayıcıda tutulur; sitede veritabanıyla eşitlenir (`docs/ORTAK-KAYIT.md`).
 
 **Tema değişikliğinin etkisi:** kayıt bölüm id'siyle tutulur; bir bölümün teması değişince eski yıldız o id'de kalır.
 

@@ -38,6 +38,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `featureTests`: hamburger, küçülme, yıldız, bonus, bayrak puanı, avatar.
 - `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
 - `gradeTests`: girişler, şifre, ayrı kayıt, rapor. `teacherTests`: Müzeyyen Hoca. `screenTests`: döndürme.
+- `cloudTests`: `tests/sunucu.js` ile gerçek `api/kayit.js` ve bellekte Redis (`sunucu`, `istemci` satırları).
 - `playLevel`: her bölümü uçtan uca oynar, okula girer.
 
 ## Sınamadıkları
@@ -47,5 +48,5 @@ dokunmatik, mobil yerleşim. Hareketli platform ve çöken blok `explore`'da dur
 
 ## Tuzaklar
 
-- `index.html` içindeki `<head>` ya da `<script src="js/game.js"></script>` yazımı değişirse düzenek bozulur.
+- `index.html` içindeki `<head>`, `<script src="js/bulut.js"></script>` ya da `<script src="js/game.js"></script>` yazımı değişirse düzenek bozulur.
 - 27 satır ve 12 gök satırı `test.js`'te elle yazılıdır; `SKY_ROWS` değişirse güncelle.

@@ -1,0 +1,134 @@
+// Ortak kayıt sunucusu (Vercel Function). Tek uç: POST /api/kayit, gövde JSON.
+//   { op: "sync", id, data }     -> kaydı birleştirir, birleşmiş hâlini döndürür
+//   { op: "report", pw }         -> { records: { id: kayıt } }            (öğretmen)
+//   { op: "reset", id, pw }      -> kaydı sıfırlar, epoch'u artırır       (öğretmen)
+// Veritabanı: Upstash Redis REST (Vercel Marketplace). Bağımlılık yok. Ayrıntı: docs/ORTAK-KAYIT.md
+"use strict";
+var fs = require("fs");
+var path = require("path");
+var B = require("../js/birlestir.js");
+
+var HASH = "kk:kayit";
+var MAX_BODY = 20000;
+var MAX_FAIL = 10, FAIL_SEC = 600; // öğretmen şifresi: 10 dakikada en çok 10 yanlış deneme
+
+// ---- Veritabanı ----
+// Bağlama sırasında verilen öneke göre adlar değişebilir: ..._REST_API_URL / ..._REDIS_REST_URL
+function credentials() {
+  var env = process.env, url = null, token = null;
+  Object.keys(env).forEach(function (k) {
+    var m = /^(.*)_(REST_API|REDIS_REST)_URL$/.exec(k);
+    if (!m || url || !/^https:/.test(env[k] || "")) return;
+    var t = env[m[1] + "_" + m[2] + "_TOKEN"];
+    if (t) { url = env[k]; token = t; }
+  });
+  return url ? { url: url, token: token } : null;
+}
+
+async function redis(cmd) {
+  var c = credentials();
+  var r = await fetch(c.url, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + c.token, "Content-Type": "application/json" },
+    body: JSON.stringify(cmd)
+  });
+  var j = await r.json();
+  if (!r.ok || j.error) throw new Error("redis: " + (j.error || r.status));
+  return j.result;
+}
+
+function parse(text) {
+  try { return text ? JSON.parse(text) : null; } catch (e) { return null; }
+}
+
+// ---- Öğrenci listesi ve şifre: oyunun veri dosyalarından ----
+var cache = null;
+function lists() {
+  if (cache) return cache;
+  var w = {};
+  [path.join(__dirname, "..", "data", "students.js"), path.join(__dirname, "..", "data", "students4.js")].forEach(function (f) {
+    new Function("window", fs.readFileSync(f, "utf8"))(w);
+  });
+  var ids = {};
+  (w.STUDENTS || []).forEach(function (n) { ids[B.idFor(n, 5)] = true; });
+  (w.STUDENTS_4 || []).forEach(function (n) { ids[B.idFor(n, 4)] = true; });
+  cache = { ids: ids, password: w.ADMIN_PASSWORD || "" };
+  return cache;
+}
+
+function passwordOk(pw) {
+  // Vercel ortam değişkeni TEACHER_PASSWORD varsa o geçerlidir
+  var expected = process.env.TEACHER_PASSWORD || lists().password;
+  return !!expected && typeof pw === "string" && pw.length <= 80 && B.normName(pw) === B.normName(expected);
+}
+
+async function teacher(req, pw) {
+  var h = req.headers || {};
+  var ip = String(h["x-real-ip"] || h["x-forwarded-for"] || "?").split(",")[0].trim().slice(0, 60);
+  var key = "kk:yanlis:" + ip;
+  if (+(await redis(["GET", key])) >= MAX_FAIL) return 429;
+  if (passwordOk(pw)) return 200;
+  var n = await redis(["INCR", key]);
+  if (+n === 1) await redis(["EXPIRE", key, FAIL_SEC]);
+  return 401;
+}
+
+async function handle(req) {
+  if (req.method !== "POST") return [405, { error: "yontem" }];
+  if (!credentials()) return [503, { error: "veritabani-yok" }];
+  var body = req.body;
+  if (typeof body === "string") {
+    if (body.length > MAX_BODY) return [413, { error: "buyuk" }];
+    body = parse(body);
+  }
+  if (!body || typeof body !== "object" || JSON.stringify(body).length > MAX_BODY) return [400, { error: "govde" }];
+
+  if (body.op === "report") {
+    var s = await teacher(req, body.pw);
+    if (s !== 200) return [s, { error: "sifre" }];
+    var flat = (await redis(["HGETALL", HASH])) || [], known = lists().ids, records = {};
+    for (var i = 0; i + 1 < flat.length; i += 2) if (known[flat[i]]) records[flat[i]] = B.sanitize(parse(flat[i + 1]));
+    return [200, { records: records }];
+  }
+
+  var id = String(body.id || "");
+  if (!Object.prototype.hasOwnProperty.call(lists().ids, id)) return [404, { error: "ogrenci" }];
+
+  if (body.op === "sync") {
+    var old = parse(await redis(["HGET", HASH, id]));
+    var merged = B.merge(old, limitEpoch(body.data, old));
+    await redis(["HSET", HASH, id, JSON.stringify(merged)]);
+    return [200, { data: merged }];
+  }
+  if (body.op === "reset") {
+    var st = await teacher(req, body.pw);
+    if (st !== 200) return [st, { error: "sifre" }];
+    var cur = B.sanitize(parse(await redis(["HGET", HASH, id])));
+    var fresh = B.defaults();
+    fresh.epoch = cur.epoch + 1;
+    await redis(["HSET", HASH, id, JSON.stringify(fresh)]);
+    return [200, { data: fresh }];
+  }
+  return [400, { error: "islem" }];
+}
+
+// Öğrenci tarafı epoch artıramaz: sunucudakinden büyük epoch, kaydı silme yolu olurdu
+function limitEpoch(data, old) {
+  var d = B.sanitize(data);
+  d.epoch = Math.min(d.epoch, old ? B.sanitize(old).epoch : 0);
+  return d;
+}
+
+module.exports = async function (req, res) {
+  var out;
+  try {
+    out = await handle(req);
+  } catch (e) {
+    console.error("kayit:", e && e.message);
+    out = [500, { error: "sunucu" }];
+  }
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.statusCode = out[0];
+  res.end(JSON.stringify(out[1]));
+};

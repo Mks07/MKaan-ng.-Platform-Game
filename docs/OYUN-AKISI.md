@@ -25,7 +25,8 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
 - 4. sınıf listesi boşsa (`openLogin`) en az 2 harfli her ad girebilir ve büyük harfle kaydedilir.
 - Öğrenci: `findStudent`, `normName` ile karşılaştırır (tr-TR büyük harf, `İ` yerine `I`, boşluk sadeleştirme) ve
   listedeki özgün yazımı döndürür. Ardından `SaveData.setUser`, `SaveData.markLogin`.
-- Öğretmen: `ADMIN_PASSWORD`, `normName` ile karşılaştırılır (büyük/küçük harf ve i/İ fark etmez). Kod tarayıcıdadır; gerçek güvenlik sağlamaz.
+- Öğretmen: `ADMIN_PASSWORD`, `normName` ile karşılaştırılır (büyük/küçük harf ve i/İ fark etmez). İnternetteki sitede şifreyi sunucu denetler
+  (`docs/ORTAK-KAYIT.md`); `file://` ya da bağlantı yokken tarayıcıda denetlenir ve yalnız cihaz kaydı açılır.
 
 ## Bölüm kurulumu (`startLevel`)
 

@@ -43,6 +43,7 @@ Toplu içerik değişikliği tek kayıttır.
 | Kelime, cümle, müfredat, kayıt, rapor | `docs/ICERIK-VE-KAYIT.md` | `data/`, `js/storage.js`, `js/ui.js` |
 | Görünüm, düzen, yatay ekran | `css/CLAUDE.md` | `css/style.css`, `js/ekran.js` |
 | 4. sınıf, Müzeyyen Hoca | `docs/OYUN-AKISI.md`, `docs/ICERIK-VE-KAYIT.md` | `js/grades.js`, `js/teacher.js`, `data/*4.js` |
+| Ortak kayıt, veritabanı, sunucu | `docs/ORTAK-KAYIT.md` | `api/kayit.js`, `js/birlestir.js`, `js/bulut.js` |
 | Test, ekran görüntüsü | `tests/CLAUDE.md` | `tests/` |
 | Bir şey neden böyle? | `docs/gelistirmeler/README.md` | - |
 | Öğretmene anlatım | `README.txt` | - |
@@ -58,7 +59,10 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/stages.js` | Haritayı 3 aşamalı yapar, balonları düzeltir |
 | `js/sky.js` | Gökyüzü katmanı, kırılır tuğlalar, okul alanı |
 | `js/grades.js` | Sınıf seçimi (`Grades`), 4. sınıf bölümleri |
+| `js/birlestir.js` | Kayıt biçimi ve birleştirme (`Birlestir`); sunucuyla ortak |
 | `js/storage.js` | Kayıt (`SaveData`) |
+| `js/bulut.js` | Ortak kayıt istemcisi (`Bulut`) |
+| `api/kayit.js` | Ortak kayıt sunucusu (Vercel Function) |
 | `js/audio.js` | Ses ve sesli okuma (`Sound`) |
 | `js/music.js` | Arka plan müziği (`Music`) |
 | `js/ekran.js` | Yatay görünüm ve ekran boyutu (`Ekran`) |
@@ -71,11 +75,12 @@ Toplu içerik değişikliği tek kayıttır.
 | `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |
 | `data/words4.js`, `data/sentences4.js` | 4. sınıf içeriği ve ipuçları |
 | `data/students.js`, `data/students4.js`, `data/names.js`, `data/avatars.js`, `data/genders.js` | **Gizli**: gerçek öğrenci adları, şifre |
-| `tests/calistir.sh`, `tests/test.js`, `tests/ses.js`, `tests/degerlendir.pl` | Başsız Edge testi ve ekran görüntüsü |
+| `tests/calistir.sh`, `tests/test.js`, `tests/sunucu.js`, `tests/ses.js`, `tests/degerlendir.pl` | Başsız Edge testi ve ekran görüntüsü |
 
 ## Değişmez kurallar
 
 - ES module, `import`, `fetch`, CDN, dış yazı tipi, hazır görsel ya da ses dosyası **yok**.
+  Tek istisna: `js/bulut.js` içindeki `/api/kayit` isteği. Oyun o istek olmadan da (`file://`) çalışır.
 - Betik sırası korunur. Yeni betik: `index.html` + `CONTRACT.md` + gerekiyorsa `js/game.js` içindeki `REQUIRED`.
 - `Storage` ve `Audio` global adı olarak kullanılmaz (tarayıcının yerleşik adları).
 - Tema id'leri ve sırası ancak `data/words.js`, `data/sentences.js`, `js/levels.js` birlikte değişirse değişir.

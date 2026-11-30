@@ -58,10 +58,10 @@ Girişi ve Öğretmen Girişi.
 Öğrenci listesini değiştirme: data/students.js dosyasını Not Defteri ile açıp
 window.STUDENTS listesine isim ekleyin ya da çıkarın (UTF-8 olarak kaydedin).
 
-ÖNEMLİ: Kayıtlar, oyunun açıldığı bilgisayardaki tarayıcıda tutulur. Rapor
-yalnızca o bilgisayarda (aynı tarayıcıda) oynayan öğrencileri gösterir.
-Farklı bilgisayarlarda oynanırsa her bilgisayarın raporu ayrı olur.
-Tarayıcı geçmişi/site verileri temizlenirse kayıtlar silinir.
+ÖNEMLİ: İnternetteki sitede (veritabanı bağlıysa) bütün cihazlardaki kayıtlar
+ortaktır: rapor hangi cihazdan açılırsa açılsın herkesi gösterir. "Yenile" son
+durumu getirir. İnternet kesilirse oyun cihaza kaydeder, sonra gönderir.
+index.html çift tıklanarak açılırsa kayıt yalnız o bilgisayarda kalır.
 
 
 2) OYUN NASIL OYNANIR

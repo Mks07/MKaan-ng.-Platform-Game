@@ -11,7 +11,7 @@ OUT="${TEST_OUT:-$(cygpath -u "$TEMP")/kelime-kosusu-test}"
 mkdir -p "$OUT"
 EDGE="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 [ -x "$EDGE" ] || EDGE="/c/Program Files/Microsoft/Edge/Application/msedge.exe"
-perl -0pe 's#<head>#<head><base href="$ENV{ROOT_URL}"><script>window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" "+s+":"+l)};(function(){var o=console.error;console.error=function(){__errs.push([].slice.call(arguments).map(String).join(" "));o.apply(console,arguments)}})();</script>#; s#<script src="js/game.js"></script>#<script>Engine.start=function(u,r){window.__u=u;window.__r=r};</script><script src="js/game.js"></script><script src="tests/test.js"></script>#' "$ROOT/index.html" > "$OUT/test.html"
+perl -0pe 's#<head>#<head><base href="$ENV{ROOT_URL}"><script src="tests/sunucu.js"></script><script>window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" "+s+":"+l)};(function(){var o=console.error;console.error=function(){__errs.push([].slice.call(arguments).map(String).join(" "));o.apply(console,arguments)}})();</script>#; s#<script src="js/bulut.js"></script>#<script src="js/bulut.js"></script><script>__srv.begin();</script><script src="api/kayit.js"></script><script>__srv.end();</script>#; s#<script src="js/game.js"></script>#<script>Engine.start=function(u,r){window.__u=u;window.__r=r};</script><script src="js/game.js"></script><script src="tests/test.js"></script>#' "$ROOT/index.html" > "$OUT/test.html"
 [ "$1" = ses ] && sed -i 's#src="tests/test.js"#src="tests/ses.js"#' "$OUT/test.html"
 URL="file:///$(cygpath -m "$OUT")/test.html"
 OPT=(--headless=new --disable-gpu --no-first-run --disable-extensions --disable-sync --disable-background-networking "--user-data-dir=$(cygpath -w "$OUT")\temizprofil")

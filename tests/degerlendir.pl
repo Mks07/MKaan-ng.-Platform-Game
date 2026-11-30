@@ -29,6 +29,10 @@ if ($mode eq 'test') {
   }
   my $icerik = () = $all =~ /^icerik (?!bolumler)\w+: ok/mg;
   need($icerik == 18, "içerik testi: $icerik/18 tema");
+  need($all =~ /^bulut kod: ayri=true harf=true adsiz=true/m, "öğrenci kodları");
+  need($all =~ /^birlestir: 3,3,2,700,7,3,6,7 /m && $all =~ /^bozuk veri: 41,3,1,1000000,0, /m, "kayıt birleştirme");
+  need($all =~ /^sunucu: dbsiz=503 listedisi=404 iki cihaz=7\/3 silinemez=0\/3 rapor=200\/1 yanlis=401 sifresiz sifirla=401 sifirla=1 eski geri gelmez=0\/1 yeni=1 cok deneme=429 buyuk=400/m, "ortak kayıt sunucusu");
+  need($all =~ /^istemci: ilk=1 baska cihazdan=4\/4 cevrimdisi=bekliyor\/1\/5 sonra=0 sunucuda=5\/4 yanlis sifre=admin rapor=report\/true satir=4 \/ 20 sifirlandi=0 \/ 20\/1 internetsiz rapor=report\/true/m, "ortak kayıt istemcisi");
   my $ib = () = $all =~ /^icerik bolumler: ok/mg;
   need($ib == 2, "bölümlerde yeterli soru yok");
   my $oy4 = () = $all =~ /^oyna4 B\d+: son=levelEnd yanlis=0 kafaVurulamayan=0 .*zaman durdu=true can=$lives\s*$/mg;

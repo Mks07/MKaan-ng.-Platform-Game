@@ -14,16 +14,26 @@
   function prefix(g) { return PREFIXES[g] || PREFIXES[5]; }
   function keyFor(name, g) { return name ? prefix(g) + name : GUEST; }
 
+  // Kayıt biçimi sunucuyla ortaktır: js/birlestir.js
+  var B = window.Birlestir;
+  var DEVICE_KEY = "kelimeKosusu.cihaz";
+  var device = null;
+
+  // Bu tarayıcının rastgele kodu: deneme sayaçları cihaz başına tutulur
+  function deviceId() {
+    if (device) return device;
+    try { device = window.localStorage.getItem(DEVICE_KEY); } catch (e) { /* yok */ }
+    if (!/^[a-z0-9]{6,16}$/.test(device || "")) {
+      device = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 14);
+      try { window.localStorage.setItem(DEVICE_KEY, device); } catch (e) { /* bellekte kalır */ }
+    }
+    return device;
+  }
+
   function defaults() {
-    return {
-      unlocked: 1, stars: {}, best: {}, sound: true,
-      tries: {},          // bölüm başına oynama sayısı
-      plays: 0,           // toplam bölüm denemesi
-      wins: 0,            // bitirilen bölüm denemesi
-      mistakes: 0,        // toplam yanlış balon
-      lastPlayed: null,   // ISO tarih
-      lastLogin: null     // ISO tarih
-    };
+    var d = B.defaults();
+    d.sound = true;
+    return d;
   }
 
   function toInt(v, fallback) {
@@ -31,29 +41,9 @@
     return isFinite(n) ? Math.floor(n) : fallback;
   }
 
-  function copyMap(src, dst, lo, hi) {
-    if (!src || typeof src !== "object") return;
-    for (var k in src) {
-      if (Object.prototype.hasOwnProperty.call(src, k)) {
-        var v = Math.max(lo, toInt(src[k], 0));
-        if (hi != null) v = Math.min(hi, v);
-        dst[String(k)] = v;
-      }
-    }
-  }
-
   function sanitize(obj) {
-    var d = defaults();
-    if (!obj || typeof obj !== "object") return d;
-    d.unlocked = Math.max(1, toInt(obj.unlocked, 1));
-    copyMap(obj.stars, d.stars, 0, 3);
-    copyMap(obj.best, d.best, 0, null);
-    copyMap(obj.tries, d.tries, 0, null);
-    d.plays = Math.max(0, toInt(obj.plays, 0));
-    d.wins = Math.max(0, toInt(obj.wins, 0));
-    d.mistakes = Math.max(0, toInt(obj.mistakes, 0));
-    d.lastPlayed = typeof obj.lastPlayed === "string" ? obj.lastPlayed : null;
-    d.lastLogin = typeof obj.lastLogin === "string" ? obj.lastLogin : null;
+    var d = B.sanitize(obj, deviceId());
+    d.sound = true;
     return d;
   }
 
@@ -119,10 +109,12 @@
     recordAttempt: function (levelId, won, mistakes) {
       var d = SaveData.load();
       var k = String(toInt(levelId, 0));
-      d.tries[k] = (d.tries[k] || 0) + 1;
-      d.plays += 1;
-      if (won) d.wins += 1;
-      d.mistakes += Math.max(0, toInt(mistakes, 0));
+      var id = deviceId();
+      var c = d.dev[id] || (d.dev[id] = { plays: 0, wins: 0, mistakes: 0, tries: {} });
+      c.tries[k] = (c.tries[k] || 0) + 1;
+      c.plays += 1;
+      if (won) c.wins += 1;
+      c.mistakes += Math.max(0, toInt(mistakes, 0));
       d.lastPlayed = new Date().toISOString();
       return SaveData.save(d);
     },
@@ -147,6 +139,15 @@
 
     // Öğretmen raporu için: bir öğrencinin kaydı (giriş yapan kullanıcıyı değiştirmez)
     loadUser: function (name, g) { return loadKey(keyFor(name, g)); },
+
+    // Sunucudan gelen kaydı cihazdakiyle birleştirir
+    mergeUser: function (name, g, remote) {
+      if (!name) return null;
+      var key = keyFor(name, g);
+      var d = B.merge(readKey(key), remote, deviceId());
+      writeKey(key, d);
+      return d;
+    },
 
     resetUser: function (name, g) {
       if (!name) return;
