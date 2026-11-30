@@ -9,7 +9,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `CONFIG` | `js/config.js` |
 | `THEMES` | `data/words.js` |
 | `SENTENCES` | `data/sentences.js` |
-| `STUDENTS`, `ADMIN_PASSWORD` | `data/students.js` |
+| `STUDENTS` | `data/students.js` |
 | `ENEMY_NAMES` | `data/names.js` |
 | `AVATARS` | `data/avatars.js` |
 | `AVATARS_5` | `data/avatars5.js` |
@@ -38,7 +38,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 THEMES    = [{ id, title, titleEn, color, words: [{ en, tr, emoji? }] }]
 THEMES_4  = THEMES + kelimede clue, temada tips: [{ en, tr }]
 SENTENCES = { temaId: { fill: [{ s: "... ___ ...", a, tr }], build: [{ en, tr }] } }
-STUDENTS = [ad]   ADMIN_PASSWORD = metin   ENEMY_NAMES = [ad]
+STUDENTS = [ad]   ENEMY_NAMES = [ad]
 AVATARS = { ad: { skin, skinShade, hair, beard, eyes, shirt, pants, shoes } }
 AVATARS_5 = { ad: { colors: { harf: renk }, pixels: [24 satır x 18 harf; "." saydam] } }
 ```
@@ -93,7 +93,7 @@ Bulut.enabled  sync(ad, sinif) -> Promise("ok"|"yok"|"bekliyor")  flush()  pendi
 Bulut.report(sifre) -> Promise({ status, records })   reset(ad, sinif, sifre) -> Promise({ status })
 Bulut.resetAll(sifre, [{ name, grade }]) -> Promise({ status })
 POST /api/kayit { op: "sync", id, data } | { op: "report", pw } | { op: "reset", id, pw } | { op: "resetAll", pw }
-  200 tamam, 401 şifre, 404 öğrenci yok, 429 çok deneme, 503 veritabanı bağlı değil
+  200 tamam, 401 şifre, 404 öğrenci yok, 429 çok deneme, 503 veritabanı ya da `TEACHER_PASSWORD` yok
 ```
 
 ## Telaffuz

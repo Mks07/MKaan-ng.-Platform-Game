@@ -374,8 +374,8 @@
       $("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
       return UI.currentScreen;
     }
-    var P = window.ADMIN_PASSWORD;
-    log("sifre: ayni=" + admin(P) + " buyuk=" + admin(P.toUpperCase()) + " kucuk=" + admin(P.toLowerCase()) + " yanlis=" + admin(P + "x") + " bos=" + admin(""));
+    function report() { Game._test.showReport(); }
+    log("sifre: oyunda=" + ("ADMIN_PASSWORD" in window) + " dosyadan=" + admin("deneme") + "/" + /internetteki sitede/.test($("admin-error").textContent) + " bos=" + admin(""));
     $("menu-student5").click(); var t5 = $("student-title").textContent;
     $("menu-student4").click(); var t4 = $("student-title").textContent;
     log("giris basliklari: " + /5\. Sınıf/.test(t5) + " " + /4\. Sınıf/.test(t4));
@@ -397,7 +397,7 @@
     $("menu-student5").click();
     log("5 etiketi: " + $("student-label").textContent + " hepsi: " + STUDENTS_4.filter(function (s) { var r = login(4, s) === "map"; $("map-back").click(); return r; }).length + " ogrenci=" + STUDENTS_4.length);
     log("4 canavar: " + (ENEMY_NAMES_4.length === STUDENTS_4.length) + " turu yazilmamis=" + STUDENTS_4.filter(function (s) { return !STUDENT_GENDERS_4[s]; }).length + " fazla=" + Object.keys(STUDENT_GENDERS_4).filter(function (g) { return STUDENTS_4.indexOf(g) < 0; }).length);
-    admin(P);
+    report();
     $("report-tab4").click();
     var r4 = document.querySelectorAll("#report-table tbody tr").length, h4 = document.querySelectorAll(".lv-head").length;
     $("report-tab5").click();
@@ -405,7 +405,7 @@
     log("rapor: 4=" + r4 + "/" + h4 + " (" + STUDENTS_4.length + "/20) 5=" + (r5 === STUDENTS.length) + "/" + h5 + " (true/16)");
     $("report-back").click();
     SaveData.setUser("7", 4); SaveData.markLogin(); SaveData.setUser(null);
-    admin(P); $("report-tab4").click();
+    report(); $("report-tab4").click();
     log("eski numara raporda: " + (document.querySelectorAll("#report-table tbody tr").length - STUDENTS_4.length) + " (0)");
     $("report-back").click();
     Game.removeOldNumbers();
@@ -547,7 +547,10 @@
     then(function (r) { o.push("iki cihaz=" + r.body.data.plays + "/" + r.body.data.stars[1]); return call({ op: "sync", id: id5, data: { epoch: 50, unlocked: 1 } }); });
     then(function (r) { o.push("silinemez=" + r.body.data.epoch + "/" + r.body.data.stars[1]); return call({ op: "report", pw: P.toUpperCase() }); });
     then(function (r) { o.push("rapor=" + r.status + "/" + Object.keys(r.body.records).length); return call({ op: "report", pw: "yanlis" }, "2"); });
-    then(function (r) { o.push("yanlis=" + r.status); return call({ op: "reset", id: id5, pw: "" }, "2"); });
+    then(function (r) { o.push("yanlis=" + r.status); return call({ op: "report", pw: "EskiSifre" }, "2"); });
+    then(function (r) { o.push("dosyadaki sifre=" + r.status); srv.setPassword(""); return call({ op: "report", pw: "" }, "2"); });
+    then(function (r) { o.push("tanimsiz=" + r.status + "/" + r.body.error); return call({ op: "resetAll", pw: "EskiSifre" }, "2"); });
+    then(function (r) { o.push(r.status); srv.setPassword(P); return call({ op: "reset", id: id5, pw: "" }, "2"); });
     then(function (r) { o.push("sifresiz sifirla=" + r.status); return call({ op: "reset", id: id5, pw: P }); });
     then(function (r) { o.push("sifirla=" + r.body.data.epoch); return call({ op: "sync", id: id5, data: old }); });
     then(function (r) { o.push("eski geri gelmez=" + r.body.data.plays + "/" + r.body.data.epoch); return call({ op: "sync", id: id5, data: { epoch: 1, unlocked: 2, stars: { 1: 1 } } }); });
@@ -619,12 +622,12 @@
       document.getElementById("report-back").click();
       srv.offline = true;
       document.getElementById("menu-admin").click();
-      document.getElementById("admin-pass").value = window.ADMIN_PASSWORD;
+      document.getElementById("admin-pass").value = P;
       document.getElementById("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
       return wait(40);
     });
     then(function () {
-      o.push("internetsiz rapor=" + UI.currentScreen + "/" + /ulaşılamadı/.test(document.getElementById("report-cloud").textContent));
+      o.push("internetsiz rapor=" + UI.currentScreen + "/" + /ulaşılamadı/.test(document.getElementById("admin-error").textContent));
       document.getElementById("report-back").click();
       log("istemci: " + o.join(" ")); o = [];
       srv.offline = false;

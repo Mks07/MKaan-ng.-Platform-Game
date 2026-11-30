@@ -31,8 +31,8 @@ if ($mode eq 'test') {
   need($icerik == 18, "içerik testi: $icerik/18 tema");
   need($all =~ /^bulut kod: ayri=true harf=true adsiz=true/m, "öğrenci kodları");
   need($all =~ /^birlestir: 3,3,2,700,7,3,6,7 /m && $all =~ /^bozuk veri: 41,3,1,1000000,0, /m, "kayıt birleştirme");
-  need($all =~ /^sunucu: dbsiz=503 listedisi=404 iki cihaz=7\/3 silinemez=0\/3 rapor=200\/1 yanlis=401 sifresiz sifirla=401 sifirla=1 eski geri gelmez=0\/1 yeni=1 eski numara=true digerleri=true cok deneme=429 buyuk=400/m, "ortak kayıt sunucusu");
-  need($all =~ /^istemci: ilk=1 baska cihazdan=4\/4 cevrimdisi=bekliyor\/1\/5 sonra=0 sunucuda=5\/4 yanlis sifre=admin rapor=report\/true satir=4 \/ 20 sifirlandi=0 \/ 20\/1 internetsiz rapor=report\/true/m, "ortak kayıt istemcisi");
+  need($all =~ /^sunucu: dbsiz=503 listedisi=404 iki cihaz=7\/3 silinemez=0\/3 rapor=200\/1 yanlis=401 dosyadaki sifre=401 tanimsiz=503\/sifre-tanimsiz 503 sifresiz sifirla=401 sifirla=1 eski geri gelmez=0\/1 yeni=1 eski numara=true digerleri=true cok deneme=429 buyuk=400/m, "ortak kayıt sunucusu");
+  need($all =~ /^istemci: ilk=1 baska cihazdan=4\/4 cevrimdisi=bekliyor\/1\/5 sonra=0 sunucuda=5\/4 yanlis sifre=admin rapor=report\/true satir=4 \/ 20 sifirlandi=0 \/ 20\/1 internetsiz rapor=admin\/true/m, "ortak kayıt istemcisi");
   need($all =~ /^eski numara raporda: 0 /m && $all =~ /^eski numara kaydi: 0 \(0\) adli: (\d+) \(\1\)/m, "eski numaralar");
   need($all =~ /^toplu sifirlama: sifresiz=401 vazgecince=2\/9 kayit=true kirli=0 cihaz=1 ekran=report eski cihaz=1\s*$/m, "toplu sıfırlama");
   need($all =~ /^telaffuz ayari: true/m, "telaffuz ayarı");
@@ -44,7 +44,7 @@ if ($mode eq 'test') {
   need($ib == 2, "bölümlerde yeterli soru yok");
   my $oy4 = () = $all =~ /^oyna4 B\d+: son=levelEnd yanlis=0 kafaVurulamayan=0 .*zaman durdu=true can=$lives\s*$/mg;
   need($oy4 == 20, "4. sınıf baştan sona oynama: $oy4/20");
-  need($all =~ /^sifre: ayni=report buyuk=report kucuk=report yanlis=admin bos=admin/m, "öğretmen şifresi");
+  need($all =~ /^sifre: oyunda=false dosyadan=admin\/true bos=admin/m, "öğretmen şifresi");
   need($all =~ /^giris basliklari: true true/m, "giriş başlıkları");
   need($all =~ /^5 kayitsiz: student 5 kayitli: map bolum=16/m, "5. sınıf girişi");
   need($all =~ /^4 kayitsiz: student,student,student,student etiket=Adını yaz:/m && $all =~ /^4 giris: map ad=true bolum=20 kart=20/m && $all =~ /^4 acilan=1 \(1\) 4 tekrar: map acilan=2 \(2\) kullanici=1 /m, "4. sınıf girişi ya da kaydı");

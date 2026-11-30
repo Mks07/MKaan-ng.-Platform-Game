@@ -15,7 +15,7 @@
 | 1 | `js/config.js` | `CONFIG` |
 | 2 | `data/words.js` | `THEMES` |
 | 3 | `data/names.js` | `ENEMY_NAMES` |
-| 4 | `data/students.js` | `STUDENTS`, `ADMIN_PASSWORD` |
+| 4 | `data/students.js` | `STUDENTS` |
 | 5 | `data/avatars.js` | `AVATARS` |
 | 5a | `data/avatars5.js` | `AVATARS_5` |
 | 5b | `data/genders.js` | `STUDENT_GENDERS` |
@@ -70,7 +70,7 @@ Bu globalleri yüklenirken kopyalama, her kullanımda `window`dan oku.
 
 ## Açılış (`Game.boot`)
 
-1. `checkContract`: `REQUIRED` tablosu. SENTENCES, STUDENTS, ENEMY_NAMES, AVATARS, AVATARS_5 ve ADMIN_PASSWORD denetlenmez.
+1. `checkContract`: `REQUIRED` tablosu. SENTENCES, STUDENTS, ENEMY_NAMES, AVATARS ve AVATARS_5 denetlenmez.
 2. `UI.init(handlers)`, `Engine.init(canvas)`.
 3. Ses tercihi (`SaveData`) ve dokunmatik tercihi (`readTouchPref`).
 4. `showMenu`; sorun varsa `UI.showError`.

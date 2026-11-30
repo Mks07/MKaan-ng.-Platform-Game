@@ -30,13 +30,14 @@ oyun -> SaveData (cihaz, her zaman önce) -> Bulut.sync -> POST /api/kayit -> Up
 - Rapor açılınca 0013 döneminin numara kayıtları (1-13) silinir; liste dışı başka kayıt silinmez.
 - PIN yoktur: başkasının adıyla girilebilir, sahte ilerleme eklenebilir; ama var olan ilerleme silinemez.
 - Rapor ve sıfırlama öğretmen şifresi ister; IP başına 10 dakikada 10 yanlış deneme.
-- Şifre: Vercel ortam değişkeni `TEACHER_PASSWORD`; yoksa `ADMIN_PASSWORD`. `ADMIN_PASSWORD` internetsiz (yalnız cihaz) raporu açar.
+- Şifre yalnız Vercel ortam değişkeni `TEACHER_PASSWORD`'dedir; depoda ve sitede bulunmaz. Tanımlı değilse öğretmen işlemleri 503
+  (`sifre-tanimsiz`) döner, öğrenci eşitlemesi sürer. İnternetsiz rapor yoktur.
 
 ## Kurulum (Vercel)
 
 1. Proje > Storage > Upstash Redis (Marketplace) > ücretsiz plan > projeye bağla. Ortam değişkenleri kendiliğinden gelir
    (`..._REST_API_URL` ve `..._REST_API_TOKEN`, ya da `..._REDIS_REST_URL` ve `..._REDIS_REST_TOKEN`).
-2. İsteğe bağlı: Settings > Environment Variables > `TEACHER_PASSWORD`.
+2. Zorunlu: Settings > Environment Variables > `TEACHER_PASSWORD` (Production, Sensitive; en çok 40 karakter, uzun ve tahmin edilemez).
 3. Yeniden yayınla (push ya da Redeploy).
 
 Redis anahtarları: `kk:kayit` (hash: kod -> JSON), `kk:yanlis:<ip>` (yanlış şifre sayacı, 10 dk).

@@ -288,12 +288,6 @@
     return remote ? window.Birlestir.merge(local, remote) : local;
   }
 
-  function localPasswordOk(pw) {
-    var expected = window.ADMIN_PASSWORD == null ? '' : String(window.ADMIN_PASSWORD);
-    // Büyük/küçük harf ve i/İ/ı/I farkı önemli değildir
-    return !!expected && normName(pw) === normName(expected);
-  }
-
   function showReport() {
     state = 'report';
     run = null;
@@ -1356,12 +1350,8 @@
       syncNow();
     },
     onAdminLogin: function (pw) {
-      function local(st) {
-        if (!localPasswordOk(pw)) { UI.showLoginError('admin', 'Şifre yanlış.'); return; }
-        cloud = { state: st, pw: pw, records: null, time: null };
-        showReport();
-      }
-      if (!window.Bulut || !window.Bulut.enabled) { local('none'); return; }
+      // Şifre yalnız sunucudadır: internet olmadan rapor açılmaz
+      if (!window.Bulut || !window.Bulut.enabled) { UI.showLoginError('admin', 'Öğretmen girişi yalnız internetteki sitede yapılır.'); return; }
       if (!String(pw || '')) { UI.showLoginError('admin', 'Şifre yanlış.'); return; }
       UI.setLoginBusy(true);
       window.Bulut.report(pw).then(function (r) {
@@ -1370,7 +1360,8 @@
         if (r.status === 200 && r.records) { cloudResult(r, pw); showReport(); }
         else if (r.status === 401) UI.showLoginError('admin', 'Şifre yanlış.');
         else if (r.status === 429) UI.showLoginError('admin', 'Çok fazla yanlış deneme. 10 dakika sonra yeniden dene.');
-        else local(r.status === 503 ? 'none' : 'down');
+        else if (r.status === 503) UI.showLoginError('admin', 'Sunucu ayarı eksik: veritabanı ya da öğretmen şifresi tanımlı değil.');
+        else UI.showLoginError('admin', 'İnternetteki sunucuya ulaşılamadı. Bağlantıyı denetleyip tekrar dene.');
       });
     },
     onReportBack: function () { cloud = { state: 'none', pw: '', records: null, time: null }; showMenu(); },
@@ -1497,7 +1488,7 @@
     resume: resume,
     closeTeacher: closeTeacher,
     removeOldNumbers: removeOldNumbers,
-    _test: { openFlag: openFlag, findAvatar: findAvatar },
+    _test: { openFlag: openFlag, findAvatar: findAvatar, showReport: showReport },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

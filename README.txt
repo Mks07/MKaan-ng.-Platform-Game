@@ -48,9 +48,11 @@ Girişi ve Öğretmen Girişi.
   avatar alır.
 
 Öğretmen (Admin) Girişi:
-- Şifre data/students.js içindeki window.ADMIN_PASSWORD satırındadır.
+- Öğretmen girişi yalnız internetteki sitede yapılır; internet yokken ve
+  index.html çift tıklanarak açıldığında rapor açılmaz.
+- Şifre oyun dosyalarında yoktur. Değiştirmek için Vercel > Settings >
+  Environment Variables > TEACHER_PASSWORD, ardından Redeploy.
   Büyük/küçük harf fark etmez.
-  Şifreyi değiştirmek için o satırda tırnak içini düzenleyin.
 - Rapor ekranında 5. Sınıf ve 4. Sınıf sekmeleri vardır. Her öğrenci için şunlar görünür: bitirdiği bölüm sayısı,
   toplam yıldız, toplam puan, deneme sayısı, yanlış cevap sayısı, son oynama
   tarihi ve her bölümde aldığı yıldız (1–16 numaralı sütunlar).

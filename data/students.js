@@ -6,5 +6,3 @@ window.STUDENTS = [
   "HİRANUR", "MELEK", "MUHAMMED FECRİ", "MUHAMMED KAAN", "NURSELİN", "VEFA", "YİĞİT", "YUSUF", "MARAL"
 ];
 
-// Öğretmen (admin) girişi şifresi. Değiştirmek için tırnak içini düzenleyin.
-window.ADMIN_PASSWORD = "shanks.07";

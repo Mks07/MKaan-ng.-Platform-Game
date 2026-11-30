@@ -76,7 +76,7 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/game.js` | Durum makinesi ve oyun kuralları (`Game`) |
 | `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |
 | `data/words4.js`, `data/sentences4.js` | 4. sınıf içeriği ve ipuçları |
-| `data/students.js`, `data/students4.js`, `data/names.js`, `data/avatars.js`, `data/avatars5.js`, `data/genders.js` | **Gizli**: gerçek öğrenci adları, şifre |
+| `data/students.js`, `data/students4.js`, `data/names.js`, `data/avatars.js`, `data/avatars5.js`, `data/genders.js` | **Gizli**: gerçek öğrenci adları |
 | `tests/calistir.sh`, `tests/test.js`, `tests/sunucu.js`, `tests/ses.js`, `tests/degerlendir.pl` | Başsız Edge testi ve ekran görüntüsü |
 
 ## Değişmez kurallar
@@ -95,6 +95,7 @@ Toplu içerik değişikliği tek kayıttır.
 
 ## Gizlilik
 
+- Öğretmen şifresi hiçbir dosyaya yazılmaz; yalnız Vercel ortam değişkenindedir (`docs/ORTAK-KAYIT.md`).
 - Hiçbir MD'ye ya da `README.txt`'ye öğrenci adı ya da şifre yazma. Yalnız veri biçimini anlat.
 - Gizli veri dosyalarını iş gerektirmedikçe okuma; okursan içeriğini ekrana ve belgeye taşıma.
 - Oyun içi ekran görüntülerinde canavar etiketleri ad gösterir: projeye ya da belgeye koyma.

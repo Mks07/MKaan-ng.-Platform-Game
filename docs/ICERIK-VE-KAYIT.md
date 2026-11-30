@@ -69,7 +69,7 @@ Ham alanlar: `id`, `themeId`, `name`, `wordCount`, `distractors` (okunmaz), `mix
 
 | Dosya | Biçim |
 |---|---|
-| `data/students.js` | `STUDENTS`: ad dizisi; `ADMIN_PASSWORD`: metin |
+| `data/students.js` | `STUDENTS`: ad dizisi |
 | `data/students4.js` | `STUDENTS_4`: ad dizisi (hepsi rakamsa numarayla giriş; boşsa serbest), `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` (listeden türetilir) |
 | `data/names.js` | `ENEMY_NAMES`: canavar adı dizisi (canavar sayısını belirler) |
 | `data/genders.js` | `STUDENT_GENDERS`: ad -> `"kiz"` / `"erkek"`; yazılmayan nötr insan avatarı alır (`makeAvatar`) |

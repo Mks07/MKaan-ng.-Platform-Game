@@ -47,7 +47,7 @@ function parse(text) {
   try { return text ? JSON.parse(text) : null; } catch (e) { return null; }
 }
 
-// ---- Öğrenci listesi ve şifre: oyunun veri dosyalarından ----
+// ---- Öğrenci listesi: oyunun veri dosyalarından (şifre orada yoktur) ----
 var cache = null;
 function lists() {
   if (cache) return cache;
@@ -58,17 +58,18 @@ function lists() {
   var ids = {};
   (w.STUDENTS || []).forEach(function (n) { ids[B.idFor(n, 5)] = true; });
   (w.STUDENTS_4 || []).forEach(function (n) { ids[B.idFor(n, 4)] = true; });
-  cache = { ids: ids, password: w.ADMIN_PASSWORD || "" };
+  cache = { ids: ids };
   return cache;
 }
 
 function passwordOk(pw) {
-  // Vercel ortam değişkeni TEACHER_PASSWORD varsa o geçerlidir
-  var expected = process.env.TEACHER_PASSWORD || lists().password;
-  return !!expected && typeof pw === "string" && pw.length <= 80 && B.normName(pw) === B.normName(expected);
+  var expected = process.env.TEACHER_PASSWORD;
+  return typeof pw === "string" && pw.length <= 80 && B.normName(pw) === B.normName(expected);
 }
 
+// Şifre yalnız Vercel ortam değişkeni TEACHER_PASSWORD'dedir; tanımlı değilse öğretmen girişi kapalıdır (503)
 async function teacher(req, pw) {
+  if (!B.normName(process.env.TEACHER_PASSWORD || "")) return 503;
   var h = req.headers || {};
   var ip = String(h["x-real-ip"] || h["x-forwarded-for"] || "?").split(",")[0].trim().slice(0, 60);
   var key = "kk:yanlis:" + ip;
@@ -91,7 +92,7 @@ async function handle(req) {
 
   if (body.op === "report") {
     var s = await teacher(req, body.pw);
-    if (s !== 200) return [s, { error: "sifre" }];
+    if (s !== 200) return [s, { error: s === 503 ? "sifre-tanimsiz" : "sifre" }];
     var flat = (await redis(["HGETALL", HASH])) || [], known = lists().ids, records = {}, stale = [];
     OLD_NUMBERS.forEach(function (x) { if (!known[x] && flat.indexOf(x) >= 0) stale.push(x); });
     if (stale.length) await redis(["HDEL", HASH].concat(stale));
@@ -101,7 +102,7 @@ async function handle(req) {
 
   if (body.op === "resetAll") {
     var sa = await teacher(req, body.pw);
-    if (sa !== 200) return [sa, { error: "sifre" }];
+    if (sa !== 200) return [sa, { error: sa === 503 ? "sifre-tanimsiz" : "sifre" }];
     var all = (await redis(["HGETALL", HASH])) || [], cur0 = {}, gone = [], set = [], fresh0 = {};
     for (var j = 0; j + 1 < all.length; j += 2) {
       if (Object.prototype.hasOwnProperty.call(lists().ids, all[j])) cur0[all[j]] = B.sanitize(parse(all[j + 1]));
@@ -130,7 +131,7 @@ async function handle(req) {
   }
   if (body.op === "reset") {
     var st = await teacher(req, body.pw);
-    if (st !== 200) return [st, { error: "sifre" }];
+    if (st !== 200) return [st, { error: st === 503 ? "sifre-tanimsiz" : "sifre" }];
     var cur = B.sanitize(parse(await redis(["HGET", HASH, id])));
     var fresh = B.defaults();
     fresh.epoch = cur.epoch + 1;

@@ -1,9 +1,9 @@
 // api/kayit.js'i tarayıcıda çalıştırmak için sahte Node ortamı ve bellekte Redis (yalnız test).
-// Gerçek veri dosyaları okunmaz: öğrenci listesi oyunun globallerinden, şifre deneme değeridir.
+// Gerçek veri dosyaları okunmaz: öğrenci listesi oyunun globallerinden, şifre deneme değeridir (dosyadaki eski şifre geçersiz sayılmalı).
 (function () {
   "use strict";
   var srv = window.__srv = { password: "Deneme.Sifre9", off: false, offline: false, handler: null };
-  var db = {}, env = { KV_REST_API_URL: "https://sahte", KV_REST_API_TOKEN: "t" };
+  var db = {}, env = { KV_REST_API_URL: "https://sahte", KV_REST_API_TOKEN: "t", TEACHER_PASSWORD: srv.password };
 
   function run(c) {
     var k = c[1], h;
@@ -19,6 +19,7 @@
     throw new Error("sahte redis: " + c[0]);
   }
   srv.redis = run;
+  srv.setPassword = function (p) { if (p) env.TEACHER_PASSWORD = p; else delete env.TEACHER_PASSWORD; };
   srv.fetch = function (url, opt) {
     var r = run(JSON.parse(opt.body));
     return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ result: r }); } });
@@ -34,7 +35,7 @@
         readFileSync: function (f) {
           return /students4/.test(f)
             ? "window.STUDENTS_4 = " + JSON.stringify(window.STUDENTS_4)
-            : "window.STUDENTS = " + JSON.stringify(window.STUDENTS) + "; window.ADMIN_PASSWORD = " + JSON.stringify(srv.password);
+            : "window.STUDENTS = " + JSON.stringify(window.STUDENTS) + "; window.ADMIN_PASSWORD = \"EskiSifre\"";
         }
       };
       if (name === "path") return { join: function () { return [].slice.call(arguments).join("/"); } };
