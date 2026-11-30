@@ -73,7 +73,8 @@
     LEVELS.forEach(function (lv, i) {
       var L = "B" + lv.id + ": ", bad = [];
       var W = lv.map[0].length;
-      if (lv.map.length !== 27) bad.push("satir " + lv.map.length);
+      var off = lv.vine ? lv.vine.extra : 0; // sarmaşık satırları
+      if (lv.map.length !== 27 + off) bad.push("satir " + lv.map.length);
       if (lv.map.some(function (r) { return r.length !== W; })) bad.push("uzunluk");
       var j = lv.map.join("");
       var cnt = function (ch) { return j.split(ch).length - 1; };
@@ -82,7 +83,7 @@
       lv.map.forEach(function (r, y) { var k = r.indexOf("F"); if (k >= 0) { fr = y; fc = k; } });
       for (var c = fc; c < fc + 13; c++) {
         if (lv.map[fr + 1][c] !== "#") bad.push("okul zemini " + c);
-        for (var y = 12; y <= fr; y++) if (c > fc && lv.map[y][c] !== ".") bad.push("okul alani dolu " + c + "," + y + lv.map[y][c]);
+        for (var y = 12 + off; y <= fr; y++) if (c > fc && lv.map[y][c] !== ".") bad.push("okul alani dolu " + c + "," + y + lv.map[y][c]);
       }
       var g = lv.gateCols;
       var e0 = explore(lv, { noBricks: true, open: 0 });
@@ -120,6 +121,8 @@
       if (cnt("*") < 6) bad.push("yildiz az " + cnt("*"));
       if (lv.timeLimit !== 240) bad.push("sure " + lv.timeLimit);
       if (maxCol(eb.seen) < fc + 8) bad.push("okula varilamiyor (tuglali) " + maxCol(eb.seen) + "/" + fc);
+      // sarmaşık alanına zıplayarak çıkılamaz
+      [e2, eb].forEach(function (e) { for (var y = 0; y < off; y++) for (var x = 0; x < W; x++) if (e.seen[x + "," + y] && lv.map[y][x] === "-") bad.push("sarmasiksiz cikiliyor " + x + "," + y); });
       // balonlar
       var miss = [];
       e2.bubbles.forEach(function (b) {
@@ -137,7 +140,7 @@
       // gökyüzü
       var sky = lv.regions.map(function (reg) {
         var tot = 0, hit = 0, top = 99;
-        for (var y = 0; y < 12; y++) for (var x = reg.start; x <= reg.end; x++) if (lv.map[y][x] === "-") {
+        for (var y = off; y < off + 12; y++) for (var x = reg.start; x <= reg.end; x++) if (lv.map[y][x] === "-") {
           tot++;
           if (e2.seen[x + "," + y]) { hit++; top = Math.min(top, y); }
         }
@@ -312,6 +315,55 @@
     log("piksel avatar: " + sel + "/" + Object.keys(A5).length + " bozuk=" + badPx + " listede yok=" + unl + " cizilmeyen=" + lost + " 4. sinifta=" + leak);
     var missing = STUDENTS.filter(function (s) { return !STUDENT_GENDERS[s]; }).length;
     log("turu yazilmamis ogrenci: " + missing + " fazla: " + Object.keys(STUDENT_GENDERS).filter(function (g) { return STUDENTS.indexOf(g) < 0; }).length);
+  }
+
+  // Sarmaşık (js/vine.js): tuğla, tırmanma, kelimeler, düşünce kapanma
+  function vineTests() {
+    var o = [], w, p, r, v, f, x;
+    function fresh() {
+      Grades.set(5); Game.startLevel(0);
+      r = Game.run; w = r.world; p = w.player; v = w.vine; w.enemies = [];
+    }
+    function under() { p.x = v.x - p.w / 2; p.y = v.groundY - p.h; p.vx = p.vy = 0; I.reset(); step(5); }
+    function hit() { I.jump = true; I.jumpPressed = true; step(20); I.reset(); step(40); }
+    function climb(n) { I.jump = true; for (f = 0; f < n && v.state !== "arrived"; f++) step(1); I.reset(); step(10); return f; }
+    fresh(); under();
+    climb(60); o.push("tuglasiz=" + v.state + "/" + (p.y > v.groundY - 160));
+    fresh(); under(); hit(); o.push("vurunca=" + v.state);
+    step(200); o.push("buyudu=" + v.state);
+    under(); I.right = true; I.jump = true; step(20); o.push("kosarken=" + !!p.climbing); I.reset();
+    under(); I.jump = true; step(60); I.reset(); step(30);
+    var y0 = p.y; step(60); o.push("asili=" + (!!p.climbing && p.y === y0));
+    I.left = true; step(40); I.reset(); step(60); o.push("birakti=" + !p.climbing + "/" + v.state);
+    under(); climb(600); o.push("tepe=" + v.state + " ayakta=" + (p.onGround && p.y + p.h === v.topY));
+    step(200);
+    o.push("kelime=" + r.vine.words.length + " hud=" + /Sarmaşık/.test(document.getElementById("hud-stage").textContent) + " hedefte=" + r.vine.words.filter(function (a) { return r.targets.indexOf(a) >= 0; }).length);
+    function bump(b) {
+      p.x = b.cx - p.w / 2; p.y = (Math.floor(b.cy / T) + 4) * T - p.h; p.vx = p.vy = 0; p.onGround = false; I.reset(); step(4);
+      I.jump = true; I.jumpPressed = true; step(30); I.reset(); step(30);
+    }
+    function bubble(right) {
+      var t = r.vine.words[r.vine.i].en;
+      return r.vine.bubbles.filter(function (b) { return b.state === "idle" && (b.word.en === t) === right; })[0];
+    }
+    w.stars.forEach(function (s) { s.taken = true; });
+    var s0 = r.score, l0 = r.lives;
+    bump(bubble(true)); o.push("dogru=+" + (r.score - s0) + "/" + r.vine.i);
+    s0 = r.score; bump(bubble(false)); o.push("yanlis=+" + (r.score - s0) + "/" + r.vine.i + " can=" + (r.lives - l0) + " hata=" + r.errors);
+    for (x = 0; x < 12 && !r.vine.over; x++) { step(100); bump(bubble(true)); }
+    o.push("bitti=" + r.vine.over + "/" + r.vine.right + " kalan=" + r.vine.bubbles.filter(function (b) { return b.state === "idle"; }).length + " asama=" + r.phase + "/" + r.qIndex);
+    // Düşme
+    fresh(); under(); hit(); step(200); under(); climb(600); step(60);
+    p.x = 26.5 * T; step(200);
+    o.push("dusunce=" + v.state + "/" + r.vine.over + " can=" + (r.lives - CONFIG.LIVES));
+    step(150); under(); climb(400); o.push("tekrar=" + v.state + "/" + (p.y > v.groundY - 160));
+    fresh(); under(); hit(); step(200); under(); I.jump = true; step(60); p.takeHit(null); o.push("hasar=" + !p.climbing); I.reset(); step(60);
+    fresh(); o.push("yeniden=" + v.state + "/" + r.vine.i);
+    p.setBig(true, w); under(); hit(); step(200); under(); climb(600); o.push("buyuk=" + v.state);
+    var n5 = LEVELS.filter(function (l) { return l.vine; }).length; Grades.set(4);
+    o.push("bolum=" + n5 + "/" + LEVELS.filter(function (l) { return l.vine || l.map.join("").indexOf("Y") >= 0; }).length);
+    Grades.set(5);
+    log("sarmasik: " + o.join(" "));
   }
 
   function groundUnder(w, b) {
@@ -813,7 +865,7 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); featureTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
+      try { staticTests(); contentTests(); brickTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
       catch (e) { log("ISTISNA " + e.stack); }
       speechTests().then(cloudTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
@@ -867,6 +919,16 @@
       p.x = w.flag.x - 92; p.y = w.flag.baseY - p.h; p.vx = 220; p.onGround = true; w.snapCamera();
       for (var fq = 0; fq < 120 && !w.entering; fq++) { I.right = true; I.jump = true; I.jumpPressed = fq === 0; step(1); }
       step(12);
+    }
+    if (sc === "vineleft") {
+      w.enemies = []; w.vine.state = "arrived"; p.x = 2 * T; p.y = run.level.map.length && 9 * T - p.h; w.snapCamera(); step(60);
+    }
+    if (sc === "vinebrick" || sc === "vinegrow" || sc === "vineclimb" || sc === "vinetop") {
+      var vn = w.vine; w.enemies = [];
+      p.avatar = Entities.makeAvatar("Deneme", "kiz");
+      p.x = vn.x - p.w / 2 - (sc === "vinebrick" ? 70 : 0); p.y = vn.groundY - p.h; w.snapCamera(); step(10);
+      if (sc !== "vinebrick") { I.jump = true; I.jumpPressed = true; step(20); I.reset(); step(sc === "vinegrow" ? 22 : 100); }
+      if (sc === "vineclimb" || sc === "vinetop") { I.jump = true; step(sc === "vineclimb" ? 130 : 400); I.reset(); step(200); }
     }
     if (sc === "avatars") {
       w.enemies = []; w.bubbles = [];

@@ -6,7 +6,7 @@ Fizik sabitlerinin **değerleri yalnız bu belgede** ve `js/config.js`'te yazıl
 
 ```
 levels.js (elle, 15 satır) -> stages.js (3 aşama yan yana, 15 satır)
-  -> sky.js (üste 12 satır = 27 satır; sağa okul alanı) -> World.fromLevel
+  -> sky.js (üste 12 satır = 27 satır; sağa okul alanı) -> vine.js (yalnız 1. bölüm, üste ek satır) -> World.fromLevel
 ```
 
 Dönüşüm yükleme anında, LEVELS üzerinde yerinde yapılır. `level.skyRows` dünyada `world.baseRow` olur:
@@ -24,6 +24,7 @@ Satır 0 en üsttedir. "Katı" sütunu oyuncu içindir (`isFullSolid`).
 | `S` | kırılmaz taş | evet | stages (`=` yerine) |
 | `-` | tek yönlü ahşap bulut | yalnız üstten | sky |
 | `M` | hamburger tuğla: alttan kırılınca `setBig` (bölümde 1 tane; ilk aşamanın ilerisinde, bir tuğla sırasının 4 satır üstünde; tuğlalar kırılsa da yanındaki `-` basamaktan yetişilir) | evet | sky (`placeBurger`) |
+| `Y` | sarmaşık tuğlası (`docs/SARMASIK.md`; yalnız 5. sınıf 1. bölüm) | evet | vine |
 | `B` | gökyüzü bonus balonu (bölgede 3 tane) | - | sky |
 | `*` | toplanan yıldız (`POINTS_STAR`) | - | sky |
 | `G` | aşama kapısı sütunu | kapalıyken (göğün üstünde de) | stages, sky |
@@ -91,12 +92,12 @@ Gökyüzü yolunun boşluğuna denk gelirse yol köprüyle sürer. Yerler `lv.te
 | `CRUMBLE_DELAY` | 0,5 sn | `CRUMBLE_RESPAWN` | 3 sn |
 | `WRONG_COOLDOWN` | 1,5 sn | `POINTS_CORRECT` | 100 |
 | `POINTS_PER_SECOND` | 5 | `LEVEL_TIME` | 240 sn |
-| `BIG_W` x `BIG_H` | 28 x 35 | `POINTS_BONUS` / `POINTS_STAR` | 200 / 10 |
+| `BIG_W` x `BIG_H` | 28 x 35 | `POINTS_BONUS` / `POINTS_STAR` / `POINTS_VINE` | 200 / 10 / 100 |
 
 ## Çarpışma
 
 - Önce `moveX`, sonra `moveY`. Kafa birden çok karoya çarparsa gövde ortasına en yakın karo sayılır (`bumpCol`, `bumpRow`).
-- `isFullSolid`: `#`, `=`, `S`, `M`, kapalı `G`; sol ve sağ dış katı. Harita üstünde yalnız kapalı kapı sütunu katı.
+- `isFullSolid`: `#`, `=`, `S`, `M`, `Y`, kapalı `G`; sol ve sağ dış katı. Harita üstünde yalnız kapalı kapı sütunu katı.
 - `isSolid` (canavar ve yerleşim): aynı karolar + ayakta duran `C`; harita üstü ve altı boş.
 - `isOneWayTile`: yalnız `-`. Canavarlar `-` karosunu görmez, içinden geçer.
 - Üstten basılan nesneler `world.oneWay` listesindedir (platformlar, çöken bloklar).

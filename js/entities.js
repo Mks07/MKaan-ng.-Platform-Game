@@ -913,6 +913,7 @@
           case "S": tile = "S"; break;
           case "-": tile = "-"; break;
           case "M": tile = "M"; break;
+          case "Y": tile = "Y"; break; // sarmaşık tuğlası (js/vine.js)
           case "*":
             w.stars.push({ x: tx + 6, y: ty + 6, w: T - 12, h: T - 12, taken: false });
             break;
@@ -1001,7 +1002,7 @@
     if (row >= this.rows) return false;
     var t = this.tiles[row][col];
     if (t === "G") return !this.gateOpenCols[col];
-    return t === "#" || t === "=" || t === "S" || t === "M";
+    return t === "#" || t === "=" || t === "S" || t === "M" || t === "Y";
   };
 
   // "-" : yalnızca üstten basılan gökyüzü platformu (alttan içinden geçilir)
@@ -1195,7 +1196,7 @@
     if (col < 0 || col >= this.cols) return true;
     if (row < 0 || row >= this.rows) return false;
     var t = this.tiles[row][col];
-    if (t === "#" || t === "=" || t === "S" || t === "M") return true;
+    if (t === "#" || t === "=" || t === "S" || t === "M" || t === "Y") return true;
     if (t === "G") return !this.gateOpenCols[col];
     var cb = this.crumbleAt[col + "," + row];
     return !!(cb && cb.isSurface());

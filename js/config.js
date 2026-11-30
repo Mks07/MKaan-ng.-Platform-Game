@@ -37,6 +37,7 @@ window.CONFIG = {
   WRONG_COOLDOWN: 1.5,   // yanlış balona tekrar dokunma beklemesi (s)
   POINTS_CORRECT: 100,
   POINTS_BONUS: 200,     // gökyüzü bonus sorusu
+  POINTS_VINE: 100,      // sarmaşığın tepesindeki her doğru kelime
   POINTS_STAR: 10,       // gökyüzü yıldızı
   POINTS_PER_SECOND: 5,
   SPEECH_STAGE: true     // 4. sınıf telaffuz aşaması herkese açık mı (kapalıyken ?telaffuz=1 ile denenir)

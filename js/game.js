@@ -452,6 +452,7 @@
 
     setupPhase(0);
     setupBonus();
+    setupVine();
     pushHUD();
   }
 
@@ -506,6 +507,85 @@
       run.hintTimer = 2;
       run.hintId = (run.hintId || 0) + 1;
     }
+  }
+
+  // ---------- Sarmaşık (js/vine.js, docs/SARMASIK.md) ----------
+  // Tepede her platformda bir kelime; sorulan Türkçe kelimenin İngilizcesine kafa vurulur. Can ve errors değişmez.
+  // Yanlışta o soru puansız geçer. Düşünce biter.
+  function setupVine() {
+    var w = run.world, T = C.TILE || 36;
+    run.vine = null;
+    if (!w.vine) return;
+    var pool = shuffle(uniqueWords(run.theme.words).filter(function (x) { return run.targets.indexOf(x) < 0; }));
+    var spots = w.vine.spec.bubbles.slice(0, pool.length);
+    var bs = spots.map(function (s, i) {
+      var b = new window.Entities.WordBubble(s.col * T + T / 2, s.row * T + T / 2);
+      b.bonus = b.vine = true;
+      b.setText(pool[i].en, pool[i]);
+      b.state = 'idle';
+      w.bubbles.push(b);
+      return b;
+    });
+    run.vine = { bubbles: bs, words: shuffle(pool.slice(0, bs.length)), i: 0, right: 0, over: false };
+  }
+
+  function vineActive() {
+    return !!(run.vine && !run.vine.over && run.world.vine && run.world.vine.state === 'arrived');
+  }
+
+  function handleVine(b) {
+    var v = run.vine;
+    if (!vineActive() || !b.word) return;
+    var w = v.words[v.i];
+    if (b.word.en === w.en) {
+      var pts = C.POINTS_VINE || 100;
+      run.score += pts;
+      run.bonusPoints += pts;
+      v.right++;
+      run.world.addPopup(b.cx, b.cy - 30, '+' + pts);
+      try { b.markCorrect(); } catch (e) { err('bubble.markCorrect() hata verdi.', e); }
+      S('correct');
+      S('speak', w.en, 'en-US');
+      run.learned.push(w);
+    } else {
+      v.bubbles.forEach(function (x) { if (x.word && x.word.en === w.en) x.state = 'gone'; });
+      try { b.flashWrong(); } catch (e) { err('bubble.flashWrong() hata verdi.', e); }
+      S('wrong');
+      run.hintText = w.tr + ' = ' + w.en + ' (can gitmedi)';
+      run.hintTimer = 2;
+      run.hintId = (run.hintId || 0) + 1;
+    }
+    v.i++;
+    if (v.i >= v.words.length) {
+      v.over = true;
+      v.bubbles.forEach(function (x) { if (x.state === 'idle') x.state = 'gone'; });
+      run.noticeText = '🌿 Sarmaşık bitti: ' + v.right + '/' + v.words.length + ' doğru! Aşağı atlayabilirsin.';
+      run.noticeTimer = 4;
+    }
+  }
+
+  function vineEvents() {
+    var v = run.world.vine;
+    if (!v) return;
+    v.events.splice(0).forEach(function (e) {
+      if (e === 'sprout') {
+        S('grow');
+        run.noticeText = '🌿 Sarmaşığa gel, zıplamayı basılı tut!';
+        run.noticeTimer = 4;
+      } else if (e === 'arrive') {
+        S('gate');
+        run.noticeText = '🌿 Kelimeleri bul! Düşersen geri çıkamazsın.';
+        run.noticeTimer = 2.5;
+      } else if (e === 'fall') {
+        S('crumble');
+        if (run.vine) {
+          run.vine.over = true;
+          run.vine.bubbles.forEach(function (x) { if (x.state === 'idle') x.state = 'gone'; });
+        }
+        run.noticeText = '🍂 Sarmaşık kurudu. Yoluna devam et!';
+        run.noticeTimer = 2.5;
+      }
+    });
   }
 
   // Can kaybında büyümüş karakter küçülür
@@ -885,6 +965,7 @@
   }
 
   function handleBubble(b) {
+    if (b.vine) { handleVine(b); return; }
     if (b.bonus) { handleBonus(b); return; }
     var e = entryOf(b);
     if (!e) return;
@@ -1018,7 +1099,11 @@
     else if (run.phase === 1) progress = run.fIndex + '/' + run.fillQs.length;
     else progress = 'Cümle ' + Math.min(run.sIndex + 1, run.sentences.length) + '/' + run.sentences.length;
 
-    if (run.allFound) {
+    if (vineActive()) progress = run.vine.i + '/' + run.vine.words.length;
+    if (vineActive() && run.hintTimer <= 0 && run.noticeTimer <= 0) {
+      var vw = run.vine.words[run.vine.i];
+      t = { key: 'v:' + run.vine.i, kind: 'ask', label: '🌿 Bul:', word: vw.tr, emoji: vw.emoji || '' };
+    } else if (run.allFound && !vineActive()) {
       t = { key: 'flag', kind: 'flag', text: 'Bayrağa zıpla, okula gir! 🚩🏫' };
     } else if (run.hintTimer > 0) {
       t = { key: 'hint:' + run.phase + ':' + run.errors + ':' + (run.hintId || 0), kind: 'hint', text: run.hintText };
@@ -1049,7 +1134,7 @@
       time: run.timeLimit > 0 ? run.timeLeft : null,
       progress: progress,
       stage: 'Aşama ' + (run.speech ? run.phases + 1 : run.phase + 1) + '/' + (run.phases + (speechOn() ? 1 : 0)) + ' · ' +
-        (run.speech ? 'Telaffuz' : PHASE_NAMES[run.phase] || ''),
+        (run.speech ? 'Telaffuz' : vineActive() ? 'Sarmaşık' : PHASE_NAMES[run.phase] || ''),
       target: t
     });
   }
@@ -1209,6 +1294,7 @@
     }
 
     if (run.noticeTimer > 0) run.noticeTimer = Math.max(0, run.noticeTimer - dt);
+    vineEvents();
 
     checkTeachers();
     if (state !== 'playing') return;

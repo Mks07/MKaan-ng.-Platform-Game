@@ -87,6 +87,8 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 sesli okuma. Yanlış: yalnız o bonus kapanır; can ve `errors` değişmez. Hiç çıkılmasa da bölüm biter; aşamalar bittikten
 sonra da seçilebilir. Bonus balonları (`b.bonus`) `phaseBubbles` içine girmez.
 
+Sarmaşık bonusu: `docs/SARMASIK.md`.
+
 ## Müzeyyen Hoca (yalnız 4. sınıf)
 
 Her aşama bölgesinde, yerden 2 satır yukarıdaki kendi bulutunda bir öğretmen bekler (`docs/HARITA-VE-FIZIK.md`).

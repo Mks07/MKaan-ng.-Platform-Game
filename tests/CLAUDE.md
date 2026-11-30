@@ -11,7 +11,7 @@ TEST_OUT=/yol bash tests/calistir.sh test        # başka çıktı klasörü
 ```
 
 4. sınıf: `shot4-<bölüm>-<sahne>`. Dik telefon (döndürülmüş): sona `-dik`, `WS=500,900`.
-Sahneler: login, map, report, teacher, card, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, pause, avatars, avatars5, avatar5oyun (ve `shot-1-menu`).
+Sahneler: login, map, report, teacher, card, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, pause, vinebrick, vinegrow, vineclimb, vinetop, vineleft, avatars, avatars5, avatar5oyun (ve `shot-1-menu`).
 Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi olabilir; projeye koyma.
 
 ## Çıktıyı okuma
@@ -36,6 +36,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `staticTests`: satır sayısı ve uzunluk, P/F, okul alanı, kapıların aşılamaması, tuğlalı ve tuğlasız
   ulaşılabilirlik (gerçek `Player.update` ile `explore`; hamburgere vurma tuğlalı ve tuğlasız, `hamburger=sütun/kapı`), balon erişimi, gökyüzü erişimi (yalnız rapor).
 - `featureTests`: hamburger, küçülme, yıldız, bonus, bayrak puanı, avatar, piksel avatar (`piksel avatar: n/n`, kalanlar 0).
+- `vineTests`: sarmaşık (`sarmasik` satırı).
 - `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
 - `gradeTests`: girişler, duraklatta çıkış, şifre, ayrı kayıt, rapor. `teacherTests`: Müzeyyen Hoca. `screenTests`: döndürme.
 - `cloudTests`: `tests/sunucu.js` ile gerçek `api/kayit.js` ve bellekte Redis (`sunucu`, `istemci` satırları).
@@ -49,4 +50,4 @@ dokunmatik, mobil yerleşim. Hareketli platform ve çöken blok `explore`'da dur
 ## Tuzaklar
 
 - `index.html` içindeki `<head>`, `<script src="js/bulut.js"></script>` ya da `<script src="js/game.js"></script>` yazımı değişirse düzenek bozulur.
-- 27 satır ve 12 gök satırı `test.js`'te elle yazılıdır; `SKY_ROWS` değişirse güncelle.
+- 27 satır ve 12 gök satırı (1. bölümde + `lv.vine.extra`) `test.js`'te elle yazılıdır; `SKY_ROWS` değişirse güncelle.

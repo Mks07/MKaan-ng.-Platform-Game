@@ -141,6 +141,9 @@ Telaffuz (4. sınıf): Bölüm sonunda öğrenci kelimeyi dinler, mikrofona söy
 Süre, bonus ve avatar:
   Her bölümün süresi 4 dakikadır (js/config.js, LEVEL_TIME).
   Gökyüzü isteğe bağlıdır: yıldız 10, altın balonlu bonus sorusu 200 puan.
+  Sarmaşık (5. sınıf 1. bölüm, 1. aşama): filizli yeşil tuğlaya alttan vurun.
+  Sarmaşıkta zıpla tuşunu basılı tutan tırmanır. Tepede doğru kelime 100 puan;
+  düşen öğrenci o denemede geri çıkamaz.
   Bonusta yanlış cevap can götürmez. Yukarı çıkılmasa da bölüm biter.
   Hamburger ilk aşamanın ilerisinde, tuğlaların üstündedir: tuğlaya çıkıp zıplayın.
   Hamburger tuğlaya alttan vuran karakter büyür, can kaybedince küçülür.

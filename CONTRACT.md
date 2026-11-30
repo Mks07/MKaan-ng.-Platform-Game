@@ -148,6 +148,7 @@ DOM butonları: `btn-left`, `btn-right`, `btn-jump` (`btn-pause` UI'dadır).
 - `Player` olayları (Game okur, sıfırlar): `hurt`, `fellOut`, `jumped`, `brickBroken`, `stomped`, `crumbled`, `landed`, `grew`, `starsGot`; `setBig(bool, world)`.
 - `World`: `breakBrick` kırılan karonun karakterini (`=` / `M`) ya da `false` döndürür; `flagPoints()`, `addPopup(x, y, metin, renk)`, `startEntering(bayraktaDur)`, `stars`, `popups`, `bonusSigns`.
 - `Entities.makeAvatar(ad, tur)` avatar renklerini ve `hairStyle` döndürür.
+- `world.vine` (yoksa `null`): `state`, `spec` (`lv.vine`), `events` (Game okur: `sprout`, `arrive`, `fall`). `Player.climbing`.
   Diğer: `name`, `avatar`, `invuln`, `onGround`, `jumpFromX`, `takeHit(kaynak)`.
 - `Enemy` / `Monster`: `alive`, `squashed`, `squash()`, `name`, `palette`, `friendly`, `speed`.
 - `WordBubble`: `text`, `word`, `state` (`idle`, `correct`, `gone`), `cooldown`, `highlight`,
