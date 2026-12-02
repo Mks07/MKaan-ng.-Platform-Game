@@ -17,7 +17,8 @@
     report: 'screen-report',
     teacher: 'screen-teacher',
     speech: 'screen-speech',
-    feedback: 'screen-feedback'
+    feedback: 'screen-feedback',
+    fightsel: 'screen-fightsel'
   };
   var lastReport = null; // CSV için son rapor verisi: [{ grade, label, levels, rows }]
   var lastFeedback = []; // raporun öneriler sekmesi: [{ date, name, grade, level, text }]
@@ -27,6 +28,7 @@
   var handlers = {};
   var touchEnabled = true;
   var playing = false;
+  var fighting = false;   // Kelime Canavarı dövüşü: 👊 butonu görünür
   var hudCache = {};
   var currentScreen = null;
   var warned = {};
@@ -201,6 +203,13 @@
       if (ok) fire('onResetStudent', name, reportGrade);
     });
     bind('map-back', 'onMapBack');
+    bind('map-fight', 'onFightOpen');
+    bind('fightsel-back', 'onFightBack');
+    var fg = $('fightsel-grid');
+    if (fg) fg.addEventListener('click', function (e) {
+      var card = e.target && e.target.closest ? e.target.closest('.level-card') : null;
+      if (card) fire('onFightStart', parseInt(card.getAttribute('data-index'), 10));
+    });
     bind('set-back', 'onCloseSettings');
     bind('pause-resume', 'onResume');
     bind('pause-restart', 'onRestart');
@@ -525,9 +534,11 @@
     }
   }
 
-  // note: kullanıcı adının yanında kısa bilgi (ör. bugün kalan süre)
-  function showMap(save, userName, gradeLabel, note) {
+  // note: kullanıcı adının yanında kısa bilgi (ör. bugün kalan süre); opts.fight: Kelime Canavarı butonu
+  function showMap(save, userName, gradeLabel, note, opts) {
     save = save || {};
+    var fr = $('map-fight-row');
+    if (fr) fr.classList.toggle('hidden', !(opts && opts.fight));
     setPlaying(false);
     showHUD(false);
     var mu = $('map-user');
@@ -616,6 +627,8 @@
       var b = $(id);
       if (b) b.classList.toggle('hidden', !showMove);
     });
+    var pb = $('btn-punch');
+    if (pb) pb.classList.toggle('hidden', !(showMove && fighting));
     // Duraklat butonu oyun sırasında her zaman görünür.
     var p = $('btn-pause');
     if (p) p.classList.toggle('hidden', !playing);
@@ -623,6 +636,11 @@
 
   function setTouchEnabled(on) {
     touchEnabled = !!on;
+    applyTouchVisibility();
+  }
+
+  function setFightMode(on) {
+    fighting = !!on;
     applyTouchVisibility();
   }
 
@@ -745,6 +763,29 @@
     var panel = document.querySelector('#screen-teacher .panel');
     if (panel && d.color) panel.style.borderColor = d.color;
     showScreen('teacher');
+  }
+
+  // ---------- Kelime Canavarı: ünite seçimi ----------
+  // units: [{ title, titleEn, color }]
+  function showFightSelect(units) {
+    setPlaying(false);
+    showHUD(false);
+    var grid = $('fightsel-grid');
+    if (grid) {
+      grid.innerHTML = '';
+      (units || []).forEach(function (u, i) {
+        var card = el('button', 'level-card');
+        card.type = 'button';
+        card.setAttribute('data-index', String(i));
+        card.style.setProperty('--c', u.color || '#8e44ad');
+        card.appendChild(el('span', 'lc-num', i + 1));
+        card.appendChild(el('span', 'lc-name', u.title || ''));
+        card.appendChild(el('span', 'lc-en', u.titleEn || ''));
+        card.appendChild(el('span', 'lc-stars', '👊'));
+        grid.appendChild(card);
+      });
+    }
+    showScreen('fightsel');
   }
 
   // ---------- Öneri ve istek ----------
@@ -893,9 +934,11 @@
     showHUD(false);
     var title = $('over-title');
     var text = $('over-text');
-    if (title) title.textContent = d.reason === 'time' ? 'Süre doldu! ⏰' : 'Az kaldı! 💪';
+    if (title) title.textContent = d.reason === 'time' ? 'Süre doldu! ⏰' : d.reason === 'fight' ? 'Kelime Canavarı kazandı! 👾' : 'Az kaldı! 💪';
     if (text) {
-      text.textContent = d.reason === 'time'
+      text.textContent = d.reason === 'fight'
+        ? 'Bu sefer canavar kazandı ama sen çok yaklaştın! Uçan kelimelerden zıplayarak kaç, kelimeleri doğru sırayla topla ve tekrar dene.'
+        : d.reason === 'time'
         ? 'Sorun değil! Kelimeleri artık daha iyi tanıyorsun. Bir daha denersen daha hızlı olacaksın.'
         : 'Hata yapmak öğrenmenin bir parçası. Doğru cevapları gördün, şimdi tekrar dene. Başarabilirsin!';
     }
@@ -928,6 +971,8 @@
     showGameOver: showGameOver,
     setTouchEnabled: setTouchEnabled,
     setPlaying: setPlaying,
+    setFightMode: setFightMode,
+    showFightSelect: showFightSelect,
     showError: showError,
     blurActive: blurActive,
     get currentScreen() { return currentScreen; }

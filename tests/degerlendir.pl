@@ -38,6 +38,7 @@ if ($mode eq 'test') {
   need($all =~ m{^gunluk birlestir: 900/600/0 }m, "günlük süre birleştirme");
   need($all =~ m{^hoca sunucu: hoca yanlis=401 hoca=200 ogretmen sifresiyle=401 listedisi=404 bos=400 oneri=200 raporda=1/3\s*$}m, "Müzeyyen Hoca ve öneri sunucusu");
   need($all =~ m{^hoca istemci: 5\. sinifta=false/student/true sifre satiri=true yanlis=student/true giris=map/true sinif=4 can=30/true oneri ekrani=feedback/feedback/true alti cumle=feedback/true gonderince=playing/true sunucuda=2/0 rapor sekmesi=2/Müzeyyen Hoca/true\s*$}m, "Müzeyyen Hoca girişi ve öneri sekmesi");
+  need($all =~ m{^kelime canavari: 5\. sinif buton=false 4\. sinif buton=true secim=fightSelect/10 dovus=fight can=5 yumruk butonu=true cumle=true sakin=0 yumruk=3/1 uzak=0 dogru=1 can=5 yanlis=1 can=4 carpan=3 cumle=25/1 kazandi=win son=fightEnd/levelend/true kelime=\d+ buton=true tekrar=fight/true duraklat=paused/pause devam=fight kaybetti=fightEnd/gameover/true harita=map yumruk butonu=true\s*$}m, "Kelime Canavarı dövüşü");
   need($all =~ m{^gunluk sure: dolu giris=student/true harita=map/true uyari=true bitince=login/student/true saniye=\d+ sayac=5400\s*$}m, "günlük süre sınırı");
   need($all =~ /^telaffuz ayari: true/m, "telaffuz ayarı");
   need($all =~ /^telaffuz kelime: ok en az (\d+)/m && $1 >= 4, "telaffuz kelimeleri");

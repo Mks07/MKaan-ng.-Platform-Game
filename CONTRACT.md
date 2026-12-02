@@ -22,6 +22,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `SaveData` | `js/storage.js` |
 | `Bulut` | `js/bulut.js` |
 | `Telaffuz` | `js/telaffuz.js` |
+| `Fight` | `js/fight.js` |
 | `Sound` | `js/audio.js` |
 | `Music` | `js/music.js` |
 | `Ekran` | `js/ekran.js` |
@@ -99,6 +100,18 @@ Bulut.resetAll(sifre, [{ name, grade }]) -> Promise({ status })
 POST /api/kayit { op: "sync", id, data } | { op: "report", pw } | { op: "reset", id, pw } | { op: "resetAll", pw }
   | { op: "hoca", pw } | { op: "oneri", id, lv, t }
   200 tamam, 400 boş öneri, 401 şifre, 404 öğrenci yok, 429 çok deneme, 503 veritabanı ya da `TEACHER_PASSWORD` / `HOCA_PASSWORD` yok
+```
+
+## Fight (Kelime Canavarı)
+
+```
+start({ sentences: [{ tokens, punct, en, tr }], words: [en], lives, name, color }) -> durum
+update(dt, { left, right, jump, jumpPressed, punchPressed }) -> null | "win" | "lose"   // sonuç sahnesi bitince
+draw(ctx)  takeEvents() -> [{ type, data }]   state   GROUND  MONSTER_HP  PUNCH_DMG  SENTENCE_DMG   _calm()  // test
+olay türleri: throw punch hit smash thud hurt jump land collect(kelime) wrong(gereken) sentence(cümle) win lose
+Input.punch  Input.punchPressed   (F, X, J, btn-punch)
+UI.showFightSelect([{ title, titleEn, color }])  UI.setFightMode(bool)  UI.showMap(..., { fight })
+handlers: onFightOpen, onFightBack, onFightStart(i)
 ```
 
 ## Telaffuz

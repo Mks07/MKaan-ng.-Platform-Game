@@ -4,7 +4,8 @@ Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-
 
 ## Durumlar
 
-`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `speech`, `feedback`, `levelEnd`, `gameOver`.
+`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `speech`, `feedback`, `levelEnd`, `gameOver`;
+Kelime Canavarı (4. sınıf): `fightSelect`, `fight`, `fightEnd` (`docs/KELIME-CANAVARI.md`). Duraklatınca `pausedFrom` nereye dönüleceğini tutar.
 Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
 
 ```

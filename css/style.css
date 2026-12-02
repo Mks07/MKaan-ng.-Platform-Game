@@ -606,3 +606,17 @@ html.h-520 .feedback-sign { margin-top: 4px; font-size: 13px; }
 .teacher-part .teacher-ceviri { margin-top: 0; font-size: 17px; font-weight: 700; color: #1f7a36; }
 html.h-520 .teacher-part .teacher-ceviri { font-size: 15px; }
 html.h-520 .teacher-part .speak-btn { min-width: 38px; min-height: 32px; font-size: 17px; padding: 0 6px; }
+
+/* ---------- Kelime Canavarı (4. sınıf) ---------- */
+#btn-punch {
+  right: calc(max(16px, var(--sar)) + clamp(96px, calc(13 * var(--vw)), 160px) + 18px);
+  bottom: 16px;
+  font-size: clamp(30px, calc(4 * var(--vw)), 52px);
+  border-color: rgba(255, 213, 79, 0.9);
+}
+.map-fight-row { display: flex; justify-content: center; margin: 0 0 12px; }
+.map-fight-row .btn { font-size: clamp(18px, calc(2 * var(--vw)), 24px); }
+.fight-howto { margin: 0 0 12px; font-size: clamp(16px, calc(1.8 * var(--vw)), 20px); font-weight: 700; color: #3d4380; line-height: 1.35; }
+html.h-520 .map-fight-row { margin-bottom: 6px; }
+html.h-520 .map-fight-row .btn { min-height: 40px; padding: 4px 14px; font-size: 16px; }
+html.h-520 .fight-howto { font-size: 14px; margin-bottom: 6px; }

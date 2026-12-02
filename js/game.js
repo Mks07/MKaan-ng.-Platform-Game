@@ -212,12 +212,12 @@
   }
 
   function trackPlayTime(dt) {
-    if (!currentStudent || isHoca || !run) return;
-    if (state !== 'playing' && state !== 'teacher' && state !== 'speech' && state !== 'feedback') return;
+    if (!currentStudent || isHoca || (!run && state !== 'fight')) return;
+    if (state !== 'playing' && state !== 'teacher' && state !== 'speech' && state !== 'feedback' && state !== 'fight') return;
     playAcc += dt;
     var left = timeLeftToday();
     if (left <= 0) { timeUp(); return; }
-    if (!dayWarned && left <= (C.DAILY_WARN || 300)) {
+    if (!dayWarned && left <= (C.DAILY_WARN || 300) && run) {
       dayWarned = true;
       run.noticeText = '⏰ Bugünkü oyun süren ' + fmtMinutes(left) + ' sonra bitiyor.';
       run.noticeTimer = 5;
@@ -389,6 +389,7 @@
   function showMenu() {
     state = 'menu';
     run = null;
+    if (hasFn(UI, 'setFightMode')) UI.setFightMode(false);
     UI.showMenu();
   }
 
@@ -401,7 +402,8 @@
     if (timeLeftToday() <= 0) { timeUp(); return; }
     save = loadSave();
     var note = isHoca ? '❤️ ' + lives0() + ' can' : '⏳ Bugün kalan: ' + fmtMinutes(timeLeftToday());
-    UI.showMap(save, displayName(currentStudent), gradeData().label, note);
+    if (hasFn(UI, 'setFightMode')) UI.setFightMode(false);
+    UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable() });
   }
 
   function openSettings() {
@@ -1198,14 +1200,24 @@
     });
   }
 
+  var pausedFrom = 'playing'; // duraklatılan durum: playing | fight
   function pause() {
-    if (state !== 'playing') return;
+    if (state !== 'playing' && state !== 'fight') return;
+    pausedFrom = state;
     state = 'paused';
     inputReset();
     UI.showPause();
   }
 
   function resume() {
+    if (state === 'paused' && pausedFrom === 'fight') {
+      inputReset();
+      UI.showScreen(null);
+      state = 'fight';
+      UI.setFightMode(true);
+      UI.setPlaying(true);
+      return;
+    }
     if (state !== 'paused' || !run) return;
     inputReset();
     UI.showScreen(null);
@@ -1463,7 +1475,11 @@
   function syncMusic() {
     var M = window.Music;
     if (!M) return;
-    if ((state === 'playing' || state === 'teacher' || state === 'feedback') && run) {
+    if (state === 'fight') {
+      M.play(M.trackFor(fightUnit || 0), window.Fight && window.Fight.state && window.Fight.state.m.hp <= 30 ? 1.2 : 1);
+    } else if (state === 'fightEnd') {
+      M.play(null);
+    } else if ((state === 'playing' || state === 'teacher' || state === 'feedback') && run) {
       var hurry = run.timeLimit > 0 && run.timeLeft <= 30;
       M.play(M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
     } else if (state === 'paused' || state === 'speech' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
@@ -1478,14 +1494,16 @@
       syncMusic();
       bgTime += dt;
       trackPlayTime(dt);
-      if (state === 'playing' && run) {
+      if (state === 'fight') {
+        updateFight(dt);
+      } else if (state === 'playing' && run) {
         updatePlaying(dt);
       } else if (state === 'paused') {
         if (inputFlag('pausePressed')) resume();
       } else if (state === 'teacher' && run) {
         run.teacherTime += dt;
         if (run.teacherTime > 0.5 && (inputFlag('pausePressed') || inputFlag('jumpPressed'))) closeTeacher();
-      } else if (state === 'menu' || state === 'map' || state === 'settings' || state === 'login' || state === 'report') {
+      } else if (state === 'menu' || state === 'map' || state === 'settings' || state === 'login' || state === 'report' || state === 'fightSelect') {
         updateBackground(dt);
       }
     } catch (e) {
@@ -1507,6 +1525,10 @@
     ctx = ctx || (window.Engine && window.Engine.ctx);
     if (!ctx) return;
     try {
+      if (state === 'fight' || state === 'fightEnd' || (state === 'paused' && pausedFrom === 'fight')) {
+        api('Fight', 'draw', [ctx]);
+        return;
+      }
       if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'speech' || state === 'feedback' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
         run.world.draw(ctx, run.color);
       } else if (bgWorld) {
@@ -1519,6 +1541,79 @@
       frameErrors++;
       if (frameErrors <= 5) console.error(TAG + ' render() içinde hata:', e);
       try { drawGradient(ctx, '#bfe6ff'); } catch (e2) { /* yok say */ }
+    }
+  }
+
+  // ---------- Kelime Canavarı (4. sınıf, js/fight.js) ----------
+  var fightUnit = null;
+  function fightAvailable() { return !!(gradeData().teacher && window.Fight && currentStudent); }
+
+  function openFightSelect() {
+    if (!fightAvailable()) return;
+    if (timeLeftToday() <= 0) { timeUp(); return; }
+    state = 'fightSelect';
+    run = null;
+    UI.showFightSelect((window.THEMES || []).map(function (t) { return { title: t.title, titleEn: t.titleEn, color: t.color }; }));
+  }
+
+  function startFight(i) {
+    var theme = (window.THEMES || [])[i];
+    if (!theme || !fightAvailable()) { showMap(); return; }
+    if (timeLeftToday() <= 0) { timeUp(); return; }
+    var src = ((window.SENTENCES || {})[theme.id] || {}).build || [];
+    var sents = shuffle(src.map(parseSentence).filter(function (s) { return s && s.tokens.length >= 2 && s.tokens.length <= 6; }));
+    fightUnit = i;
+    run = null;
+    window.Fight.start({
+      sentences: sents,
+      words: uniqueWords(theme.words).map(function (w) { return w.en; }),
+      lives: isHoca ? (C.HOCA_LIVES || 30) : (C.FIGHT_LIVES || 5),
+      name: displayName(currentStudent),
+      color: theme.color
+    });
+    inputReset();
+    UI.showScreen(null);
+    UI.showHUD(false);
+    state = 'fight';
+    UI.setFightMode(true);
+    UI.setPlaying(true);
+  }
+
+  var FIGHT_SOUNDS = { hit: 'stomp', smash: 'brick', thud: 'land', hurt: 'hurt', wrong: 'wrong', jump: 'jump', land: 'land' };
+  function updateFight(dt) {
+    if (inputFlag('pausePressed')) { pause(); return; }
+    var I = window.Input || {};
+    var r = window.Fight.update(dt, { left: !!I.left, right: !!I.right, jump: !!I.jump, jumpPressed: !!I.jumpPressed, punchPressed: !!I.punchPressed });
+    window.Fight.takeEvents().forEach(function (e) {
+      if (FIGHT_SOUNDS[e.type]) S(FIGHT_SOUNDS[e.type]);
+      else if (e.type === 'collect') { S('correct'); S('speak', e.data, 'en-US'); }
+      else if (e.type === 'sentence') { S('gate'); S('speak', e.data, 'en-US'); }
+      else if (e.type === 'win') S('win');
+      else if (e.type === 'lose') S('lose');
+    });
+    if (r) endFight(r);
+  }
+
+  function endFight(result) {
+    var f = window.Fight.state, theme = (window.THEMES || [])[fightUnit] || {};
+    state = 'fightEnd';
+    inputReset();
+    UI.setFightMode(false);
+    flushPlayTime();
+    if (result === 'win') {
+      var lost = f.p.maxLives - f.p.lives;
+      var stars = lost === 0 ? 3 : lost <= 2 ? 2 : 1;
+      for (var si = 0; si < stars; si++) S('star', si);
+      UI.showLevelEnd({
+        title: 'Kelime Canavarını yendin! 🏆',
+        stars: stars,
+        score: f.learned.length * 100 + f.p.lives * 20,
+        words: f.learned.slice(),
+        hasNext: false,
+        color: theme.color
+      });
+    } else {
+      UI.showGameOver({ reason: 'fight', color: theme.color });
     }
   }
 
@@ -1649,15 +1744,24 @@
     onTeacherClose: function () { closeTeacher(); },
     onPause: function () { pause(); },
     onResume: function () { resume(); },
-    onRestart: function () { if (run) startLevel(run.index); },
-    onRetry: function () { if (run) startLevel(run.index); },
+    onRestart: function () {
+      if (state === 'paused' && pausedFrom === 'fight') { startFight(fightUnit); return; }
+      if (run) startLevel(run.index);
+    },
+    onRetry: function () {
+      if (state === 'fightEnd') { startFight(fightUnit); return; }
+      if (run) startLevel(run.index);
+    },
+    onFightOpen: function () { openFightSelect(); },
+    onFightBack: function () { showMap(); },
+    onFightStart: function (i) { if (state === 'fightSelect') startFight(i); },
     onNext: function () {
       if (!run) return;
       var n = run.index + 1;
       if ((window.LEVELS || [])[n]) startLevel(n); else showMap();
     },
     onToMap: function () { showMap(); },
-    onPauseExit: function () { if (state === 'paused') logout(); }, // bölüm yarıda bırakılır, öğrenci çıkış yapar
+    onPauseExit: function () { if (state === 'paused') { if (hasFn(UI, 'setFightMode')) UI.setFightMode(false); logout(); } }, // bölüm yarıda bırakılır, öğrenci çıkış yapar
     onSoundToggle: function (on) {
       save.sound = !!on;
       api('SaveData', 'setSound', [!!on]);
@@ -1717,7 +1821,7 @@
 
     // Sekme gizlenince oyunu duraklat.
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && state === 'playing') pause();
+      if (document.hidden && (state === 'playing' || state === 'fight')) pause();
       if (document.hidden && state === 'speech') api('Telaffuz', 'abort');
     });
 
@@ -1733,7 +1837,7 @@
     closeTeacher: closeTeacher,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
-    _test: { openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },
+    _test: { startFight: startFight, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

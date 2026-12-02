@@ -879,6 +879,84 @@
     return p;
   }
 
+  // Kelime Canavarı (4. sınıf dövüşü)
+  function fightTests() {
+    var o = [], I = window.Input, $ = function (id) { return document.getElementById(id); };
+    function hidden(id) { return $(id).classList.contains("hidden"); }
+    function login(g, name) {
+      $("menu-student" + g).click();
+      $("student-name").value = name;
+      $("student-form").dispatchEvent(new Event("submit", { cancelable: true }));
+    }
+    function drop(token) {
+      var F = Fight.state;
+      F.drops.push({ token: token, x: F.p.x, y: F.p.y - 16, vx: 0, vy: 0, w: 60, h: 32, landed: true, life: 10, gone: false });
+      step(1);
+    }
+    function shoot() {
+      var F = Fight.state;
+      F.shots.push({ text: "word", x: F.p.x, y: F.p.y - 40, vx: 0, vy: 0, g: 0, w: 60, h: 30, kind: "low", spin: 0 });
+      step(1);
+    }
+    login(5, STUDENTS[0]);
+    o.push("5. sinif buton=" + !hidden("map-fight-row"));
+    $("map-back").click();
+    login(4, STUDENTS_4[0]);
+    o.push("4. sinif buton=" + !hidden("map-fight-row"));
+    $("map-fight").click();
+    o.push("secim=" + Game.state + "/" + document.querySelectorAll("#fightsel-grid .level-card").length);
+    document.querySelectorAll("#fightsel-grid .level-card")[2].click();
+    var F = Fight.state;
+    o.push("dovus=" + Game.state + " can=" + F.p.lives + " yumruk butonu=" + !hidden("btn-punch") + " cumle=" + (F.sentences.length >= 3));
+    Fight._calm();
+    step(60);
+    o.push("sakin=" + F.shots.length);
+    // Yumruk: canavara yakınken can azalır, kelime düşer
+    F.m.x = 700; F.p.x = 700 - 90; F.p.face = 1;
+    I.punchPressed = true; step(1); step(60);
+    o.push("yumruk=" + (Fight.MONSTER_HP - F.m.hp) + "/" + F.drops.length);
+    // Uzaktan yumruk boşa gider
+    F.drops = []; F.p.x = 200; var hp0 = F.m.hp;
+    I.punchPressed = true; step(30);
+    o.push("uzak=" + (hp0 - F.m.hp));
+    // Doğru kelime cümleyi ilerletir, yanlış kelime can götürür
+    var c = F.sentences[F.sIndex % F.sentences.length];
+    drop(c.tokens[0]);
+    o.push("dogru=" + F.built + " can=" + F.p.lives);
+    drop("zzz");
+    o.push("yanlis=" + F.built + " can=" + F.p.lives);
+    step(90);
+    shoot();
+    o.push("carpan=" + F.p.lives);
+    step(90);
+    // Cümleleri bitir: her cümle canavarı zayıflatır
+    var guard = 0, before = F.m.hp;
+    while (!F.over && guard++ < 40) {
+      c = F.sentences[F.sIndex % F.sentences.length];
+      var s0 = F.sIndex;
+      drop(c.tokens[F.built]);
+      if (F.sIndex !== s0 && !F.over && F.sIndex === 1) o.push("cumle=" + (before - F.m.hp) + "/" + F.learned.length);
+    }
+    o.push("kazandi=" + F.over);
+    step(140);
+    o.push("son=" + Game.state + "/" + UI.currentScreen + "/" + /yendin/.test($("end-title").textContent) + " kelime=" + $("end-words").children.length + " buton=" + hidden("btn-punch"));
+    // Tekrar, duraklat, devam, haritaya dönüş
+    $("end-retry").click();
+    o.push("tekrar=" + Game.state + "/" + (Fight.state.m.hp === Fight.MONSTER_HP));
+    Game.pause();
+    o.push("duraklat=" + Game.state + "/" + UI.currentScreen);
+    $("pause-resume").click();
+    o.push("devam=" + Game.state);
+    // Kaybetme
+    Fight._calm(); Fight.state.p.lives = 1; Fight.state.p.invuln = 0;
+    shoot(); step(140);
+    o.push("kaybetti=" + Game.state + "/" + UI.currentScreen + "/" + /canavar/i.test($("over-title").textContent));
+    $("over-map").click();
+    o.push("harita=" + Game.state + " yumruk butonu=" + hidden("btn-punch"));
+    $("map-back").click();
+    log("kelime canavari: " + o.join(" "));
+  }
+
   // Söz zincirlerinin ilerlemesi için n mikro görev bekler
   function wait(n) { var q = Promise.resolve(); for (var i = 0; i < n; i++) q = q.then(function () { }); return q; }
 
@@ -1012,7 +1090,7 @@
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
       try { staticTests(); contentTests(); brickTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
       catch (e) { log("ISTISNA " + e.stack); }
-      speechTests().then(cloudTests).then(hocaTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(cloudTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
@@ -1035,6 +1113,31 @@
       return;
     }
     if (sc === "menu") { step(2); window.__r(Engine.ctx); return; }
+    // Kelime Canavarı: fightmap (haritadaki buton), fightsel (ünite seçimi), fight (dövüş anı). Ad etiketi "OYUNCU" yapılır.
+    if (sc === "fightmap" || sc === "fightsel" || sc === "fight") {
+      Grades.set(4);
+      document.getElementById("menu-student4").click();
+      document.getElementById("student-name").value = STUDENTS_4[0];
+      document.getElementById("student-form").dispatchEvent(new Event("submit", { cancelable: true }));
+      document.getElementById("map-user").textContent = "· 👤 OYUNCU (4. Sınıf)";
+      if (sc !== "fightmap") Game._test.openFightSelect();
+      if (sc === "fight") {
+        Game._test.startFight(Math.max(0, idx));
+        var F = Fight.state;
+        F.name = "OYUNCU";
+        step(200);
+        Fight._calm();
+        F.p.x = 380; F.p.y = Fight.GROUND - 60; F.p.vy = -100; F.p.onGround = false; F.p.punchT = 0.1; F.p.face = 1; F.p.invuln = 0;
+        F.built = 1;
+        var c = F.sentences[F.sIndex % F.sentences.length];
+        F.shots = [{ text: "classroom", x: 560, y: Fight.GROUND - 40, vx: 0, vy: 0, g: 0, w: 120, h: 30, kind: "low", spin: 0 },
+                   { text: "ruler", x: 460, y: Fight.GROUND - 220, vx: 0, vy: 0, g: 0, w: 74, h: 30, kind: "arc", spin: 0.6 }];
+        F.drops = [{ token: c.tokens[1], x: 230, y: Fight.GROUND - 16, w: 70, h: 32, landed: true, life: 9, gone: false },
+                   { token: "board", x: 120, y: Fight.GROUND - 16, w: 80, h: 32, landed: true, life: 9, gone: false }];
+      }
+      window.__r(Engine.ctx);
+      return;
+    }
     Game.startLevel(idx);
     var run = Game.run, w = run.world, p = w.player;
     if (sc === "ground") step(5);

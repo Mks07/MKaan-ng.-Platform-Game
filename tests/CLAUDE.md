@@ -40,6 +40,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
 - `gradeTests`: girişler, duraklatta çıkış, şifre, ayrı kayıt, rapor. `teacherTests`: Müzeyyen Hoca. `screenTests`: döndürme.
 - `cloudTests`: `tests/sunucu.js` ile gerçek `api/kayit.js` ve bellekte Redis (`sunucu`, `istemci` satırları).
+- `fightTests`: Kelime Canavarı (`kelime canavari` satırı). Görüntü sahneleri: `shot4-1-fight`, `fightsel`, `fightmap`.
 - `hocaTests`: Müzeyyen Hoca girişi ve 30 can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
   (`gunluk birlestir`, `hoca sunucu`, `hoca istemci`, `gunluk sure` satırları; parantezdeki ya da `degerlendir.pl`deki değerler).
 - `playLevel`: her bölümü uçtan uca oynar, okula girer.

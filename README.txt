@@ -76,6 +76,15 @@ Günlük süre sınırı:
 - Haritada "Bugün kalan" yazar; 5 dakika kala uyarı çıkar. Süre dolunca öğrenci
   çıkarılır, o gün yeniden giremez. Gün gece yarısı (cihazın saatiyle) yenilenir.
 
+Kelime Canavarı (yalnız 4. sınıf):
+- Bölüm haritasındaki "👊 Kelime Canavarı ile dövüş" butonuyla açılır; ünite seçilir.
+- Canavar o ünitenin İngilizce kelimelerini fırlatır; çarpan kelime bir can götürür.
+  Öğrenci zıplayarak ya da kaçarak korunur, F / X tuşu ya da 👊 butonuyla yumruk atar.
+- Her yumrukta canavardan bir kelime düşer. Ekranda Türkçesi yazan cümle, yerdeki
+  kelimeler doğru sırayla toplanarak kurulur; yanlış kelime de bir can götürür.
+- Canavarın canı bitince kazanılır. Öğrencinin 5 canı vardır (Müzeyyen Hoca 30).
+  Sonuç rapora yazılmaz; oynanan süre günlük 1,5 saate sayılır.
+
 Öneri ve istek sekmesi:
 - Her bölümde bütün sorular bitince, bayrağa gitmeden önce "Öneri ve İstek"
   sekmesi açılır. Öğrenci en fazla 5 cümle (500 harf) yazıp gönderir ya da

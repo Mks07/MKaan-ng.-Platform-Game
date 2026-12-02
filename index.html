@@ -30,6 +30,7 @@
       <button id="btn-left" class="touch-btn" type="button" aria-label="Sola git">&#9664;</button>
       <button id="btn-right" class="touch-btn" type="button" aria-label="Sağa git">&#9654;</button>
       <button id="btn-jump" class="touch-btn touch-jump" type="button" aria-label="Zıpla">&#9650;</button>
+      <button id="btn-punch" class="touch-btn hidden" type="button" aria-label="Yumruk">👊</button>
     </div>
     <button id="btn-pause" class="touch-btn hidden" type="button" aria-label="Duraklat">&#10074;&#10074;</button>
 
@@ -130,7 +131,23 @@
           <h2 class="panel-title">Bölüm Seç <span id="map-user" class="map-user"></span></h2>
           <span id="map-total" class="map-total"></span>
         </div>
+        <div id="map-fight-row" class="map-fight-row hidden">
+          <button id="map-fight" class="btn btn-orange" type="button">👊 Kelime Canavarı ile dövüş</button>
+        </div>
         <div id="map-grid" class="map-grid"></div>
+      </div>
+    </section>
+
+    <!-- Kelime Canavarı: ünite seçimi (4. sınıf) -->
+    <section id="screen-fightsel" class="screen hidden">
+      <div class="panel panel-wide">
+        <div class="panel-head">
+          <button id="fightsel-back" class="btn btn-small btn-gray" type="button">◀ Harita</button>
+          <h2 class="panel-title">👊 Kelime Canavarı</h2>
+          <span class="map-total"></span>
+        </div>
+        <p class="fight-howto">Canavar İngilizce kelimeler fırlatır: zıpla ya da kaç! <b>👊 F / X</b> ile yumruk at. Yumrukla düşen kelimeleri <b>doğru sırayla</b> topla, cümleyi kur. Yanlış kelime ve çarpan kelime bir can götürür.</p>
+        <div id="fightsel-grid" class="map-grid"></div>
       </div>
     </section>
 
@@ -287,6 +304,7 @@
   <script src="js/teacher.js"></script>
   <script src="js/vine.js"></script>
   <script src="js/telaffuz.js"></script>
+  <script src="js/fight.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
 </body>

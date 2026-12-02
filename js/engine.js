@@ -12,9 +12,9 @@
   // ------------------------------------------------------------------
   // Girdi
   // ------------------------------------------------------------------
-  var keysHeld = { left: false, right: false, jump: false };
+  var keysHeld = { left: false, right: false, jump: false, punch: false };
   // Dokunmatik butonlar: her biri basılı tutan pointerId kümesi
-  var pointerHeld = { left: {}, right: {}, jump: {} };
+  var pointerHeld = { left: {}, right: {}, jump: {}, punch: {} };
 
   function anyPointer(set) {
     for (var k in set) {
@@ -29,32 +29,39 @@
     jump: false,
     jumpPressed: false,
     pausePressed: false,
+    punch: false,          // yumruk (Kelime Canavarı): F, X, J ya da btn-punch
+    punchPressed: false,
     // Game false yaparsa Space/ok tuşlarında preventDefault yapılmaz
     preventKeys: true,
 
     endFrame: function () {
       Input.jumpPressed = false;
       Input.pausePressed = false;
+      Input.punchPressed = false;
     },
 
     reset: function () {
-      keysHeld.left = keysHeld.right = keysHeld.jump = false;
+      keysHeld.left = keysHeld.right = keysHeld.jump = keysHeld.punch = false;
       pointerHeld.left = {};
       pointerHeld.right = {};
       pointerHeld.jump = {};
-      Input.left = Input.right = Input.jump = false;
+      pointerHeld.punch = {};
+      Input.left = Input.right = Input.jump = Input.punch = false;
       Input.jumpPressed = false;
       Input.pausePressed = false;
+      Input.punchPressed = false;
       clearPressedClasses();
     }
   };
 
   function recompute() {
-    var wasJump = Input.jump;
+    var wasJump = Input.jump, wasPunch = Input.punch;
     Input.left = keysHeld.left || anyPointer(pointerHeld.left);
     Input.right = keysHeld.right || anyPointer(pointerHeld.right);
     Input.jump = keysHeld.jump || anyPointer(pointerHeld.jump);
     if (Input.jump && !wasJump) Input.jumpPressed = true;
+    Input.punch = keysHeld.punch || anyPointer(pointerHeld.punch);
+    if (Input.punch && !wasPunch) Input.punchPressed = true;
   }
 
   function actionForKey(e) {
@@ -63,6 +70,7 @@
     if (code === "ArrowLeft" || code === "KeyA" || key === "ArrowLeft" || key === "Left" || key === "a" || key === "A") return "left";
     if (code === "ArrowRight" || code === "KeyD" || key === "ArrowRight" || key === "Right" || key === "d" || key === "D") return "right";
     if (code === "Space" || code === "KeyW" || code === "ArrowUp" || key === " " || key === "Spacebar" || key === "ArrowUp" || key === "Up" || key === "w" || key === "W") return "jump";
+    if (code === "KeyF" || code === "KeyX" || code === "KeyJ" || key === "f" || key === "F" || key === "x" || key === "X" || key === "j" || key === "J") return "punch";
     if (code === "KeyP" || code === "Escape" || key === "p" || key === "P" || key === "Escape" || key === "Esc") return "pause";
     return null;
   }
@@ -152,7 +160,7 @@
   // Butonların dışında bırakılan parmaklar için güvenlik ağı
   function onGlobalPointerUp(e) {
     var changed = false;
-    ["left", "right", "jump"].forEach(function (a) {
+    ["left", "right", "jump", "punch"].forEach(function (a) {
       if (pointerHeld[a][e.pointerId]) {
         delete pointerHeld[a][e.pointerId];
         changed = true;
@@ -200,6 +208,7 @@
       bindTouchButton("btn-left", "left");
       bindTouchButton("btn-right", "right");
       bindTouchButton("btn-jump", "jump");
+      bindTouchButton("btn-punch", "punch");
       return Engine;
     },
 

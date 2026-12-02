@@ -37,6 +37,7 @@
 | 15b | `js/teacher.js` | `Entities.Teacher`, `placeTeachers`, `drawTeacherPortrait` ekler |
 | 15b2 | `js/vine.js` | `World` ve `Player` sarmalar, iki sınıfın bütün haritalarını uzatır |
 | 15c | `js/telaffuz.js` | `Telaffuz` |
+| 15d | `js/fight.js` | `Fight` |
 | 16 | `js/ui.js` | `UI` |
 | 17 | `js/game.js` | `Game`; `DOMContentLoaded`'da `Game.boot` |
 

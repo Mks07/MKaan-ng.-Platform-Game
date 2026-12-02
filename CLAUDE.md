@@ -46,6 +46,7 @@ Toplu içerik değişikliği tek kayıttır.
 | Ortak kayıt, veritabanı, sunucu | `docs/ORTAK-KAYIT.md` | `api/kayit.js`, `js/birlestir.js`, `js/bulut.js` |
 | Telaffuz aşaması, mikrofon | `docs/TELAFFUZ.md` | `js/telaffuz.js`, `js/game.js` |
 | Sarmaşık | `docs/SARMASIK.md` | `js/vine.js`, `js/game.js` |
+| Kelime Canavarı dövüşü (4. sınıf) | `docs/KELIME-CANAVARI.md` | `js/fight.js`, `js/game.js` |
 | Test, ekran görüntüsü | `tests/CLAUDE.md` | `tests/` |
 | Bir şey neden böyle? | `docs/gelistirmeler/README.md` | - |
 | Öğretmene anlatım | `README.txt` | - |
@@ -74,6 +75,7 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/teacher.js` | Müzeyyen Hoca (4. sınıf) |
 | `js/vine.js` | Sarmaşık: tuğla, tırmanma, tepe alanı |
 | `js/telaffuz.js` | Ses tanıma ile telaffuz (`Telaffuz`) |
+| `js/fight.js` | Kelime Canavarı çöp adam dövüşü (`Fight`) |
 | `js/ui.js` | DOM ekranları, HUD, rapor (`UI`) |
 | `js/game.js` | Durum makinesi ve oyun kuralları (`Game`) |
 | `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |

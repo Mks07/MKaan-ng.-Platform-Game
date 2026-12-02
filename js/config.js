@@ -21,6 +21,7 @@ window.CONFIG = {
   INVULN: 1.5,           // hasar sonrası dokunulmazlık (s)
   LIVES: 10,
   HOCA_LIVES: 30,        // Müzeyyen Hoca girişinde can
+  FIGHT_LIVES: 5,        // Kelime Canavarı dövüşünde öğrencinin canı
   DAILY_LIMIT: 5400,     // öğrencinin günlük oyun süresi (s), 1,5 saat
   DAILY_WARN: 300,       // süre bitmeden bu kadar önce uyarı (s)
   LEVEL_TIME: 240,       // her bölümün süresi (s)
