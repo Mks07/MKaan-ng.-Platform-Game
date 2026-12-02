@@ -104,9 +104,8 @@ Sarmaşık bonusu: `docs/SARMASIK.md`.
 ## Müzeyyen Hoca (yalnız 4. sınıf)
 
 Her aşama bölgesinde, yerden 2 satır yukarıdaki kendi bulutunda bir öğretmen bekler (`docs/HARITA-VE-FIZIK.md`).
-- Oyuncu buluta çıkıp 0,3 sn durunca `openTeacher` kartı açar: ipucu (ilk harf, harf sayısı), İngilizce ipucu
-  (`clue`, sesli okunur), altında Türkçe örnek cümle (`ornek`, `ornekText`; kelimenin
-  Türkçesi sorulurken `[ ]` içi `____` olur, aşama 3 ve bitişte yoktur) ve ünite bilgisi (`tips`, sırayla). Yere inip yeniden çıkınca yine açılır.
+- Oyuncu buluta çıkıp 0,3 sn durunca `openTeacher` kartı açar: ipucu (ilk harf, harf sayısı) ve ünite bilgisi
+  (`tips`, sırayla): İngilizce cümle (sesli okunur), hemen altında Türkçesi (`ceviri`), sonra açıklama (`tr`). Yere inip yeniden çıkınca yine açılır.
 - Altından geçmek, önünden zıplamak ya da bulutta koşmak kartı açmaz.
 - Ekranda üstüne dokunmak ya da tıklamak her zaman açar (`tapTeacher`).
 - Kart açıkken oyun ve süre durur; can, puan, yıldız değişmez. Anladım, Boşluk, P ya da Esc kapatır; 1 sn dokunulmazlık verir.

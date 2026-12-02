@@ -30,8 +30,8 @@ Girişi ve Öğretmen Girişi.
   programdadır). İçerik: data/words4.js ve data/sentences4.js.
 - Müzeyyen Hoca her aşamada, yerden biraz yukarıda bir bulutta bekler. Öğrenci
   isterse zıplayıp yanına çıkar ve durur (ya da ekranda hocaya dokunur); ipucu
-  ve İngilizce bilgi kartı açılır. İngilizce ipucunun altında kelimenin geçtiği
-  Türkçe örnek cümle yazar (data/words4.js, "ornek"; kelime [ ] içinde).
+  ve İngilizce bilgi kartı açılır. Kartta İngilizce bilgi cümlesinin hemen altında
+  Türkçesi yazar (data/words4.js, "tips" içinde "ceviri").
   Kart açıkken süre durur, can ve puan değişmez. Altından geçmek kartı açmaz.
 
 5. Sınıf Öğrenci Girişi:

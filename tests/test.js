@@ -519,11 +519,9 @@
     var bad = [], n = [], clues = 0, minGap = 99;
     THEMES.forEach(function (t) {
       if (!t.tips || t.tips.length < 3) bad.push("bilgi az " + t.id);
-      t.words.forEach(function (w) {
-        if (!w.clue) bad.push("ipucu yok " + w.en); else clues++;
-        if (w.clue && new RegExp("\\b" + w.en + "s?\\b", "i").test(w.clue)) bad.push("ipucu kelimeyi iceriyor: " + w.en);
-        // Türkçe örnek cümle: kelime tek bir [ ] içinde
-        if (!w.ornek || (w.ornek.match(/\[[^\]\[]+\]/g) || []).length !== 1 || /[\[\]]/.test(w.ornek.replace(/\[[^\]\[]+\]/, ""))) bad.push("ornek cumle " + w.en);
+      // Her İngilizce bilgi cümlesinin Türkçe çevirisi ve açıklaması olur
+      (t.tips || []).forEach(function (x) {
+        if (!x.en || !x.tr || !x.ceviri || x.ceviri === x.en) bad.push("ceviri yok " + x.en); else clues++;
       });
     });
     LEVELS.forEach(function (lv, i) {
@@ -565,7 +563,7 @@
         if (!e.seen[c + "," + r]) bad.push("B" + lv.id + " ogretmene erisilemiyor " + c);
       });
     });
-    log((bad.length ? "HATA ogretmen: " + bad.join(" | ") : "ogretmen: ok ipucu=" + clues + " aralik=" + minGap) + " sayi=" + n.join(","));
+    log((bad.length ? "HATA ogretmen: " + bad.join(" | ") : "ogretmen: ok ceviri=" + clues + " aralik=" + minGap) + " sayi=" + n.join(","));
 
     Game.startLevel(0);
     var run = Game.run, w = run.world, p = w.player, t = w.teachers[0], o = [];
@@ -590,10 +588,10 @@
     o.push("cikinca=" + Game.state + "/" + UI.currentScreen + " ayak=" + (p.y + p.h === t.baseY));
     var tl = run.timeLeft;
     step(120); o.push("sure durdu=" + (tl === run.timeLeft));
-    o.push("metin=" + !!(txt("teacher-hint") && txt("teacher-clue") && txt("teacher-tip")));
-    var ex = txt("teacher-clue-tr"), ot = Game._test.ornekText;
-    o.push("ornek=" + (/^Örnek: [^\[\]]+$/.test(ex) && ex.indexOf(run.targets[run.qIndex].tr.split(" ")[0].slice(0, 3)) >= 0) +
-      "/" + ot("[Silgi] temizler.", true) + "/" + ot("[Silgi] temizler.", false));
+    o.push("metin=" + !!(txt("teacher-hint") && txt("teacher-tip")));
+    // English clue yok; İngilizce bilgi cümlesinin hemen altında çevirisi
+    var tip = run.theme.tips[run.tipIndex % run.theme.tips.length], cv = document.getElementById("teacher-tip-ceviri");
+    o.push("ceviri=" + (txt("teacher-tip-ceviri") === tip.ceviri && cv.previousElementSibling.id === "teacher-tip") + " clue=" + !!document.getElementById("teacher-clue"));
     Game.closeTeacher(); step(90); o.push("ustundeyken=" + Game.state);
     place(t.platform.x - 80, gy); step(10); place(t.platform.x + 20, t.baseY); step(40); o.push("yeniden=" + Game.state);
     Game.closeTeacher();

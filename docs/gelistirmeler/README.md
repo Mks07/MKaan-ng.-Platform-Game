@@ -46,4 +46,5 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0026](0026-sarmasik-butun-bolumler.md) | 2026-12-01 | Sarmaşık bütün bölümlerde, tırmanma animasyonu | Tamamlandı |
 | [0027](0027-hoca-girisi-oneri-gunluk-sure.md) | 2026-12-02 | Müzeyyen Hoca girişi (30 can), öneri sekmesi, günlük 1,5 saat sınırı | Tamamlandı |
 | [0028](0028-hoca-yalniz-dorduncu-sinif.md) | 2026-12-02 | Müzeyyen Hoca girişi yalnız 4. sınıfta | Tamamlandı |
-| [0029](0029-hoca-kartinda-turkce-ornek.md) | 2026-12-02 | Hoca kartında Türkçe örnek cümle | Tamamlandı |
+| [0029](0029-hoca-kartinda-turkce-ornek.md) | 2026-12-02 | Hoca kartında Türkçe örnek cümle | Yerine geçen: 0030 |
+| [0030](0030-hoca-karti-ceviri.md) | 2026-12-02 | Hoca kartında English clue kalktı, İngilizce bilgiye Türkçe çeviri | Tamamlandı |

@@ -712,7 +712,7 @@
   }
 
   // ---------- Müzeyyen Hoca kartı ----------
-  // d: { title, unit, hint, clue, tip: { en, tr } | null, color }
+  // d: { title, unit, hint, tip: { en, ceviri, tr } | null, color }
   function showTeacher(d) {
     d = d || {};
     setPlaying(false);
@@ -735,10 +735,9 @@
       box.appendChild(b);
     }
     part('teacher-hint', d.hint, false);
-    part('teacher-clue', d.clue, true);
-    var ex = $('teacher-clue-tr');
-    if (ex) ex.textContent = d.clue && d.ornek ? 'Örnek: ' + d.ornek : '';
     part('teacher-tip', d.tip && d.tip.en, true);
+    var cv = $('teacher-tip-ceviri'); // İngilizce cümlenin Türkçesi, hemen altında
+    if (cv) cv.textContent = (d.tip && d.tip.ceviri) || '';
     var tr = $('teacher-tip-tr');
     if (tr) tr.textContent = (d.tip && d.tip.tr) || '';
     var E = window.Entities;

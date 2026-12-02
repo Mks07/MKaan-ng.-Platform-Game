@@ -56,8 +56,8 @@ if ($mode eq 'test') {
   need($all =~ m{^okul adi: AZİMLİ ORTAOKULU / AZİMLİ İLKOKULUs*$}m, "okul adı");
   need($all =~ /^cikista sinif=5 /m && $all =~ /^5 etiketi: Adını yaz: hepsi: (\d+) ogrenci=\1\s*$/m && $all =~ /^4 canavar: true turu yazilmamis=\d+ fazla=0/m, "çıkış ya da giriş etiketi");
   need($all =~ /^rapor: 4=(\d+)\/20 \(\1\/20\) 5=true\/16 /m && $all =~ /^silinince: 0 /m, "iki sınıflı rapor");
-  need($all =~ /^5\. sinifta ogretmen: 0 /m && $all =~ /^ogretmen: ok ipucu=200 aralik=(\d+) sayi=(?:3,){19}3\s*$/m && $1 >= 5 && $all =~ /^kart acilmayan bolum: 0\s*$/m, "Müzeyyen Hoca yerleşimi ya da ipuçları");
-  need($all =~ /^ogretmen karti: playing altindan=playing\/true kosarken=playing cikinca=teacher\/teacher ayak=true sure durdu=true metin=true ornek=true\/____ temizler\.\/Silgi temizler\. ustundeyken=playing yeniden=teacher dokununca=teacher bosluk=playing can=0 puan=0/m, "Müzeyyen Hoca kartı");
+  need($all =~ /^5\. sinifta ogretmen: 0 /m && $all =~ /^ogretmen: ok ceviri=40 aralik=(\d+) sayi=(?:3,){19}3\s*$/m && $1 >= 5 && $all =~ /^kart acilmayan bolum: 0\s*$/m, "Müzeyyen Hoca yerleşimi ya da ipuçları");
+  need($all =~ /^ogretmen karti: playing altindan=playing\/true kosarken=playing cikinca=teacher\/teacher ayak=true sure durdu=true metin=true ceviri=true clue=false ustundeyken=playing yeniden=teacher dokununca=teacher bosluk=playing can=0 puan=0/m, "Müzeyyen Hoca kartı");
   need($all =~ /^ekran: menu=true 844x390 olcek=0\.722 orta=480,270 giris=false ogretmen=false donus=true bilgisayar=false/m, "yatay ekran");
   need($all =~ /^tugla alttan: 2 \(2 beklenir\), iki karo arasi: 2 \(2\), ustten: 3 \(3\), bos ziplama: 3 /m, "tuğla kırma");
   need($all =~ /^yandan: 3 \(3\)/m && $all =~ /^yeniden kurulum: 3 \(3\)/m, "tuğla: yandan / yeniden kurulum");

@@ -1276,12 +1276,6 @@
     return '"' + text.charAt(0) + '" ile başlıyor, ' + n + ' harfli' + (parts.length > 1 ? ', ' + parts.length + ' kelimeden oluşuyor' : '') + '.';
   }
 
-  // Kelimenin Türkçe örnek cümlesi (data/words4.js `ornek`): kelime [ ] içindedir; hide ise ____ olur
-  function ornekText(s, hide) {
-    if (!s) return '';
-    return String(s).replace(/\[([^\]]*)\]/g, function (m, x) { return hide ? '____' : x; });
-  }
-
   function teacherCard() {
     var tips = run.theme.tips || [];
     if (run.tipIndex == null) run.tipIndex = Math.floor(Math.random() * Math.max(1, tips.length));
@@ -1291,7 +1285,6 @@
     var w;
     if (run.allFound) {
       d.hint = 'Harikasın! Bütün soruları bitirdin. Şimdi bayrağa zıpla ve okula gir.';
-      d.clue = 'Well done! Go to school!';
     } else if (run.phase === 0) {
       w = run.targets[run.qIndex];
       if (w && run.dir === 'tr2en') {
@@ -1299,22 +1292,16 @@
       } else if (w) {
         d.hint = '"' + w.en + '" kelimesinin Türkçesi ' + letterHint(w.tr);
       }
-      d.clue = w && w.clue;
-      // Türkçesi sorulurken cümledeki kelime gizlenir: cevabı ele vermesin
-      d.ornek = w && ornekText(w.ornek, run.dir !== 'tr2en');
     } else if (run.phase === 1) {
       var q = run.fillQs[run.fIndex];
       w = q && q.word;
       d.hint = w ? 'Boşluğa gelecek kelime ' + letterHint(w.en) + ' Türkçe cümleyi de oku: ' + q.tr : '';
-      d.clue = w && w.clue;
-      d.ornek = w && ornekText(w.ornek, false);
     } else {
       var s = run.sentences[run.sIndex];
       if (s) {
         d.hint = run.built === 0
           ? 'Cümle ' + s.tokens.length + ' kelimeden oluşuyor. İlk kelime "' + s.tokens[0].charAt(0) + '" harfiyle başlıyor; büyük harfli balonu ara.'
           : 'Sıradaki kelime "' + s.tokens[run.built].charAt(0) + '" harfiyle başlıyor, ' + s.tokens[run.built].length + ' harfli.';
-        d.clue = run.built > 0 ? s.tokens.slice(0, run.built).join(' ') + ' ...' : (s.punct === '?' ? 'It is a question.' : 'Start with a capital letter.');
       }
     }
     return d;
@@ -1330,7 +1317,7 @@
     var d = teacherCard();
     S('collect');
     UI.showTeacher(d);
-    if (d.clue) S('speak', d.clue, 'en-US');
+    if (d.tip && d.tip.en) S('speak', d.tip.en, 'en-US'); // İngilizce bilgi cümlesi sesli okunur
   }
 
   function closeTeacher() {
@@ -1746,7 +1733,7 @@
     closeTeacher: closeTeacher,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
-    _test: { openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today, ornekText: ornekText },
+    _test: { openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

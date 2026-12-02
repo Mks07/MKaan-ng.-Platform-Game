@@ -602,7 +602,7 @@ html.h-520 .speech-options .btn { min-height: 40px; font-size: 16px; }
 html.h-520 .feedback-text { min-height: 72px; font-size: 16px; padding: 8px 12px; }
 html.h-520 .panel-feedback .login-note { font-size: 15px; }
 html.h-520 .feedback-sign { margin-top: 4px; font-size: 13px; }
-/* Hoca kartı: İngilizce ipucunun altındaki Türkçe örnek cümle */
-#teacher-clue-tr { margin-top: 0; }
-html.h-520 #teacher-clue-tr { font-size: 13px; }
+/* Hoca kartı: İngilizce bilgi cümlesinin hemen altındaki Türkçe çevirisi */
+.teacher-part .teacher-ceviri { margin-top: 0; font-size: 17px; font-weight: 700; color: #1f7a36; }
+html.h-520 .teacher-part .teacher-ceviri { font-size: 15px; }
 html.h-520 .teacher-part .speak-btn { min-width: 38px; min-height: 32px; font-size: 17px; padding: 0 6px; }
