@@ -30,8 +30,9 @@ Girişi ve Öğretmen Girişi.
   programdadır). İçerik: data/words4.js ve data/sentences4.js.
 - Müzeyyen Hoca her aşamada, yerden biraz yukarıda bir bulutta bekler. Öğrenci
   isterse zıplayıp yanına çıkar ve durur (ya da ekranda hocaya dokunur); ipucu
-  ve İngilizce bilgi kartı açılır. Kart açıkken süre durur, can ve puan
-  değişmez. Altından geçmek kartı açmaz.
+  ve İngilizce bilgi kartı açılır. İngilizce ipucunun altında kelimenin geçtiği
+  Türkçe örnek cümle yazar (data/words4.js, "ornek"; kelime [ ] içinde).
+  Kart açıkken süre durur, can ve puan değişmez. Altından geçmek kartı açmaz.
 
 5. Sınıf Öğrenci Girişi:
 - Öğrenci adını yazar. Yalnızca data/students.js içindeki kayıtlı isimler
@@ -63,8 +64,8 @@ Girişi ve Öğretmen Girişi.
   (tarih, öğrenci, sınıf, bölüm; en yeni üstte, en çok 500 tane saklanır).
 
 Müzeyyen Hoca Girişi (oyunu denemek için):
-- 5. ya da 4. sınıf öğrenci girişinde ad yerine "Müzeyyen Hoca" yazılır; şifre
-  satırı açılır. Şifre oyun dosyalarında yoktur: Vercel > Settings >
+- Yalnız 4. Sınıf Öğrenci Girişinde ad yerine "Müzeyyen Hoca" yazılır; şifre
+  satırı açılır. 5. sınıf girişinde bu ad kabul edilmez. Şifre oyun dosyalarında yoktur: Vercel > Settings >
   Environment Variables > HOCA_PASSWORD (Production, Sensitive), sonra Redeploy.
 - Yalnız internetteki sitede çalışır. Hoca 30 canla oynar, süre sınırı yoktur;
   ilerlemesi yalnız o cihazda kalır ve raporda görünmez.

@@ -20,7 +20,8 @@ Kullanıcı kararıyla depoya girerler (0008); boş hâlleri `*.ornek.js` dosyal
 ## words4.js, sentences4.js (4. sınıf)
 
 - 10 ünite, 20'şer kelime; aynı kurallar geçerlidir. Her kelimede `clue` (kısa, kolay İngilizce; kelimenin kendisini içermez),
-  her ünitede en az 3 `tips` (`en`, `tr`) olur. Program 2018'dir; neden: 0012.
+  her ünitede en az 3 `tips` (`en`, `tr`) olur. Her kelimede `ornek`: kelimenin Türkçesinin geçtiği kısa Türkçe cümle;
+  kelime (ekiyle birlikte) tam bir `[ ]` içinde yazılır, başka köşeli parantez olmaz (`teacherTests` denetler). Program 2018'dir; neden: 0012.
 
 ## sentences.js
 

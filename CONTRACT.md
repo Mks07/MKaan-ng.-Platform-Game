@@ -36,7 +36,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 
 ```js
 THEMES    = [{ id, title, titleEn, color, words: [{ en, tr, emoji? }] }]
-THEMES_4  = THEMES + kelimede clue, temada tips: [{ en, tr }]
+THEMES_4  = THEMES + kelimede clue, ornek ("... [kelime] ..."), temada tips: [{ en, tr }]
 SENTENCES = { temaId: { fill: [{ s: "... ___ ...", a, tr }], build: [{ en, tr }] } }
 STUDENTS = [ad]   ENEMY_NAMES = [ad]
 AVATARS = { ad: { skin, skinShade, hair, beard, eyes, shirt, pants, shoes } }
@@ -188,7 +188,7 @@ showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count }
 showMap(kayit, ad, sinifAdi, not?)  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not, [{ date, name, grade, level, text }])
 showSpeech({ index, total, word, tr, emoji, mode, busy, msg, kind, offer, options, color })
 showReportNote(metin)  setLoginBusy(bool, "admin"|"student")  showFeedback({ color })  showFeedbackError(metin)
-showTeacher({ title, unit, hint, clue, tip: { en, tr }|null, color })
+showTeacher({ title, unit, hint, clue, ornek, tip: { en, tr }|null, color })
 showSettings({ sound, music, touch })  updateSettings({ sound, music, touch })  showSettingsMessage(metin)
 showHUD(acik, renk)
 updateHUD({ lives, maxLives, score, time|null, progress, stage, target })

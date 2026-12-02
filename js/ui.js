@@ -22,6 +22,7 @@
   var lastReport = null; // CSV için son rapor verisi: [{ grade, label, levels, rows }]
   var lastFeedback = []; // raporun öneriler sekmesi: [{ date, name, grade, level, text }]
   var reportGrade = 5;   // raporda açık olan sekme: 5 | 4 | 'fb' (öneriler)
+  var loginGrade = 5;    // açık öğrenci girişinin sınıfı (Müzeyyen Hoca yalnız 4. sınıfta)
 
   var handlers = {};
   var touchEnabled = true;
@@ -142,11 +143,11 @@
     bind('feedback-skip', 'onFeedbackSkip');
     var fbt = $('feedback-text');
     if (fbt) fbt.addEventListener('input', updateFeedbackCount);
-    // "Müzeyyen Hoca" yazılınca şifre satırı açılır
+    // 4. sınıf girişinde "Müzeyyen Hoca" yazılınca şifre satırı açılır
     var sn = $('student-name');
     if (sn) sn.addEventListener('input', function () {
       var B = window.Birlestir, row = $('student-pass-row');
-      if (row) row.classList.toggle('hidden', !(B && B.isHoca(sn.value)));
+      if (row) row.classList.toggle('hidden', !(loginGrade === 4 && B && B.isHoca(sn.value)));
     });
     bind('teacher-close', 'onTeacherClose');
     bind('speech-hear', 'onSpeechHear');
@@ -286,6 +287,7 @@
         ni.setAttribute('inputmode', opts.byNumber ? 'numeric' : 'text');
         ni.maxLength = opts.byNumber ? 3 : 30;
       }
+      loginGrade = opts.grade === 4 ? 4 : 5;
       var pr = $('student-pass-row'), pi = $('student-pass');
       if (pr) pr.classList.add('hidden');
       if (pi) pi.value = '';
@@ -734,6 +736,8 @@
     }
     part('teacher-hint', d.hint, false);
     part('teacher-clue', d.clue, true);
+    var ex = $('teacher-clue-tr');
+    if (ex) ex.textContent = d.clue && d.ornek ? 'Örnek: ' + d.ornek : '';
     part('teacher-tip', d.tip && d.tip.en, true);
     var tr = $('teacher-tip-tr');
     if (tr) tr.textContent = (d.tip && d.tip.tr) || '';

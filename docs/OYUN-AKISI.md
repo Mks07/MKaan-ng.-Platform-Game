@@ -28,7 +28,7 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
   listedeki özgün yazımı döndürür. Ardından `SaveData.setUser`, `SaveData.markLogin`.
 - Öğretmen: şifreyi yalnız sunucu denetler (`docs/ORTAK-KAYIT.md`; büyük/küçük harf ve i/İ fark etmez). Oyun dosyalarında şifre yoktur;
   `file://` ya da bağlantı yokken rapor açılmaz, nedeni giriş ekranında yazar.
-- Müzeyyen Hoca: öğrenci girişinde ad `Birlestir.isHoca` ise (`Müzeyyen Hoca`) şifre satırı açılır (`student-pass-row`).
+- Müzeyyen Hoca (yalnız 4. sınıf girişi; 5. sınıfta ad listede olmadığı için reddedilir): girişte ad `Birlestir.isHoca` ise (`Müzeyyen Hoca`) şifre satırı açılır (`student-pass-row`).
   `hocaLogin` şifreyi sunucuya sorar (`HOCA_PASSWORD`, `docs/ORTAK-KAYIT.md`); internetsiz giriş yoktur. `enterHoca`:
   `isHoca`, `HOCA_LIVES` can, süre sınırı yok, eşitleme yok (kayıt yalnız cihazda).
 
@@ -105,7 +105,8 @@ Sarmaşık bonusu: `docs/SARMASIK.md`.
 
 Her aşama bölgesinde, yerden 2 satır yukarıdaki kendi bulutunda bir öğretmen bekler (`docs/HARITA-VE-FIZIK.md`).
 - Oyuncu buluta çıkıp 0,3 sn durunca `openTeacher` kartı açar: ipucu (ilk harf, harf sayısı), İngilizce ipucu
-  (`clue`, sesli okunur) ve ünite bilgisi (`tips`, sırayla). Yere inip yeniden çıkınca yine açılır.
+  (`clue`, sesli okunur), altında Türkçe örnek cümle (`ornek`, `ornekText`; kelimenin
+  Türkçesi sorulurken `[ ]` içi `____` olur, aşama 3 ve bitişte yoktur) ve ünite bilgisi (`tips`, sırayla). Yere inip yeniden çıkınca yine açılır.
 - Altından geçmek, önünden zıplamak ya da bulutta koşmak kartı açmaz.
 - Ekranda üstüne dokunmak ya da tıklamak her zaman açar (`tapTeacher`).
 - Kart açıkken oyun ve süre durur; can, puan, yıldız değişmez. Anladım, Boşluk, P ya da Esc kapatır; 1 sn dokunulmazlık verir.

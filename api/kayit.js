@@ -88,9 +88,9 @@ async function teacher(req, pw, envName) {
   return 401;
 }
 
-// Öneri yazabilenler: listedeki öğrenciler ve Müzeyyen Hoca
+// Öneri yazabilenler: listedeki öğrenciler ve Müzeyyen Hoca (yalnız 4. sınıf)
 function canWrite(id) {
-  return Object.prototype.hasOwnProperty.call(lists().ids, id) || id === B.idFor(B.HOCA_NAME, 4) || id === B.idFor(B.HOCA_NAME, 5);
+  return Object.prototype.hasOwnProperty.call(lists().ids, id) || id === B.idFor(B.HOCA_NAME, 4);
 }
 
 async function feedbackList() {

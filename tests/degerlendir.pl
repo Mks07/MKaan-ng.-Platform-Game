@@ -37,7 +37,7 @@ if ($mode eq 'test') {
   need($all =~ /^toplu sifirlama: sifresiz=401 vazgecince=2\/9 kayit=true kirli=0 cihaz=1 ekran=report eski cihaz=1\s*$/m, "toplu sıfırlama");
   need($all =~ m{^gunluk birlestir: 900/600/0 }m, "günlük süre birleştirme");
   need($all =~ m{^hoca sunucu: hoca yanlis=401 hoca=200 ogretmen sifresiyle=401 listedisi=404 bos=400 oneri=200 raporda=1/3\s*$}m, "Müzeyyen Hoca ve öneri sunucusu");
-  need($all =~ m{^hoca istemci: sifre satiri=true yanlis=student/true giris=map/true can=30/true oneri ekrani=feedback/feedback/true alti cumle=feedback/true gonderince=playing/true sunucuda=2/0 rapor sekmesi=2/Müzeyyen Hoca/true\s*$}m, "Müzeyyen Hoca girişi ve öneri sekmesi");
+  need($all =~ m{^hoca istemci: 5\. sinifta=false/student/true sifre satiri=true yanlis=student/true giris=map/true sinif=4 can=30/true oneri ekrani=feedback/feedback/true alti cumle=feedback/true gonderince=playing/true sunucuda=2/0 rapor sekmesi=2/Müzeyyen Hoca/true\s*$}m, "Müzeyyen Hoca girişi ve öneri sekmesi");
   need($all =~ m{^gunluk sure: dolu giris=student/true harita=map/true uyari=true bitince=login/student/true saniye=\d+ sayac=5400\s*$}m, "günlük süre sınırı");
   need($all =~ /^telaffuz ayari: true/m, "telaffuz ayarı");
   need($all =~ /^telaffuz kelime: ok en az (\d+)/m && $1 >= 4, "telaffuz kelimeleri");
@@ -57,7 +57,7 @@ if ($mode eq 'test') {
   need($all =~ /^cikista sinif=5 /m && $all =~ /^5 etiketi: Adını yaz: hepsi: (\d+) ogrenci=\1\s*$/m && $all =~ /^4 canavar: true turu yazilmamis=\d+ fazla=0/m, "çıkış ya da giriş etiketi");
   need($all =~ /^rapor: 4=(\d+)\/20 \(\1\/20\) 5=true\/16 /m && $all =~ /^silinince: 0 /m, "iki sınıflı rapor");
   need($all =~ /^5\. sinifta ogretmen: 0 /m && $all =~ /^ogretmen: ok ipucu=200 aralik=(\d+) sayi=(?:3,){19}3\s*$/m && $1 >= 5 && $all =~ /^kart acilmayan bolum: 0\s*$/m, "Müzeyyen Hoca yerleşimi ya da ipuçları");
-  need($all =~ /^ogretmen karti: playing altindan=playing\/true kosarken=playing cikinca=teacher\/teacher ayak=true sure durdu=true metin=true ustundeyken=playing yeniden=teacher dokununca=teacher bosluk=playing can=0 puan=0/m, "Müzeyyen Hoca kartı");
+  need($all =~ /^ogretmen karti: playing altindan=playing\/true kosarken=playing cikinca=teacher\/teacher ayak=true sure durdu=true metin=true ornek=true\/____ temizler\.\/Silgi temizler\. ustundeyken=playing yeniden=teacher dokununca=teacher bosluk=playing can=0 puan=0/m, "Müzeyyen Hoca kartı");
   need($all =~ /^ekran: menu=true 844x390 olcek=0\.722 orta=480,270 giris=false ogretmen=false donus=true bilgisayar=false/m, "yatay ekran");
   need($all =~ /^tugla alttan: 2 \(2 beklenir\), iki karo arasi: 2 \(2\), ustten: 3 \(3\), bos ziplama: 3 /m, "tuğla kırma");
   need($all =~ /^yandan: 3 \(3\)/m && $all =~ /^yeniden kurulum: 3 \(3\)/m, "tuğla: yandan / yeniden kurulum");

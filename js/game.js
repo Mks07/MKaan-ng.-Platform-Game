@@ -331,7 +331,7 @@
     var who = {};
     ((window.Grades && window.Grades.list) || [5]).forEach(function (g) {
       var label = gradeData(g).label;
-      studentList(g).concat([window.Birlestir.HOCA_NAME]).forEach(function (n) {
+      studentList(g).concat(g === 4 ? [window.Birlestir.HOCA_NAME] : []).forEach(function (n) {
         who[window.Birlestir.idFor(n, g)] = { name: displayName(n, g), grade: label };
       });
     });
@@ -1276,6 +1276,12 @@
     return '"' + text.charAt(0) + '" ile başlıyor, ' + n + ' harfli' + (parts.length > 1 ? ', ' + parts.length + ' kelimeden oluşuyor' : '') + '.';
   }
 
+  // Kelimenin Türkçe örnek cümlesi (data/words4.js `ornek`): kelime [ ] içindedir; hide ise ____ olur
+  function ornekText(s, hide) {
+    if (!s) return '';
+    return String(s).replace(/\[([^\]]*)\]/g, function (m, x) { return hide ? '____' : x; });
+  }
+
   function teacherCard() {
     var tips = run.theme.tips || [];
     if (run.tipIndex == null) run.tipIndex = Math.floor(Math.random() * Math.max(1, tips.length));
@@ -1294,11 +1300,14 @@
         d.hint = '"' + w.en + '" kelimesinin Türkçesi ' + letterHint(w.tr);
       }
       d.clue = w && w.clue;
+      // Türkçesi sorulurken cümledeki kelime gizlenir: cevabı ele vermesin
+      d.ornek = w && ornekText(w.ornek, run.dir !== 'tr2en');
     } else if (run.phase === 1) {
       var q = run.fillQs[run.fIndex];
       w = q && q.word;
       d.hint = w ? 'Boşluğa gelecek kelime ' + letterHint(w.en) + ' Türkçe cümleyi de oku: ' + q.tr : '';
       d.clue = w && w.clue;
+      d.ornek = w && ornekText(w.ornek, false);
     } else {
       var s = run.sentences[run.sIndex];
       if (s) {
@@ -1569,7 +1578,8 @@
     onAdminLoginOpen: function () { state = 'login'; run = null; UI.showLogin('admin'); },
     onLoginBack: function () { showMenu(); },
     onStudentLogin: function (input, pw) {
-      if (window.Birlestir && window.Birlestir.isHoca(input)) { hocaLogin(pw); return; }
+      // Müzeyyen Hoca yalnız 4. sınıf girişinden girer; 5. sınıfta ad listede olmadığı için reddedilir
+      if (loginGrade === 4 && window.Birlestir && window.Birlestir.isHoca(input)) { hocaLogin(pw); return; }
       if (!String(input || '').trim()) { UI.showLoginError('student', gradeData(loginGrade).byNumber ? 'Lütfen numaranı yaz.' : 'Lütfen adını yaz.'); return; }
       if (gradeData(loginGrade).openLogin && normName(input).replace(/[^A-ZÇĞÖŞÜ]/g, '').length < 2) {
         UI.showLoginError('student', 'Lütfen adını harflerle yaz.');
@@ -1736,7 +1746,7 @@
     closeTeacher: closeTeacher,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
-    _test: { openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },
+    _test: { openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today, ornekText: ornekText },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

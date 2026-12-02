@@ -19,7 +19,7 @@ oyun -> SaveData (cihaz, her zaman önce) -> Bulut.sync -> POST /api/kayit -> Up
 
 - `Bulut.feedback` öneriyi önce `kelimeKosusu.bulut.oneriler` kuyruğuna yazar (en çok 20), sonra `op: "oneri"` ile gönderir;
   gönderilemeyen `flush` ile yeniden denenir. 400 ve 404 kuyruktan atılır.
-- Sunucu yalnız listedeki öğrencinin ya da Müzeyyen Hoca'nın kodunu kabul eder; metni 600 karaktere kırpar. Ad yazılmaz, kod yazılır.
+- Sunucu yalnız listedeki öğrencinin ya da Müzeyyen Hoca'nın (yalnız 4. sınıf kodu) kodunu kabul eder; metni 600 karaktere kırpar. Ad yazılmaz, kod yazılır.
 - `op: "report"` cevabında `oneriler` gelir; raporda kod ada sınıf listelerinden çevrilir (`feedbackRows`).
 - Sıfırlama önerileri silmez.
 

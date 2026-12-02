@@ -31,7 +31,7 @@ Kaynaklar:
 Üniteler (id): Classroom Rules (g4rules), Nationality (g4nation), Cartoon Characters (g4heroes), Free Time (g4free),
 My Day (g4day), Fun with Science (g4science), Jobs (g4jobs), My Clothes (g4clothes), My Friends (g4friends),
 Food and Drinks (g4food). Ünite başına 2 bölüm; 20 bölüm `js/grades.js` içinde üretilir, haritalar 5. sınıfınkilerin genişletilmiş kopyasıdır.
-`data/words4.js` kelimede ayrıca `clue`, temada `tips` taşır.
+`data/words4.js` kelimede ayrıca `clue` ve `ornek` (Türkçe örnek cümle, kelime `[ ]` içinde), temada `tips` taşır.
 
 ## THEMES (`data/words.js`)
 

@@ -522,6 +522,8 @@
       t.words.forEach(function (w) {
         if (!w.clue) bad.push("ipucu yok " + w.en); else clues++;
         if (w.clue && new RegExp("\\b" + w.en + "s?\\b", "i").test(w.clue)) bad.push("ipucu kelimeyi iceriyor: " + w.en);
+        // Türkçe örnek cümle: kelime tek bir [ ] içinde
+        if (!w.ornek || (w.ornek.match(/\[[^\]\[]+\]/g) || []).length !== 1 || /[\[\]]/.test(w.ornek.replace(/\[[^\]\[]+\]/, ""))) bad.push("ornek cumle " + w.en);
       });
     });
     LEVELS.forEach(function (lv, i) {
@@ -589,6 +591,9 @@
     var tl = run.timeLeft;
     step(120); o.push("sure durdu=" + (tl === run.timeLeft));
     o.push("metin=" + !!(txt("teacher-hint") && txt("teacher-clue") && txt("teacher-tip")));
+    var ex = txt("teacher-clue-tr"), ot = Game._test.ornekText;
+    o.push("ornek=" + (/^Örnek: [^\[\]]+$/.test(ex) && ex.indexOf(run.targets[run.qIndex].tr.split(" ")[0].slice(0, 3)) >= 0) +
+      "/" + ot("[Silgi] temizler.", true) + "/" + ot("[Silgi] temizler.", false));
     Game.closeTeacher(); step(90); o.push("ustundeyken=" + Game.state);
     place(t.platform.x - 80, gy); step(10); place(t.platform.x + 20, t.baseY); step(40); o.push("yeniden=" + Game.state);
     Game.closeTeacher();
@@ -799,8 +804,15 @@
         if (u !== "/api/kayit") return srv.fetch(u, opt);
         return call(JSON.parse(opt.body), "h9").then(function (x) { return { ok: x.status === 200, status: x.status, json: function () { return Promise.resolve(x.body); } }; });
       };
+      // 5. sınıfta Hoca girişi yok: şifre satırı açılmaz, ad reddedilir
       document.getElementById("menu-student5").click();
       var n = document.getElementById("student-name");
+      n.value = "müzeyyen hoca"; n.dispatchEvent(new Event("input"));
+      var row5 = !document.getElementById("student-pass-row").classList.contains("hidden");
+      submit("student-form");
+      o.push("5. sinifta=" + row5 + "/" + UI.currentScreen + "/" + /kayıtlı bir/.test(document.getElementById("student-error").textContent));
+      document.getElementById("student-back").click();
+      document.getElementById("menu-student4").click();
       n.value = "müzeyyen hoca"; n.dispatchEvent(new Event("input"));
       o.push("sifre satiri=" + !document.getElementById("student-pass-row").classList.contains("hidden"));
       document.getElementById("student-pass").value = "yanlis";
@@ -815,9 +827,10 @@
     });
     then(function () {
       o.push("giris=" + UI.currentScreen + "/" + /30 can/.test(document.getElementById("map-user").textContent));
+      Telaffuz._force(false); // telaffuz aşaması speechTests'te; burada bayrak doğrudan açılsın
       Game.startLevel(0);
       var run = Game.run;
-      o.push("can=" + run.lives + "/" + /30/.test(document.getElementById("hud-lives").textContent));
+      o.push("sinif=" + Grades.current + " can=" + run.lives + "/" + /30/.test(document.getElementById("hud-lives").textContent));
       run.world.enemies = [];
       Game._test.openFlag();
       o.push("oneri ekrani=" + Game.state + "/" + UI.currentScreen + "/" + /Musa Kaan ŞAHİN/.test(document.getElementById("screen-feedback").textContent));
