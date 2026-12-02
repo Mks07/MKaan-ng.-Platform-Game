@@ -35,6 +35,10 @@ if ($mode eq 'test') {
   need($all =~ /^istemci: ilk=1 baska cihazdan=4\/4 cevrimdisi=bekliyor\/1\/5 sonra=0 sunucuda=5\/4 yanlis sifre=admin rapor=report\/true satir=4 \/ 20 sifirlandi=0 \/ 20\/1 internetsiz rapor=admin\/true/m, "ortak kayıt istemcisi");
   need($all =~ /^eski numara raporda: 0 /m && $all =~ /^eski numara kaydi: 0 \(0\) adli: (\d+) \(\1\)/m, "eski numaralar");
   need($all =~ /^toplu sifirlama: sifresiz=401 vazgecince=2\/9 kayit=true kirli=0 cihaz=1 ekran=report eski cihaz=1\s*$/m, "toplu sıfırlama");
+  need($all =~ m{^gunluk birlestir: 900/600/0 }m, "günlük süre birleştirme");
+  need($all =~ m{^hoca sunucu: hoca yanlis=401 hoca=200 ogretmen sifresiyle=401 listedisi=404 bos=400 oneri=200 raporda=1/3\s*$}m, "Müzeyyen Hoca ve öneri sunucusu");
+  need($all =~ m{^hoca istemci: sifre satiri=true yanlis=student/true giris=map/true can=30/true oneri ekrani=feedback/feedback/true alti cumle=feedback/true gonderince=playing/true sunucuda=2/0 rapor sekmesi=2/Müzeyyen Hoca/true\s*$}m, "Müzeyyen Hoca girişi ve öneri sekmesi");
+  need($all =~ m{^gunluk sure: dolu giris=student/true harita=map/true uyari=true bitince=login/student/true saniye=\d+ sayac=5400\s*$}m, "günlük süre sınırı");
   need($all =~ /^telaffuz ayari: true/m, "telaffuz ayarı");
   need($all =~ /^telaffuz kelime: ok en az (\d+)/m && $1 >= 4, "telaffuz kelimeleri");
   need($all =~ m{^eslesme: true,true,true,true,true,true,true / false,false,false,false,false,false,false\s*$}m, "telaffuz karşılaştırma");

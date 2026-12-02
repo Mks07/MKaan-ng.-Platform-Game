@@ -69,6 +69,10 @@
         <form id="student-form" class="login-form" autocomplete="off">
           <label id="student-label" class="login-label" for="student-name">Adını yaz:</label>
           <input id="student-name" class="text-input" type="text" maxlength="30" spellcheck="false" autocomplete="off" placeholder="Adın">
+          <div id="student-pass-row" class="login-pass hidden">
+            <label class="login-label" for="student-pass">Şifre:</label>
+            <input id="student-pass" class="text-input" type="password" maxlength="40" autocomplete="off">
+          </div>
           <p id="student-note" class="login-note hidden">Her seferinde aynı adı yaz; yıldızların bu adla saklanır. Aynı adda arkadaşın varsa soyadının ilk harfini de ekle.</p>
           <p id="student-error" class="error-box hidden" role="alert"></p>
           <div class="btn-row">
@@ -106,6 +110,7 @@
         <div class="report-tabs">
           <button id="report-tab5" class="btn btn-small toggle" type="button" aria-pressed="true">5. Sınıf</button>
           <button id="report-tab4" class="btn btn-small toggle" type="button" aria-pressed="false">4. Sınıf</button>
+          <button id="report-tabfb" class="btn btn-small toggle" type="button" aria-pressed="false">💬 Öneriler</button>
           <button id="report-refresh" class="btn btn-small btn-blue" type="button">↻ Yenile</button>
           <button id="report-reset-all" class="btn btn-small btn-red" type="button">🗑 Bütün ilerlemeleri sıfırla</button>
         </div>
@@ -206,6 +211,24 @@
           <button id="speech-mic" class="btn btn-big btn-green" type="button">🎤 Söyle</button>
         </div>
         <p class="speech-note">Mikrofon yalnız 🎤 butonuna basınca açılır. Oyun sesini kaydetmez; konuşmanı yazıya tarayıcın çevirir.</p>
+      </div>
+    </section>
+
+    <!-- Öneri ve istek: bütün aşamalar bitince, bayraktan önce -->
+    <section id="screen-feedback" class="screen hidden">
+      <div class="panel panel-feedback">
+        <h2 class="panel-title">💬 Öneri ve İstek</h2>
+        <form id="feedback-form" class="login-form" autocomplete="off">
+          <label class="login-note" for="feedback-text">Oyunda eksik bulduğunuz ve geliştirilmesini istediğiniz bir şey varsa lütfen yazınız.</label>
+          <textarea id="feedback-text" class="text-input feedback-text" maxlength="500" rows="4" spellcheck="false" placeholder="İsteğini ya da şikâyetini en fazla 5 cümleyle yaz."></textarea>
+          <p id="feedback-count" class="feedback-count"></p>
+          <p id="feedback-error" class="error-box hidden" role="alert"></p>
+          <div class="btn-row">
+            <button id="feedback-skip" class="btn btn-gray" type="button">Geç ▶</button>
+            <button id="feedback-send" class="btn btn-big btn-green" type="submit">✉ Gönder</button>
+          </div>
+        </form>
+        <p class="feedback-sign">Musa Kaan ŞAHİN</p>
       </div>
     </section>
 

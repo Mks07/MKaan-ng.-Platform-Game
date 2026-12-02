@@ -85,12 +85,14 @@ Ham alanlar: `id`, `themeId`, `name`, `wordCount`, `distractors` (okunmaz), `mix
 | `kelimeKosusu.v2.misafir` | giriş yokken kullanılan kayıt |
 | `kelimeKosusu.cihaz` | tarayıcının rastgele kodu (`dev` anahtarı) |
 | `kelimeKosusu.bulut.bekleyen` | sunucuya gönderilemeyen kayıtlar |
+| `kelimeKosusu.bulut.oneriler` | gönderilemeyen öneriler |
+| `kelimeKosusu.v2.ogrenci.Müzeyyen Hoca` (ya da `sinif4`) | Müzeyyen Hoca'nın cihazdaki kaydı |
 | `kelimeKosusu.sound` | `"0"` / `"1"`, ortak |
 | `kelimeKosusu.music` | `"0"` / `"1"`, ortak (`js/music.js` yazar) |
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
 
-Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say }`
-(`stars`, `best`, `tries` bölüm id'sine göre; tarihler ISO metni).
+Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, gun }`
+(`stars`, `best`, `tries` bölüm id'sine göre; tarihler ISO metni; `gun`: `{ tarih: "YYYY-AA-GG", dev: { cihaz: saniye } }` günlük oyun süresi).
 
 - Anahtar listedeki özgün yazımdır: **listede ad yazımı değişirse eski kayıt görünmez olur.**
 - `sanitize` tanımadığı alanı atar. `sound` öğrenci kaydından değil ortak anahtardan okunur.
@@ -104,4 +106,5 @@ Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlaye
 
 `showReport` (`js/game.js`) her sınıfın öğrencileri için `SaveData.loadUser` okur (liste boşsa bu cihazda kaydı
 olanlar); `UI.showReport` sınıf sekmelerini, `renderReport` tabloyu kurar, `summarize` toplar. CSV iki sınıfı birlikte içerir.
+Öneriler sekmesi (`renderFeedback`): sunucudaki öneriler; CSV'ye girmez.
 Listede olmayan öğrencinin satırında "Sil" vardır (`removeUser`). `downloadCSV`: `;` ayraç, UTF-8 BOM (Türkçe Excel). Sıfırlama: satır butonu, onay, `SaveData.resetUser`.

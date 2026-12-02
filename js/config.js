@@ -20,6 +20,9 @@ window.CONFIG = {
   PLAYER_H: 30,
   INVULN: 1.5,           // hasar sonrası dokunulmazlık (s)
   LIVES: 10,
+  HOCA_LIVES: 30,        // Müzeyyen Hoca girişinde can
+  DAILY_LIMIT: 5400,     // öğrencinin günlük oyun süresi (s), 1,5 saat
+  DAILY_WARN: 300,       // süre bitmeden bu kadar önce uyarı (s)
   LEVEL_TIME: 240,       // her bölümün süresi (s)
   BIG_W: 28,             // hamburger yiyince kutu (tek karoluk geçide sığar)
   BIG_H: 35,

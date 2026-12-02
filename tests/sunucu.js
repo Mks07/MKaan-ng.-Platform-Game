@@ -2,8 +2,8 @@
 // Gerçek veri dosyaları okunmaz: öğrenci listesi oyunun globallerinden, şifre deneme değeridir (dosyadaki eski şifre geçersiz sayılmalı).
 (function () {
   "use strict";
-  var srv = window.__srv = { password: "Deneme.Sifre9", off: false, offline: false, handler: null };
-  var db = {}, env = { KV_REST_API_URL: "https://sahte", KV_REST_API_TOKEN: "t", TEACHER_PASSWORD: srv.password };
+  var srv = window.__srv = { password: "Deneme.Sifre9", hoca: "Hoca.Deneme7", off: false, offline: false, handler: null };
+  var db = {}, env = { KV_REST_API_URL: "https://sahte", KV_REST_API_TOKEN: "t", TEACHER_PASSWORD: srv.password, HOCA_PASSWORD: srv.hoca };
 
   function run(c) {
     var k = c[1], h;
@@ -15,6 +15,9 @@
       case "HSET": h = db[k] || (db[k] = {}); for (var i = 2; i + 1 < c.length; i += 2) h[c[i]] = c[i + 1]; return 1;
       case "HDEL": h = db[k] || {}; c.slice(2).forEach(function (x) { delete h[x]; }); return 1;
       case "HGETALL": h = db[k] || {}; return Object.keys(h).reduce(function (a, f) { a.push(f, h[f]); return a; }, []);
+      case "LPUSH": h = db[k] || (db[k] = []); h.unshift.apply(h, c.slice(2).reverse()); return h.length;
+      case "LTRIM": h = db[k] || []; db[k] = h.slice(+c[2], +c[3] + 1); return "OK";
+      case "LRANGE": h = db[k] || []; return h.slice(+c[2], +c[3] + 1);
     }
     throw new Error("sahte redis: " + c[0]);
   }

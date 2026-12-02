@@ -583,3 +583,22 @@ html.h-520 .speech-tr { font-size: 16px; margin-bottom: 4px; }
 html.h-520 .speech-msg { font-size: 16px; padding: 5px 12px; }
 html.h-520 .speech-note { margin-top: 6px; font-size: 12px; }
 html.h-520 .speech-options .btn { min-height: 40px; font-size: 16px; }
+
+/* ---------- Müzeyyen Hoca şifresi, öneri ve istek ---------- */
+.login-pass { display: flex; flex-direction: column; gap: 6px; }
+#student-pass { text-transform: none; }
+.panel-feedback { width: min(720px, calc(94 * var(--vw))); }
+.panel-feedback .login-note { font-size: clamp(17px, calc(1.9 * var(--vw)), 21px); font-weight: 700; }
+.feedback-text {
+  text-transform: none;
+  font-size: clamp(17px, calc(1.9 * var(--vw)), 21px);
+  line-height: 1.35;
+  resize: none;
+  min-height: 120px;
+}
+.feedback-count { margin: -4px 0 0; font-size: 13px; color: #6c7593; text-align: right; }
+.feedback-sign { margin: 10px 0 0; font-size: 15px; font-weight: 800; color: #3d4380; text-align: center; letter-spacing: 0.5px; }
+.report-table .r-feedback { text-align: left; white-space: normal; min-width: 260px; max-width: 560px; font-size: 15px; line-height: 1.35; }
+html.h-520 .feedback-text { min-height: 72px; font-size: 16px; padding: 8px 12px; }
+html.h-520 .panel-feedback .login-note { font-size: 15px; }
+html.h-520 .feedback-sign { margin-top: 4px; font-size: 13px; }

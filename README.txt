@@ -59,6 +59,26 @@ Girişi ve Öğretmen Girişi.
 - "⬇ Excel (CSV)" butonu iki sınıfın raporunu Excel'de açılabilen tek dosya olarak indirir.
 - Satırdaki "Sıfırla" butonu o öğrencinin ilerlemesini siler (onay sorulur).
   Listede olmayan 4. sınıf öğrencisinde "Sil" adı da rapordan kaldırır.
+- "💬 Öneriler" sekmesi öğrencilerin yazdığı istek ve şikâyetleri gösterir
+  (tarih, öğrenci, sınıf, bölüm; en yeni üstte, en çok 500 tane saklanır).
+
+Müzeyyen Hoca Girişi (oyunu denemek için):
+- 5. ya da 4. sınıf öğrenci girişinde ad yerine "Müzeyyen Hoca" yazılır; şifre
+  satırı açılır. Şifre oyun dosyalarında yoktur: Vercel > Settings >
+  Environment Variables > HOCA_PASSWORD (Production, Sensitive), sonra Redeploy.
+- Yalnız internetteki sitede çalışır. Hoca 30 canla oynar, süre sınırı yoktur;
+  ilerlemesi yalnız o cihazda kalır ve raporda görünmez.
+
+Günlük süre sınırı:
+- Her öğrenci günde en çok 1,5 saat oynar (bütün cihazlar toplanır; internetsiz
+  açılışta yalnız o cihaz sayılır). Sayılan süre bölüm oynanırken geçen süredir.
+- Haritada "Bugün kalan" yazar; 5 dakika kala uyarı çıkar. Süre dolunca öğrenci
+  çıkarılır, o gün yeniden giremez. Gün gece yarısı (cihazın saatiyle) yenilenir.
+
+Öneri ve istek sekmesi:
+- Her bölümde bütün sorular bitince, bayrağa gitmeden önce "Öneri ve İstek"
+  sekmesi açılır. Öğrenci en fazla 5 cümle (500 harf) yazıp gönderir ya da
+  "Geç" der. Yalnız internetteki sitede açılır.
 
 Öğrenci listesini değiştirme: data/students.js dosyasını Not Defteri ile açıp
 window.STUDENTS listesine isim ekleyin ya da çıkarın (UTF-8 olarak kaydedin).

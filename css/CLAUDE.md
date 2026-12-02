@@ -27,7 +27,7 @@ Tek dosya: `style.css`. Dış yazı tipi ve kaynak yok. Ekranların ne zaman aç
 ## Bölümlerin sırası
 
 Genel butonlar, ekran katmanları, bölüm haritası, ayarlar, HUD, dokunmatik butonlar, bölüm sonu,
-animasyonlar, ekran boyutları, girişler, öğretmen raporu, aşamalar, yatay görünüm, sınıf sekmeleri, Müzeyyen Hoca kartı.
+animasyonlar, ekran boyutları, girişler, öğretmen raporu, aşamalar, yatay görünüm, sınıf sekmeleri, Müzeyyen Hoca kartı, telaffuz, Müzeyyen Hoca şifresi ve öneri sekmesi.
 
 Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`, `h-520` (yatay telefon), `w-700.h-520`, `w-600`.
 `:where(html.h-520) .x` yazımı özgüllüğü artırmaz. Dik telefonda `html.rotated` `.app`'i 90 derece döndürür.

@@ -78,9 +78,10 @@ set(5|4)
 setUser(ad|null, sinif = 5)  getUser()  load()  save(kayit)
 setLevelResult(levelId, stars, score)      recordAttempt(levelId, kazandi, yanlis)
 markLogin()  setSound(bool)  reset()       loadUser(ad, sinif)  resetUser(ad, sinif)
+addPlayTime(saniye, "YYYY-AA-GG")  playedToday("YYYY-AA-GG", ad?, sinif?) -> saniye   // ad yoksa giriş yapan
 removeUser(ad, sinif)  listUsers(sinif) -> [ad]  mergeUser(ad, sinif, kayit)
 kayit = { unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin,
-          epoch, dev: { cihaz: { plays, wins, mistakes, tries } } }   // plays, wins, mistakes, tries: dev toplamı
+          epoch, dev: { cihaz: { plays, wins, mistakes, tries } }, gun: { tarih, dev: { cihaz: saniye } } }   // plays, wins, mistakes, tries: dev toplamı
 ```
 
 `localStorage` erişimleri korumalıdır; yoksa bellekte çalışır. Anahtarlar: `docs/ICERIK-VE-KAYIT.md`.
@@ -89,11 +90,15 @@ kayit = { unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed
 
 ```
 Birlestir.defaults()  sanitize(kayit, cihaz)  merge(a, b, cihaz)  normName(ad)  idFor(ad, sinif) -> "4-..."
+Birlestir.playedOn(kayit, "YYYY-AA-GG") -> saniye   HOCA_NAME   isHoca(ad) -> bool
 Bulut.enabled  sync(ad, sinif) -> Promise("ok"|"yok"|"bekliyor")  flush()  pending()
 Bulut.report(sifre) -> Promise({ status, records })   reset(ad, sinif, sifre) -> Promise({ status })
+Bulut.report(sifre) döndürdüğünde ayrıca oneriler: [{ id, lv, t, d }]
+Bulut.hoca(sifre) -> Promise({ status })   feedback(ad, sinif, bolumId, metin) -> Promise("ok"|"bekliyor"|"yok")   pendingFeedback() -> sayı
 Bulut.resetAll(sifre, [{ name, grade }]) -> Promise({ status })
 POST /api/kayit { op: "sync", id, data } | { op: "report", pw } | { op: "reset", id, pw } | { op: "resetAll", pw }
-  200 tamam, 401 şifre, 404 öğrenci yok, 429 çok deneme, 503 veritabanı ya da `TEACHER_PASSWORD` yok
+  | { op: "hoca", pw } | { op: "oneri", id, lv, t }
+  200 tamam, 400 boş öneri, 401 şifre, 404 öğrenci yok, 429 çok deneme, 503 veritabanı ya da `TEACHER_PASSWORD` / `HOCA_PASSWORD` yok
 ```
 
 ## Telaffuz
@@ -180,9 +185,9 @@ snapCamera()  updateCamera(dt)  cameraTarget()  cameraTargetY()  maxCameraY()
 ```
 init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive()
 showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count })  showLoginError(tur, metin)
-showMap(kayit, ad, sinifAdi)  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not)
+showMap(kayit, ad, sinifAdi, not?)  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not, [{ date, name, grade, level, text }])
 showSpeech({ index, total, word, tr, emoji, mode, busy, msg, kind, offer, options, color })
-showReportNote(metin)  setLoginBusy(bool)
+showReportNote(metin)  setLoginBusy(bool, "admin"|"student")  showFeedback({ color })  showFeedbackError(metin)
 showTeacher({ title, unit, hint, clue, tip: { en, tr }|null, color })
 showSettings({ sound, music, touch })  updateSettings({ sound, music, touch })  showSettingsMessage(metin)
 showHUD(acik, renk)
@@ -194,11 +199,11 @@ showGameOver({ reason: "lives"|"time", color })
 setTouchEnabled(bool)  setPlaying(bool)
 ```
 
-`handlers`: `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onSpeechHear`, `onSpeechMic`, `onSpeechFallback`, `onSpeechPick(i)`, `onAdminLoginOpen`, `onLoginBack`, `onStudentLogin`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
+`handlers`: `onFeedbackSend(metin)`, `onFeedbackSkip`, `onStudentLogin(ad, sifre)`, `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onSpeechHear`, `onSpeechMic`, `onSpeechFallback`, `onSpeechPick(i)`, `onAdminLoginOpen`, `onLoginBack`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
 `onResetStudent(ad, sinif)`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
 `onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
 
 ## Game
 
-`boot()`, `startLevel(index)`, `pause()`, `resume()`, `closeTeacher()`, `removeOldNumbers()`, salt okunur `state` ve `run`.
+`boot()`, `startLevel(index)`, `pause()`, `resume()`, `closeTeacher()`, `closeFeedback()`, `removeOldNumbers()`, salt okunur `state` ve `run`.
 Zorunlu API listesi `js/game.js` içinde `REQUIRED`; `boot` sırasında `checkContract` denetler.

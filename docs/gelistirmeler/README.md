@@ -44,3 +44,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0024](0024-hamburger-yeri.md) | 2026-12-01 | Hamburger ileride ve tuğlaların üstünde | Tamamlandı |
 | [0025](0025-sarmasik.md) | 2026-12-01 | Sarmaşık (5. sınıf 1. bölüm) | Tamamlandı (yer seçimi: 0026) |
 | [0026](0026-sarmasik-butun-bolumler.md) | 2026-12-01 | Sarmaşık bütün bölümlerde, tırmanma animasyonu | Tamamlandı |
+| [0027](0027-hoca-girisi-oneri-gunluk-sure.md) | 2026-12-02 | Müzeyyen Hoca girişi (30 can), öneri sekmesi, günlük 1,5 saat sınırı | Tamamlandı |

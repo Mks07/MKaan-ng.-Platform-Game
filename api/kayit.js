@@ -3,6 +3,8 @@
 //   { op: "report", pw }         -> { records: { id: kayıt } }            (öğretmen)
 //   { op: "reset", id, pw }      -> kaydı sıfırlar, epoch'u artırır       (öğretmen)
 //   { op: "resetAll", pw }       -> listedeki herkesi sıfırlar, liste dışı kayıtları siler (öğretmen)
+//   { op: "hoca", pw }           -> Müzeyyen Hoca'nın oyun girişi (HOCA_PASSWORD)
+//   { op: "oneri", id, lv, t }   -> öğrencinin önerisini ekler; rapor "oneriler" ile döndürür
 // Veritabanı: Upstash Redis REST (Vercel Marketplace). Bağımlılık yok. Ayrıntı: docs/ORTAK-KAYIT.md
 "use strict";
 var fs = require("fs");
@@ -12,6 +14,8 @@ var B = require("../js/birlestir.js");
 var HASH = "kk:kayit";
 var MAX_BODY = 20000;
 var MAX_FAIL = 10, FAIL_SEC = 600; // öğretmen şifresi: 10 dakikada en çok 10 yanlış deneme
+var FB_KEY = "kk:oneri", MAX_FB = 500, MAX_FB_TEXT = 600; // öğrenci önerileri: en yeni 500 tanesi tutulur
+var FB_IP_MAX = 30, FB_IP_SEC = 3600;                     // IP başına saatte en çok 30 öneri
 
 // 4. sınıfın numarayla girdiği dönemin kayıtları (1-13, bkz. 0013): öğretmen raporu açınca silinir.
 // Liste dışı başka hiçbir kayıt silinmez: yazım hatası öğrencinin kaydını yok etmemeli.
@@ -62,22 +66,37 @@ function lists() {
   return cache;
 }
 
-function passwordOk(pw) {
-  var expected = process.env.TEACHER_PASSWORD;
+function passwordOk(pw, envName) {
+  var expected = process.env[envName || "TEACHER_PASSWORD"];
   return typeof pw === "string" && pw.length <= 80 && B.normName(pw) === B.normName(expected);
 }
 
-// Şifre yalnız Vercel ortam değişkeni TEACHER_PASSWORD'dedir; tanımlı değilse öğretmen girişi kapalıdır (503)
-async function teacher(req, pw) {
-  if (!B.normName(process.env.TEACHER_PASSWORD || "")) return 503;
+function clientIp(req) {
   var h = req.headers || {};
-  var ip = String(h["x-real-ip"] || h["x-forwarded-for"] || "?").split(",")[0].trim().slice(0, 60);
-  var key = "kk:yanlis:" + ip;
+  return String(h["x-real-ip"] || h["x-forwarded-for"] || "?").split(",")[0].trim().slice(0, 60);
+}
+
+// Şifre yalnız Vercel ortam değişkeni TEACHER_PASSWORD'dedir; tanımlı değilse öğretmen girişi kapalıdır (503).
+// envName: "HOCA_PASSWORD" Müzeyyen Hoca'nın oyun girişi içindir. Yanlış deneme sayacı ortaktır.
+async function teacher(req, pw, envName) {
+  if (!B.normName(process.env[envName || "TEACHER_PASSWORD"] || "")) return 503;
+  var key = "kk:yanlis:" + clientIp(req);
   if (+(await redis(["GET", key])) >= MAX_FAIL) return 429;
-  if (passwordOk(pw)) return 200;
+  if (passwordOk(pw, envName)) return 200;
   var n = await redis(["INCR", key]);
   if (+n === 1) await redis(["EXPIRE", key, FAIL_SEC]);
   return 401;
+}
+
+// Öneri yazabilenler: listedeki öğrenciler ve Müzeyyen Hoca
+function canWrite(id) {
+  return Object.prototype.hasOwnProperty.call(lists().ids, id) || id === B.idFor(B.HOCA_NAME, 4) || id === B.idFor(B.HOCA_NAME, 5);
+}
+
+async function feedbackList() {
+  return ((await redis(["LRANGE", FB_KEY, 0, MAX_FB - 1])) || []).map(parse).filter(function (x) {
+    return x && typeof x.t === "string" && typeof x.id === "string";
+  });
 }
 
 async function handle(req) {
@@ -97,7 +116,28 @@ async function handle(req) {
     OLD_NUMBERS.forEach(function (x) { if (!known[x] && flat.indexOf(x) >= 0) stale.push(x); });
     if (stale.length) await redis(["HDEL", HASH].concat(stale));
     for (var i = 0; i + 1 < flat.length; i += 2) if (known[flat[i]]) records[flat[i]] = B.sanitize(parse(flat[i + 1]));
-    return [200, { records: records }];
+    return [200, { records: records, oneriler: await feedbackList() }];
+  }
+
+  if (body.op === "hoca") {
+    var sh = await teacher(req, body.pw, "HOCA_PASSWORD");
+    return [sh, sh === 200 ? { ok: true } : { error: sh === 503 ? "sifre-tanimsiz" : "sifre" }];
+  }
+
+  if (body.op === "oneri") {
+    var fid = String(body.id || "");
+    if (!canWrite(fid)) return [404, { error: "ogrenci" }];
+    var text = typeof body.t === "string" ? body.t.replace(/\s+/g, " ").trim().slice(0, MAX_FB_TEXT) : "";
+    if (!text) return [400, { error: "bos" }];
+    var fkey = "kk:oneri-ip:" + clientIp(req);
+    var cnt = await redis(["INCR", fkey]);
+    if (+cnt === 1) await redis(["EXPIRE", fkey, FB_IP_SEC]);
+    if (+cnt > FB_IP_MAX) return [429, { error: "cok" }];
+    var lv = Math.floor(Number(body.lv));
+    var item = { id: fid, lv: isFinite(lv) && lv >= 1 && lv <= 40 ? lv : 0, t: text, d: new Date().toISOString() };
+    await redis(["LPUSH", FB_KEY, JSON.stringify(item)]);
+    await redis(["LTRIM", FB_KEY, 0, MAX_FB - 1]);
+    return [200, { ok: true }];
   }
 
   if (body.op === "resetAll") {

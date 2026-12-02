@@ -126,6 +126,17 @@
       return SaveData.save(d);
     },
 
+    // Günlük oyun süresi; tarih "YYYY-AA-GG" (yerel gün). Gün değişince sayaç sıfırdan başlar.
+    addPlayTime: function (sec, tarih) {
+      var d = SaveData.load(), id = deviceId();
+      if (d.gun.tarih !== tarih) d.gun = { tarih: tarih, dev: {} };
+      d.gun.dev[id] = Math.min(86400, (d.gun.dev[id] || 0) + Math.max(0, Math.round(sec)));
+      return SaveData.save(d);
+    },
+    playedToday: function (tarih, name, g) {
+      return B.playedOn(name ? SaveData.loadUser(name, g) : SaveData.load(), tarih);
+    },
+
     markLogin: function () {
       var d = SaveData.load();
       d.lastLogin = new Date().toISOString();

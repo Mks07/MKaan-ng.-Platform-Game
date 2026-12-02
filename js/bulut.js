@@ -67,8 +67,40 @@
       });
   }
 
+  // ---- Öneriler: gönderilemeyen en çok 20 öneri cihazda bekler ----
+  var FB_KEY = "kelimeKosusu.bulut.oneriler";
+  var fbMemory = [];
+  function readFb() {
+    try {
+      var a = JSON.parse(window.localStorage.getItem(FB_KEY) || "[]");
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return fbMemory.slice(); }
+  }
+  function writeFb(a) {
+    fbMemory = a.slice(-20);
+    try { window.localStorage.setItem(FB_KEY, JSON.stringify(fbMemory)); } catch (e) { /* bellekte kalır */ }
+  }
+  var fbBusy = false;
+  function sendFb() {
+    if (!enabled || fbBusy) return Promise.resolve("bekliyor");
+    var a = readFb();
+    if (!a.length) return Promise.resolve("ok");
+    fbBusy = true;
+    var item = a[0];
+    return post({ op: "oneri", id: item.id, lv: item.lv, t: item.t }).then(function (r) {
+      fbBusy = false;
+      // 200 gitti; 400/404 hiç gitmeyecek: ikisinde de kuyruktan çıkar
+      if (r.status === 200 || r.status === 400 || r.status === 404) {
+        writeFb(readFb().filter(function (x) { return x.k !== item.k; }));
+        return r.status === 200 ? sendFb() : "yok";
+      }
+      return "bekliyor";
+    });
+  }
+
   function flush() {
     if (!enabled) return;
+    sendFb();
     readPending().forEach(function (key) {
       var i = key.indexOf("|");
       if (i > 0) sync(key.slice(i + 1), +key.slice(0, i));
@@ -83,9 +115,24 @@
     // { status: 200, records } | { status: 401 | 429 | 503 | 0 ... }
     report: function (pw) {
       return post({ op: "report", pw: String(pw || "") }).then(function (r) {
-        return { status: r.status, records: (r.body && r.body.records) || null };
+        return { status: r.status, records: (r.body && r.body.records) || null, oneriler: (r.body && r.body.oneriler) || [] };
       });
     },
+    // Müzeyyen Hoca'nın oyun girişi: { status: 200 | 401 | 429 | 503 | 0 }
+    hoca: function (pw) {
+      return post({ op: "hoca", pw: String(pw || "") }).then(function (r) { return { status: r.status }; });
+    },
+    // Öğrencinin önerisi: önce cihaza yazılır, sonra gönderilir. Sonuç: "ok" | "bekliyor" | "yok"
+    feedback: function (name, grade, levelId, text) {
+      if (!enabled || !name) return Promise.resolve("yok");
+      var t = String(text || "").replace(/\s+/g, " ").trim().slice(0, 600);
+      if (!t) return Promise.resolve("yok");
+      var a = readFb();
+      a.push({ k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: window.Birlestir.idFor(name, grade), lv: levelId, t: t });
+      writeFb(a);
+      return sendFb();
+    },
+    pendingFeedback: function () { return readFb().length; },
     // Öğretmen sıfırlaması; başarılıysa cihazdaki kopya da sıfırlanır
     reset: function (name, grade, pw) {
       return post({ op: "reset", id: window.Birlestir.idFor(name, grade), pw: String(pw || "") }).then(function (r) {

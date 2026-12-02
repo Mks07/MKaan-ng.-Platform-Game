@@ -10,7 +10,7 @@
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
 
-  var MAX_LEVEL = 40, MAX_DEV = 40, MAX_COUNT = 100000, MAX_SCORE = 1000000;
+  var MAX_LEVEL = 40, MAX_DEV = 40, MAX_COUNT = 100000, MAX_SCORE = 1000000, MAX_DAY = 86400;
 
   function toInt(v, lo, hi) {
     var n = Math.floor(Number(v));
@@ -36,6 +36,29 @@
   }
   function iso(v) { return typeof v === "string" && /^\d{4}-\d\d-\d\dT[\d:.]{5,12}Z$/.test(v) ? v : null; }
   function later(a, b) { return !a ? b : (!b ? a : (a > b ? a : b)); }
+
+  // Günlük oyun süresi: { tarih: "YYYY-AA-GG" (cihazın yerel günü), dev: { cihaz: saniye } }
+  function day(g) {
+    var out = { tarih: null, dev: {} };
+    if (!g || typeof g !== "object" || typeof g.tarih !== "string" || !/^\d{4}-\d\d-\d\d$/.test(g.tarih)) return out;
+    out.tarih = g.tarih;
+    if (g.dev && typeof g.dev === "object") {
+      Object.keys(g.dev).filter(function (id) { return /^[a-z0-9]{1,16}$/.test(id); }).slice(0, MAX_DEV)
+        .forEach(function (id) { out.dev[id] = toInt(g.dev[id], 0, MAX_DAY); });
+    }
+    return out;
+  }
+  // Farklı günse sonraki gün kalır; aynı günse her cihazın büyük sayacı
+  function mergeDay(a, b) {
+    if (a.tarih !== b.tarih) return later(a.tarih, b.tarih) === a.tarih ? a : b;
+    return { tarih: a.tarih, dev: maxMap(a.dev, b.dev) };
+  }
+  // O gün bütün cihazlarda oynanan saniye
+  function playedOn(d, tarih) {
+    var g = d && d.gun;
+    if (!g || g.tarih !== tarih || !g.dev) return 0;
+    return Object.keys(g.dev).reduce(function (s, id) { return s + (+g.dev[id] || 0); }, 0);
+  }
 
   function counters(c) {
     c = c || {};
@@ -66,6 +89,7 @@
       tries: {}, plays: 0, wins: 0, mistakes: 0, // dev'den hesaplanır
       lastPlayed: null, lastLogin: null,         // ISO tarih
       epoch: 0,                                  // her sıfırlamada artar
+      gun: { tarih: null, dev: {} },             // günlük oyun süresi (cihaz -> saniye)
       dev: {}                                    // cihaz -> { plays, wins, mistakes, tries }
     };
   }
@@ -81,6 +105,7 @@
     d.lastPlayed = iso(obj.lastPlayed);
     d.lastLogin = iso(obj.lastLogin);
     d.epoch = toInt(obj.epoch, 0, MAX_COUNT);
+    d.gun = day(obj.gun);
     if (obj.dev && typeof obj.dev === "object") {
       Object.keys(obj.dev).filter(function (id) { return /^[a-z0-9]{1,16}$/.test(id); }).slice(0, MAX_DEV)
         .forEach(function (id) { d.dev[id] = counters(obj.dev[id]); });
@@ -102,6 +127,7 @@
     d.say = maxMap(a.say, b.say);
     d.lastPlayed = later(a.lastPlayed, b.lastPlayed);
     d.lastLogin = later(a.lastLogin, b.lastLogin);
+    d.gun = mergeDay(a.gun, b.gun);
     [a, b].forEach(function (src) {
       Object.keys(src.dev).forEach(function (id) {
         var x = d.dev[id], y = src.dev[id];
@@ -133,5 +159,13 @@
     return (grade === 4 ? 4 : 5) + "-" + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
   }
 
-  return { defaults: defaults, sanitize: sanitize, merge: merge, total: total, normName: normName, idFor: idFor };
+  // Müzeyyen Hoca girişinin adı (şifresi yalnız sunucuda: HOCA_PASSWORD)
+  var HOCA_NAME = "Müzeyyen Hoca";
+  function isHoca(name) {
+    var k = normName(name);
+    return k === normName(HOCA_NAME) || k === "MUZEYYEN HOCA";
+  }
+
+  return { defaults: defaults, sanitize: sanitize, merge: merge, total: total, normName: normName, idFor: idFor,
+           playedOn: playedOn, HOCA_NAME: HOCA_NAME, isHoca: isHoca };
 });

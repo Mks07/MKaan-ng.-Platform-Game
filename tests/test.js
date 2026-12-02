@@ -766,6 +766,108 @@
     });
     return p;
   }
+  // Müzeyyen Hoca girişi (30 can), öneri sekmesi, günlük süre sınırı
+  function hocaTests() {
+    var B = Birlestir, srv = window.__srv, o = [], p = Promise.resolve();
+    function then(fn) { p = p.then(fn); }
+    function call(body, ip) {
+      return new Promise(function (ok) {
+        var res = { setHeader: function () { }, end: function (t) { ok({ status: res.statusCode, body: JSON.parse(t) }); } };
+        srv.handler({ method: "POST", headers: { "x-real-ip": ip || "h1" }, body: body }, res);
+      });
+    }
+    function submit(form) { document.getElementById(form).dispatchEvent(new Event("submit", { cancelable: true })); }
+    var day = Game._test.today(), st = STUDENTS[1];
+    // Günlük süre birleştirme: aynı gün cihazlar toplanır, eski gün düşer
+    var a = B.sanitize({ gun: { tarih: day, dev: { c1: 600 } } }), b = B.sanitize({ gun: { tarih: day, dev: { c2: 300, c1: 100 } } });
+    var c = B.sanitize({ gun: { tarih: "2000-01-01", dev: { c3: 5000 } } });
+    log("gunluk birlestir: " + B.playedOn(B.merge(a, b), day) + "/" + B.playedOn(B.merge(c, a), day) + "/" + B.playedOn(B.sanitize({ gun: { tarih: "<x>", dev: { c1: 9 } } }), day) + " (900/600/0)");
+
+    then(function () { return call({ op: "hoca", pw: "yanlis" }); });
+    then(function (r) { o.push("hoca yanlis=" + r.status); return call({ op: "hoca", pw: srv.hoca.toUpperCase() }); });
+    then(function (r) { o.push("hoca=" + r.status); return call({ op: "hoca", pw: srv.password }, "h2"); });
+    then(function (r) { o.push("ogretmen sifresiyle=" + r.status); return call({ op: "oneri", id: "5-yok", t: "merhaba" }); });
+    then(function (r) { o.push("listedisi=" + r.status); return call({ op: "oneri", id: B.idFor(st, 5), t: "   " }); });
+    then(function (r) { o.push("bos=" + r.status); return call({ op: "oneri", id: B.idFor(st, 5), lv: 3, t: "Daha çok bölüm olsun." }); });
+    then(function (r) { o.push("oneri=" + r.status); return call({ op: "report", pw: srv.password }); });
+    then(function (r) {
+      o.push("raporda=" + r.body.oneriler.length + "/" + r.body.oneriler[0].lv);
+      log("hoca sunucu: " + o.join(" ")); o = [];
+      // İstemci
+      Bulut._force(true);
+      window.fetch = function (u, opt) {
+        if (u !== "/api/kayit") return srv.fetch(u, opt);
+        return call(JSON.parse(opt.body), "h9").then(function (x) { return { ok: x.status === 200, status: x.status, json: function () { return Promise.resolve(x.body); } }; });
+      };
+      document.getElementById("menu-student5").click();
+      var n = document.getElementById("student-name");
+      n.value = "müzeyyen hoca"; n.dispatchEvent(new Event("input"));
+      o.push("sifre satiri=" + !document.getElementById("student-pass-row").classList.contains("hidden"));
+      document.getElementById("student-pass").value = "yanlis";
+      submit("student-form");
+      return wait(40);
+    });
+    then(function () {
+      o.push("yanlis=" + UI.currentScreen + "/" + /yanlış/.test(document.getElementById("student-error").textContent));
+      document.getElementById("student-pass").value = srv.hoca;
+      submit("student-form");
+      return wait(40);
+    });
+    then(function () {
+      o.push("giris=" + UI.currentScreen + "/" + /30 can/.test(document.getElementById("map-user").textContent));
+      Game.startLevel(0);
+      var run = Game.run;
+      o.push("can=" + run.lives + "/" + /30/.test(document.getElementById("hud-lives").textContent));
+      run.world.enemies = [];
+      Game._test.openFlag();
+      o.push("oneri ekrani=" + Game.state + "/" + UI.currentScreen + "/" + /Musa Kaan ŞAHİN/.test(document.getElementById("screen-feedback").textContent));
+      document.getElementById("feedback-text").value = "Bir. İki. Üç. Dört. Beş. Altı.";
+      submit("feedback-form");
+      o.push("alti cumle=" + Game.state + "/" + !document.getElementById("feedback-error").classList.contains("hidden"));
+      document.getElementById("feedback-text").value = "Müzik daha hızlı olsun. Daha çok canavar olsun!";
+      submit("feedback-form");
+      o.push("gonderince=" + Game.state + "/" + run.allFound);
+      return wait(40);
+    });
+    then(function () {
+      o.push("sunucuda=" + srv.redis(["LRANGE", "kk:oneri", 0, 9]).length + "/" + Bulut.pendingFeedback());
+      Game.pause(); document.getElementById("pause-exit").click();
+      document.getElementById("menu-admin").click();
+      document.getElementById("admin-pass").value = srv.password;
+      submit("admin-form");
+      return wait(40);
+    });
+    then(function () {
+      document.getElementById("report-tabfb").click();
+      var rows = document.querySelectorAll("#report-table tbody tr");
+      o.push("rapor sekmesi=" + rows.length + "/" + rows[0].children[1].textContent + "/" + /canavar/.test(rows[0].textContent));
+      document.getElementById("report-tab5").click();
+      document.getElementById("report-back").click();
+      log("hoca istemci: " + o.join(" ")); o = [];
+      // Günlük süre: dolmuşsa giriş yok; azsa bölüm içinde çıkış
+      Bulut._force(false);
+      var d = SaveData.loadUser(st, 5); d.gun = { tarih: day, dev: { x1: CONFIG.DAILY_LIMIT } };
+      SaveData.setUser(st, 5); SaveData.save(d); SaveData.setUser(null);
+      document.getElementById("menu-student5").click();
+      document.getElementById("student-name").value = st;
+      submit("student-form");
+      o.push("dolu giris=" + UI.currentScreen + "/" + /1,5 saat/.test(document.getElementById("student-error").textContent));
+      d.gun = { tarih: day, dev: { x1: CONFIG.DAILY_LIMIT - 130 } };
+      SaveData.setUser(st, 5); SaveData.save(d); SaveData.setUser(null);
+      submit("student-form");
+      o.push("harita=" + UI.currentScreen + "/" + /kalan: 3 dk/.test(document.getElementById("map-user").textContent));
+      Game.startLevel(0); Game.run.world.enemies = [];
+      step(60);
+      o.push("uyari=" + /bitiyor/.test(Game.run.noticeText));
+      for (var t = 0; t < 200 && Game.state === "playing"; t++) { Game.run.lives = 99; step(60); }
+      o.push("bitince=" + Game.state + "/" + UI.currentScreen + "/" + /1,5 saat/.test(document.getElementById("student-error").textContent) + " saniye=" + t + " sayac=" + SaveData.playedToday(day, st, 5));
+      SaveData.resetUser(st, 5);
+      document.getElementById("student-back").click();
+      log("gunluk sure: " + o.join(" "));
+    });
+    return p;
+  }
+
   // Söz zincirlerinin ilerlemesi için n mikro görev bekler
   function wait(n) { var q = Promise.resolve(); for (var i = 0; i < n; i++) q = q.then(function () { }); return q; }
 
@@ -899,7 +1001,7 @@
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
       try { staticTests(); contentTests(); brickTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
       catch (e) { log("ISTISNA " + e.stack); }
-      speechTests().then(cloudTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(cloudTests).then(hocaTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
@@ -926,6 +1028,12 @@
     var run = Game.run, w = run.world, p = w.player;
     if (sc === "ground") step(5);
     if (sc === "pause") { step(5); Game.pause(); }
+    if (sc === "feedback") { // öneri sekmesi (ad etiketi yok)
+      UI.showFeedback({ color: run.color });
+      document.getElementById("feedback-text").value = "Müzik daha hızlı olsun. Daha çok bölüm olsun!";
+      document.getElementById("feedback-text").dispatchEvent(new Event("input"));
+      window.__r(Engine.ctx); return;
+    }
     if (sc === "speech" || sc === "speechlisten") {
       Telaffuz._force(true, function () { });
       w.enemies = []; run.phase = 2; run.sIndex = run.sentences.length; Game._test.openFlag(); step(150);

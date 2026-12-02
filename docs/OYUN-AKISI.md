@@ -4,7 +4,7 @@ Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-
 
 ## Durumlar
 
-`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `speech`, `levelEnd`, `gameOver`.
+`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `speech`, `feedback`, `levelEnd`, `gameOver`.
 Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
 
 ```
@@ -28,6 +28,17 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
   listedeki özgün yazımı döndürür. Ardından `SaveData.setUser`, `SaveData.markLogin`.
 - Öğretmen: şifreyi yalnız sunucu denetler (`docs/ORTAK-KAYIT.md`; büyük/küçük harf ve i/İ fark etmez). Oyun dosyalarında şifre yoktur;
   `file://` ya da bağlantı yokken rapor açılmaz, nedeni giriş ekranında yazar.
+- Müzeyyen Hoca: öğrenci girişinde ad `Birlestir.isHoca` ise (`Müzeyyen Hoca`) şifre satırı açılır (`student-pass-row`).
+  `hocaLogin` şifreyi sunucuya sorar (`HOCA_PASSWORD`, `docs/ORTAK-KAYIT.md`); internetsiz giriş yoktur. `enterHoca`:
+  `isHoca`, `HOCA_LIVES` can, süre sınırı yok, eşitleme yok (kayıt yalnız cihazda).
+
+## Günlük süre sınırı
+
+- Öğrenci günde en çok `DAILY_LIMIT` saniye oynar. `trackPlayTime` yalnız bölüm sürerken sayar (`playing`, `teacher`, `speech`,
+  `feedback`); 10 saniyede bir `SaveData.addPlayTime` ile kayda (`gun`) yazar. Gün cihazın yerel tarihidir (`today`).
+- Cihazlar eşitlemede toplanır (`docs/ORTAK-KAYIT.md`). Haritada kalan süre yazar; `DAILY_WARN` kala bildirim çıkar.
+- Süre doluysa giriş reddedilir; bölüm sırasında dolarsa `timeUp`: kayıt yazılır, çıkış yapılır, öğrenci girişi hata
+  metniyle açılır. Yarıda kalan bölüm deneme sayılmaz.
 
 ## Bölüm kurulumu (`startLevel`)
 
@@ -58,6 +69,7 @@ aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sent
 **Aşama bitince (`phaseDone`):** `openGate(k)`; kontrol noktası kapının 2 sütun sağı (en alttaki iki satırın zemin
 olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `openFlag`: 4. sınıfta telaffuz açıksa önce o aşama
 (`docs/TELAFFUZ.md`), sonra `unlockSchool` (`allFound`, `flag.open`).
+`unlockSchool` ardından öneri sekmesini açar (aşağıda).
 
 ## Balon seçimi
 
@@ -98,6 +110,13 @@ Her aşama bölgesinde, yerden 2 satır yukarıdaki kendi bulutunda bir öğretm
 - Ekranda üstüne dokunmak ya da tıklamak her zaman açar (`tapTeacher`).
 - Kart açıkken oyun ve süre durur; can, puan, yıldız değişmez. Anladım, Boşluk, P ya da Esc kapatır; 1 sn dokunulmazlık verir.
 
+## Öneri ve istek
+
+`openFeedback`: bölümde bir kez, `unlockSchool` içinde; yalnız `Bulut.enabled` ve giriş varken (öneri sunucuya gider).
+Durum `feedback`: oyun ve süre durur, müzik sürer. Gönder (`sendFeedback`): en az 3 harf, en çok 5 cümle (`. ! ? …` ile
+sayılır), 500 karakter; `Bulut.feedback` ile gider, oyuncunun üstünde teşekkür yazısı çıkar. Geç: `closeFeedback`.
+Altta yapımcı adı yazar. Öğretmen raporunda "Öneriler" sekmesinde görünür.
+
 ## Okula giriş
 
 `allFound` iken oyuncu bayrak kutusuna ya da okul kapısına değince `startEntering`. Bayrağa değildiyse önce `flagPoints` puanı
@@ -108,10 +127,10 @@ sahne bitince ve `startLevel`'da geri açılır.
 
 ## Ekranlar ve HUD
 
-- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher, speech.
+- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher, speech, feedback.
   `UI.showScreen(null)` hepsini kapatır.
 - `pushHUD` oyun sürerken her adımda `UI.updateHUD` çağırır. Hedef şeridi önceliği: okula gir > ipucu > bildirim > soru.
-- Can göstergesi: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
+- Can: `LIVES`, Müzeyyen Hoca girişinde `HOCA_LIVES` (`lives0`). Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
 - `target.key` değişmedikçe şerit yeniden çizilmez (`hudCache`). Metin 26 karakteri geçince `long`, 46'yı geçince `xlong`.
 - Süre yalnız süreli bölümde görünür; son 10 saniyede uyarı rengi.
 - Bölüm sonu listesinde `learned` (kelimeler ve cümleler) sesli okuma butonuyla gösterilir.

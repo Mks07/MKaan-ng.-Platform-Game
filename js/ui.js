@@ -16,10 +16,12 @@
     admin: 'screen-admin',
     report: 'screen-report',
     teacher: 'screen-teacher',
-    speech: 'screen-speech'
+    speech: 'screen-speech',
+    feedback: 'screen-feedback'
   };
   var lastReport = null; // CSV için son rapor verisi: [{ grade, label, levels, rows }]
-  var reportGrade = 5;   // raporda açık olan sınıf sekmesi
+  var lastFeedback = []; // raporun öneriler sekmesi: [{ date, name, grade, level, text }]
+  var reportGrade = 5;   // raporda açık olan sekme: 5 | 4 | 'fb' (öneriler)
 
   var handlers = {};
   var touchEnabled = true;
@@ -129,6 +131,23 @@
       var tab = $('report-tab' + g);
       if (tab) tab.addEventListener('click', function (e) { e.preventDefault(); reportGrade = g; renderReport(); });
     });
+    var fbTab = $('report-tabfb');
+    if (fbTab) fbTab.addEventListener('click', function (e) { e.preventDefault(); reportGrade = 'fb'; renderReport(); });
+    var fbf = $('feedback-form');
+    if (fbf) fbf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var t = $('feedback-text');
+      fire('onFeedbackSend', t ? t.value : '');
+    });
+    bind('feedback-skip', 'onFeedbackSkip');
+    var fbt = $('feedback-text');
+    if (fbt) fbt.addEventListener('input', updateFeedbackCount);
+    // "Müzeyyen Hoca" yazılınca şifre satırı açılır
+    var sn = $('student-name');
+    if (sn) sn.addEventListener('input', function () {
+      var B = window.Birlestir, row = $('student-pass-row');
+      if (row) row.classList.toggle('hidden', !(B && B.isHoca(sn.value)));
+    });
     bind('teacher-close', 'onTeacherClose');
     bind('speech-hear', 'onSpeechHear');
     bind('speech-mic', 'onSpeechMic');
@@ -159,8 +178,8 @@
     var sf = $('student-form');
     if (sf) sf.addEventListener('submit', function (e) {
       e.preventDefault();
-      var inp = $('student-name');
-      fire('onStudentLogin', inp ? inp.value : '');
+      var inp = $('student-name'), pw = $('student-pass');
+      fire('onStudentLogin', inp ? inp.value : '', pw ? pw.value : '');
     });
     var af = $('admin-form');
     if (af) af.addEventListener('submit', function (e) {
@@ -222,7 +241,7 @@
     }
     currentScreen = name || null;
     // Klavye açılan giriş ekranlarında telefon dik kullanılabilir
-    if (window.Ekran) window.Ekran.setUpright(name === 'student' || name === 'admin');
+    if (window.Ekran) window.Ekran.setUpright(name === 'student' || name === 'admin' || name === 'feedback');
     if (name) {
       var scr = $(SCREEN_IDS[name]);
       if (scr) scr.scrollTop = 0;
@@ -267,6 +286,10 @@
         ni.setAttribute('inputmode', opts.byNumber ? 'numeric' : 'text');
         ni.maxLength = opts.byNumber ? 3 : 30;
       }
+      var pr = $('student-pass-row'), pi = $('student-pass');
+      if (pr) pr.classList.add('hidden');
+      if (pi) pi.value = '';
+      setLoginBusy(false, 'student');
     }
     setPlaying(false);
     showHUD(false);
@@ -286,6 +309,8 @@
     er.classList.remove('hidden');
     er.classList.remove('shake'); void er.offsetWidth; er.classList.add('shake');
     var inp = $(kind === 'admin' ? 'admin-pass' : 'student-name');
+    var row = $('student-pass-row');
+    if (kind !== 'admin' && row && !row.classList.contains('hidden')) inp = $('student-pass');
     if (inp) { try { inp.focus(); inp.select(); } catch (e) { /* yok say */ } }
   }
 
@@ -316,10 +341,12 @@
   }
 
   // groups: [{ grade, label, levels, rows: [{ name, data: SaveData kaydı, listed }] }]
-  function showReport(groups, note) {
+  // feedback: [{ date (ISO), name, grade (etiket), level, text }] en yeni önce
+  function showReport(groups, note, feedback) {
     setPlaying(false);
     showHUD(false);
     lastReport = groups || [];
+    lastFeedback = feedback || [];
     renderReport();
     showReportNote(note || '');
     showScreen('report');
@@ -330,12 +357,43 @@
     if (e) e.textContent = text;
   }
 
-  // Öğretmen şifresi sunucuda denetlenirken
-  function setLoginBusy(on) {
-    var b = $('admin-submit');
+  // Şifre sunucuda denetlenirken (öğretmen ya da Müzeyyen Hoca girişi)
+  function setLoginBusy(on, kind) {
+    var b = $(kind === 'student' ? 'student-submit' : 'admin-submit');
     if (!b) return;
     b.disabled = !!on;
     b.textContent = on ? 'Bağlanıyor…' : 'Giriş ▶';
+  }
+
+  // Öneriler sekmesi: tarih, öğrenci, sınıf, bölüm, metin
+  function renderFeedback() {
+    var table = $('report-table');
+    if (!table) return;
+    table.innerHTML = '';
+    var hr = el('tr');
+    ['Tarih', 'Öğrenci', 'Sınıf', 'Bölüm', 'Öneri / istek'].forEach(function (h) { hr.appendChild(el('th', null, h)); });
+    var thead = el('thead');
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    var tbody = el('tbody');
+    lastFeedback.forEach(function (f) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'r-date', fmtDate(f.date)));
+      tr.appendChild(el('td', 'r-name', f.name || '?'));
+      tr.appendChild(el('td', null, f.grade || ''));
+      tr.appendChild(el('td', null, f.level ? String(f.level) : '—'));
+      tr.appendChild(el('td', 'r-feedback', f.text));
+      tbody.appendChild(tr);
+    });
+    if (!lastFeedback.length) {
+      var etr = el('tr'), etd = el('td', null, 'Henüz öneri yok. Öneriler yalnız internetteki siteden gelir.');
+      etd.colSpan = 5;
+      etr.appendChild(etd);
+      tbody.appendChild(etr);
+    }
+    table.appendChild(tbody);
+    var sum = $('report-summary');
+    if (sum) sum.textContent = '💬 Öğrenci önerileri · ' + lastFeedback.length + ' öneri (en yeni üstte)';
   }
 
   function renderReport() {
@@ -348,6 +406,12 @@
       tab.textContent = g.label + ' (' + g.rows.length + ')';
       tab.setAttribute('aria-pressed', g.grade === reportGrade ? 'true' : 'false');
     });
+    var fbTab = $('report-tabfb');
+    if (fbTab) {
+      fbTab.textContent = '💬 Öneriler (' + lastFeedback.length + ')';
+      fbTab.setAttribute('aria-pressed', reportGrade === 'fb' ? 'true' : 'false');
+    }
+    if (reportGrade === 'fb') { renderFeedback(); return; }
     var rows = group.rows, levels = group.levels;
     var table = $('report-table');
     if (table) {
@@ -459,12 +523,13 @@
     }
   }
 
-  function showMap(save, userName, gradeLabel) {
+  // note: kullanıcı adının yanında kısa bilgi (ör. bugün kalan süre)
+  function showMap(save, userName, gradeLabel, note) {
     save = save || {};
     setPlaying(false);
     showHUD(false);
     var mu = $('map-user');
-    if (mu) mu.textContent = userName ? '· 👤 ' + userName + (gradeLabel ? ' (' + gradeLabel + ')' : '') : '';
+    if (mu) mu.textContent = userName ? '· 👤 ' + userName + (gradeLabel ? ' (' + gradeLabel + ')' : '') + (note ? ' · ' + note : '') : '';
     var grid = $('map-grid');
     if (grid) {
       grid.innerHTML = '';
@@ -679,6 +744,37 @@
     showScreen('teacher');
   }
 
+  // ---------- Öneri ve istek ----------
+  var FB_MAX = 500;
+  function updateFeedbackCount() {
+    var t = $('feedback-text'), c = $('feedback-count');
+    if (t && c) c.textContent = t.value.length + ' / ' + FB_MAX;
+  }
+
+  // d: { color }
+  function showFeedback(d) {
+    d = d || {};
+    setPlaying(false);
+    var t = $('feedback-text');
+    if (t) t.value = '';
+    updateFeedbackCount();
+    var er = $('feedback-error');
+    if (er) er.classList.add('hidden');
+    var panel = document.querySelector('#screen-feedback .panel');
+    if (panel && d.color) panel.style.borderColor = d.color;
+    showScreen('feedback');
+  }
+
+  function showFeedbackError(msg) {
+    var er = $('feedback-error');
+    if (!er) return;
+    er.textContent = msg;
+    er.classList.remove('hidden');
+    er.classList.remove('shake'); void er.offsetWidth; er.classList.add('shake');
+    var t = $('feedback-text');
+    if (t) { try { t.focus(); } catch (e) { /* yok say */ } }
+  }
+
   // ---------- Telaffuz ----------
   // d: { index, total, word, tr, emoji, mode: "mic"|"listen", busy, msg, kind: ""|"ok"|"bad", offer, options, color }
   function showSpeech(d) {
@@ -823,6 +919,8 @@
     showPause: showPause,
     showTeacher: showTeacher,
     showSpeech: showSpeech,
+    showFeedback: showFeedback,
+    showFeedbackError: showFeedbackError,
     showLevelEnd: showLevelEnd,
     showGameOver: showGameOver,
     setTouchEnabled: setTouchEnabled,
