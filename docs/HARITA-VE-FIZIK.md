@@ -91,6 +91,7 @@ Gökyüzü yolunun boşluğuna denk gelirse yol köprüyle sürer. Yerler `lv.te
 | `ENEMY_SLOW` / `ENEMY_FAST` | 50 / 110 | `MOVING_PLATFORM_SPEED` | 60 |
 | `CRUMBLE_DELAY` | 0,5 sn | `CRUMBLE_RESPAWN` | 3 sn |
 | `WRONG_COOLDOWN` | 1,5 sn | `POINTS_CORRECT` | 100 |
+| `BUBBLE_MAX_VX` | 110 px/s (`RUN_SPEED`'in yarısı) | | |
 | `POINTS_PER_SECOND` | 5 | `LEVEL_TIME` | 240 sn |
 | `BIG_W` x `BIG_H` | 28 x 35 | `POINTS_BONUS` / `POINTS_STAR` / `POINTS_VINE` | 200 / 10 / 100 |
 

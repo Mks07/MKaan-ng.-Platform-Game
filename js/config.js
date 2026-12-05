@@ -39,6 +39,7 @@ window.CONFIG = {
   CRUMBLE_RESPAWN: 3,    // s
 
   WRONG_COOLDOWN: 1.5,   // yanlış balona tekrar dokunma beklemesi (s)
+  BUBBLE_MAX_VX: 110,    // px/s: balona yalnız bundan yavaş başlayan zıplama vurur (koşarak zıplayan içinden geçer)
   POINTS_CORRECT: 100,
   POINTS_BONUS: 200,     // gökyüzü bonus sorusu
   POINTS_VINE: 100,      // sarmaşığın tepesindeki her doğru kelime

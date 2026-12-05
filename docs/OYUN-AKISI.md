@@ -78,6 +78,9 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 
 - Kafa vurma (`touchingBubble`): oyuncu yükseliyor (`vy < 0`), zıplama balonun altından başlamış
   (`jumpFromX`, 4 px pay), gövde ortası balon ortasının altında. Yandan değmek ya da üstüne düşmek seçmez.
+- Dur ve zıpla: zıplamadaki yatay hız (`jumpFromVx`) `BUBBLE_MAX_VX`'ten büyükse balon seçilmez, oyuncu içinden geçer
+  (`world.fastBubble`). Kaçarken ya da engel atlarken yanlış seçimi önler. Oyun bölümde en çok 2 kez
+  "🐢 Kelimeye vurmak için altında dur, sonra zıpla!" der (`run.fastHints`); bonus balonlar da bu kurala uyar.
 - Yakındaki balon yalnızca vurgulanır (`world.selectable`); seçim hep kafa vurarak olur.
 
 | Sonuç | Etki |

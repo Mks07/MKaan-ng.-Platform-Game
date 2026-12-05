@@ -1455,6 +1455,14 @@
     {
       var b = hasFn(world, 'touchingBubble') ? world.touchingBubble() : null;
       var bumped = !!b;
+      // Koşarak zıplayıp balonun içinden geçti: bölümde en çok 2 kez ipucu
+      var fb = world.fastBubble;
+      if (fb && fb !== run.fastBubbleLast && (run.fastHints || 0) < 2 && !run.allFound && !run.speech && run.noticeTimer <= 0) {
+        run.fastHints = (run.fastHints || 0) + 1;
+        run.noticeText = '🐢 Kelimeye vurmak için altında dur, sonra zıpla!';
+        run.noticeTimer = 2.5;
+      }
+      if (fb) run.fastBubbleLast = fb;
       if (b && (run.allFound || run.speech) && !b.bonus) b = null;
       if (b && run.resolved.indexOf(b) < 0 && !isWrongLocked(b)) {
         if (bumped && p) p.vy = Math.max(p.vy, 40); // kafa vurunca hafifçe sekme

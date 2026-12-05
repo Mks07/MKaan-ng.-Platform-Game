@@ -260,6 +260,7 @@
       this.jumped = true;
       this.flap = 0.35;
       this.jumpFromX = this.x + this.w / 2; // zıplamanın başladığı yer (balon seçimi için)
+      this.jumpFromVx = this.vx;            // zıplamadaki yatay hız: koşarak zıplayan balona vurmaz
     }
 
     // Değişken zıplama yüksekliği
@@ -1223,15 +1224,22 @@
   //  - zıplamaya balonun altından başlamış olmalı (koşarak/basamak çıkarken yandan
   //    gelip balona çarpmak seçim sayılmaz)
   // Yürürken, üstünden atlarken ya da üstüne düşerken balona değmek seçim sayılmaz.
+  // Dur ve zıpla: koşarak (|vx| > BUBBLE_MAX_VX) başlayan zıplama balonun içinden geçer; canavardan kaçarken
+  // ya da engelden atlarken yanlışlıkla seçim olmaz. Geçilen balon fastBubble'a yazılır (oyun ipucu gösterir).
   World.prototype.touchingBubble = function () {
     var p = this.player;
+    this.fastBubble = null;
     if (!(p.vy < 0) || p.jumpFromX == null) return null;
+    var fast = Math.abs(p.jumpFromVx || 0) > C.BUBBLE_MAX_VX;
     var pcy = p.y + p.h / 2;
     for (var i = 0; i < this.bubbles.length; i++) {
       var b = this.bubbles[i];
       if (b.state !== "idle" || b.cooldown > 0 || !b.text) continue;
       if (p.jumpFromX < b.x - 4 || p.jumpFromX > b.x + b.w + 4) continue;
-      if (overlaps(p, b) && pcy > b.cy) return b;
+      if (overlaps(p, b) && pcy > b.cy) {
+        if (fast) { this.fastBubble = b; continue; }
+        return b;
+      }
     }
     return null;
   };

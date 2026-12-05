@@ -52,3 +52,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0032](0032-cihaz-siniri.md) | 2026-12-05 | Öğrenci başına en çok 2 cihaz, raporda cihazlar | Tamamlandı |
 | [0033](0033-cihaz-basina-iki-ad.md) | 2026-12-05 | Cihaz başına en çok 2 ad (ad başına 2 cihazla birlikte) | Tamamlandı |
 | [0034](0034-iphone-zipla-takilmasi.md) | 2026-12-05 | iPhone'da zıplama butonunun takılması | Tamamlandı |
+| [0035](0035-dur-ve-zipla.md) | 2026-12-05 | Dur ve zıpla: koşarak zıplayan balona vurmaz | Tamamlandı |

@@ -228,6 +228,35 @@
     w = mk(rows); log("yeniden kurulum: " + bricks(w) + " (3)");
   }
 
+  // Dur ve zıpla: koşarak başlayan zıplama balona vurmaz, içinden geçer (fastBubble)
+  function bubbleSpeedTests() {
+    var I = Input, rows = [], o = [];
+    for (var i = 0; i < 15; i++) rows.push("....................");
+    rows[14] = rows[13] = "####################";
+    rows[9] = "..........W.........";
+    rows[12] = "..P.................";
+    function tryJump(vx) {
+      var w = World.fromLevel({ map: rows }), p = w.player, b = w.bubbles[0], hit = 0, pass = 0;
+      b.setText("cat");
+      p.x = b.cx - p.w / 2; p.y = 13 * T - p.h;
+      I.reset();
+      for (var f = 0; f < 5; f++) { w.update(DT); I.endFrame(); }
+      p.vx = vx; I.right = vx > 0;
+      I.jump = true; I.jumpPressed = true;
+      for (f = 0; f < 40; f++) {
+        w.update(DT); I.endFrame();
+        if (w.touchingBubble()) hit++;
+        if (w.fastBubble) pass++;
+      }
+      I.reset();
+      return (hit > 0) + "/" + (pass > 0);
+    }
+    o.push("duran=" + tryJump(0));
+    o.push("yavas=" + tryJump(80));
+    o.push("kosan=" + tryJump(CONFIG.RUN_SPEED));
+    log("dur ve zipla: " + o.join(" "));
+  }
+
   // Dokunmatik zıplama: iOS'ta pointerup gelmeyen parmak butonu takılı bırakmamalı
   function touchTests() {
     var I = Input, b = document.getElementById("btn-jump"), o = [];
@@ -1223,7 +1252,7 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
       catch (e) { log("ISTISNA " + e.stack); }
       speechTests().then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;

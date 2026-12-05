@@ -127,6 +127,10 @@ devam eder):
 Seçim: Balonun ALTINDAN zıplayıp kafayla vurun. Üstünden atlamak, üstüne
 düşmek ya da yanından geçmek seçim sayılmaz. Yakındaki
 balon sarı parlar.
+Dur ve zıpla: Balonun altında durup (ya da yavaş yürürken) zıplamak gerekir.
+Koşarak zıplayan karakter balonun içinden geçer, kelime seçilmez; böylece
+canavardan kaçarken ya da engelden atlarken yanlışlıkla can gitmez. İlk iki
+seferde ekranda "Kelimeye vurmak için altında dur, sonra zıpla!" yazar.
 Boşluk doldurma ve cümle kurma içerikleri data/sentences.js dosyasındadır.
 
 Tuğlalar ve gökyüzü: Tuğlalara alttan kafayla vurulunca kırılır. Ahşap
