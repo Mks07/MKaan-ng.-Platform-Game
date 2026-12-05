@@ -71,6 +71,10 @@ Müzeyyen Hoca Girişi (oyunu denemek için):
   bütün bölümler açıktır;
   ilerlemesi yalnız o cihazda kalır ve raporda görünmez.
 
+Yenilikler kutusu:
+- Öğrenci adını yazıp girince bölüm haritasının üstünde oyundaki yenilikleri kısaca gösteren
+  bir kutu çıkar. "Tamam"a basınca o öğrenciye, yeni bir yenilik eklenene kadar bir daha çıkmaz.
+
 Günlük süre sınırı:
 - Her öğrenci günde en çok 1,5 saat oynar (bütün cihazlar toplanır; internetsiz
   açılışta yalnız o cihaz sayılır). Sayılan süre bölüm oynanırken geçen süredir.

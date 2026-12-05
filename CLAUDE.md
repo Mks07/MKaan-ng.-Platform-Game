@@ -27,6 +27,8 @@ belge yetmediğinde tara. Belge ile kod çelişirse kod doğrudur; belgeyi aynı
 5. Yeni modül ya da sistem eklediysen `docs/` altında yeni konu MD'si aç, aşağıdaki haritaya ve
    dosya tablosuna ekle.
 6. Yazdığın MD'lerde öğrenci adı ve şifre olmadığını denetle.
+7. Değişiklik öğrencinin gördüğü bir şeyse kullanıcıya **"Bu güncelleme öğrencilere bilgi kutusunda gösterilsin mi?"** diye sor
+   (önerdiğin kısa metinle). Evet derse `data/yenilikler.js` başına yeni satır ekle (`docs/OYUN-AKISI.md`, "Yenilikler kutusu").
 
 Yalnız yazım düzeltmesi ya da tek kelimelik içerik düzeltmesi kayıt gerektirmez.
 Toplu içerik değişikliği tek kayıttır.
@@ -37,7 +39,7 @@ Toplu içerik değişikliği tek kayıttır.
 |---|---|---|
 | Genel yapı, yükleme, globaller | `docs/MIMARI.md` | `index.html`, `js/` |
 | Fonksiyon imzası, veri şekli | `CONTRACT.md` | `js/` |
-| Giriş, ekran, aşama, can, puan, yıldız, HUD, girdi, ses | `docs/OYUN-AKISI.md` | `js/game.js`, `js/ui.js`, `js/engine.js`, `js/audio.js` |
+| Giriş, ekran, aşama, can, puan, yıldız, HUD, girdi, ses, yenilikler kutusu | `docs/OYUN-AKISI.md` | `js/game.js`, `js/ui.js`, `js/engine.js`, `js/audio.js` |
 | Müzik, ses efekti | `docs/SES-VE-MUZIK.md` | `js/audio.js`, `js/music.js` |
 | Harita, karo, fizik, kamera, canavar, okul, bayrak | `docs/HARITA-VE-FIZIK.md` | `js/levels.js`, `js/stages.js`, `js/sky.js`, `js/entities.js`, `js/school.js` |
 | Kelime, cümle, müfredat, kayıt, rapor | `docs/ICERIK-VE-KAYIT.md` | `data/`, `js/storage.js`, `js/ui.js` |
@@ -80,6 +82,7 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/game.js` | Durum makinesi ve oyun kuralları (`Game`) |
 | `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |
 | `data/words4.js`, `data/sentences4.js` | 4. sınıf içeriği ve ipuçları |
+| `data/yenilikler.js` | Öğrencilere girişte gösterilen yenilikler (`YENILIKLER`) |
 | `data/students.js`, `data/students4.js`, `data/names.js`, `data/avatars.js`, `data/avatars5.js`, `data/genders.js` | **Gizli**: gerçek öğrenci adları |
 | `tests/calistir.sh`, `tests/test.js`, `tests/sunucu.js`, `tests/ses.js`, `tests/degerlendir.pl` | Başsız Edge testi ve ekran görüntüsü |
 

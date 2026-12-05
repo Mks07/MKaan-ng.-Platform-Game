@@ -48,6 +48,8 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   "ayrıca", "Cihazları sil" (`cihaz sunucu`, `cihaz istemci`).
 - `wait(n)` gerçek süre değil, n adımlık söz zinciridir. Sunucuya giden istek sayısı artarsa bekleme yetmeyebilir;
   sunucuya giden adımlarda `wait(200)` kullanılır.
+- `newsTests`: yenilikler kutusu (`yenilikler` satırı): menüde yok, girişte haritada çıkar, Tamam öğrenci başına saklar, başka öğrenciye ve daha yeni yenilikte yine çıkar, `sinif` süzgeci.
+  `shot-1-map` kutuyu gösterir.
 - `fightTests`: Kelime Canavarı (`kelime canavari` satırı). Görüntü sahneleri: `shot4-1-fight`, `fightsel`, `fightmap`.
 - `hocaTests`: Müzeyyen Hoca girişi ve 30 can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
   (`gunluk birlestir`, `hoca sunucu`, `hoca istemci`, `gunluk sure` satırları; parantezdeki ya da `degerlendir.pl`deki değerler).

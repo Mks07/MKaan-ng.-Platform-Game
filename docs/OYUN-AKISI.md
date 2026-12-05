@@ -35,6 +35,16 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
   `hocaLogin` şifreyi sunucuya sorar (`HOCA_PASSWORD`, `docs/ORTAK-KAYIT.md`); internetsiz giriş yoktur. `enterHoca`:
   `isHoca`, `HOCA_LIVES` can, süre sınırı yok, eşitleme yok (kayıt yalnız cihazda).
 
+
+## Yenilikler kutusu
+
+Öğrenci adını yazıp girince bölüm haritasının üstünde 🆕 Yenilikler kutusu çıkar (`UI.showMap`, `renderNews`).
+- İçerik `data/yenilikler.js` (`YENILIKLER`): öğrencinin görmediği en yeni 3 yenilik, en yeni üstte. `sinif` verilmişse yalnız o sınıfa.
+- "Tamam" en yeni id'yi öğrencinin anahtarına yazar (`kelimeKosusu.yenilik.` + sınıf + `.` + ad; cihazda kalır, eşitlenmez).
+  Daha yeni bir yenilik eklenene kadar o öğrenciye çıkmaz; başka cihazda ya da başka öğrencide yine çıkar.
+- Müzeyyen Hoca girişinde çıkmaz (`newsKey` yok).
+- Öğrencinin gördüğü her değişiklikten sonra yeni satır eklenip eklenmeyeceği kullanıcıya sorulur (`CLAUDE.md`).
+
 ## Günlük süre sınırı
 
 - Öğrenci günde en çok `DAILY_LIMIT` saniye oynar. `trackPlayTime` yalnız bölüm sürerken sayar (`playing`, `teacher`, `speech`,

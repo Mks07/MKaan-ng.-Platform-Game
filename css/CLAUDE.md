@@ -36,6 +36,7 @@ Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`
 
 - Girişler, rapor ve aşamalar bölümleri ekran boyutlarından **sonra** gelir; eşit özgüllükte onları ezer.
 - `.panel-menu` iki kez tanımlı; sondaki geçerlidir.
+- Yenilikler kutusu (`.news-box`, bölüm haritası) `.howto` kurallarının hemen altındadır; telefon boyutu `h-520` bölümünde.
 - `.hud-target.long` ve `.hud-target.xlong` birkaç kez tanımlı; çakışan özellikte en sondaki geçerlidir.
   Bu sınıfları `renderTarget` metin uzunluğuna göre verir.
 - Sayfa genelinde metin seçimi ve `touch-action` kapalıdır; `.screen` kaydırma için `touch-action: pan-y` verir.

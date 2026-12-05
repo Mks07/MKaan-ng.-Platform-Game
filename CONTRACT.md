@@ -16,6 +16,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `STUDENT_GENDERS` | `data/genders.js` |
 | `THEMES_4`, `SENTENCES_4` | `data/words4.js`, `data/sentences4.js` |
 | `STUDENTS_4`, `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` | `data/students4.js` |
+| `YENILIKLER` | `data/yenilikler.js` |
 | `LEVELS` | `js/levels.js` (sonra `js/stages.js`, `js/sky.js` değiştirir) |
 | `Grades` | `js/grades.js` (`THEMES`, `SENTENCES`, `LEVELS` globallerini değiştirir) |
 | `Birlestir` | `js/birlestir.js` (sunucuda `require`) |
@@ -42,6 +43,7 @@ SENTENCES = { temaId: { fill: [{ s: "... ___ ...", a, tr }], build: [{ en, tr }]
 STUDENTS = [ad]   ENEMY_NAMES = [ad]
 AVATARS = { ad: { skin, skinShade, hair, beard, eyes, shirt, pants, shoes } }
 AVATARS_5 = { ad: { colors: { harf: renk }, pixels: [24 satır x 18 harf; "." saydam] } }
+YENILIKLER = [{ id, tarih: "YYYY-AA-GG", metin, sinif?: [4|5] }]   // id büyük = yeni
 ```
 
 Kurallar ve tema id'leri: `docs/ICERIK-VE-KAYIT.md`.
@@ -201,7 +203,7 @@ snapCamera()  updateCamera(dt)  cameraTarget()  cameraTargetY()  maxCameraY()
 ```
 init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive()
 showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count })  showLoginError(tur, metin)
-showMap(kayit, ad, sinifAdi, not?)  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not, [{ date, name, grade, level, text }])
+showMap(kayit, ad, sinifAdi, not?, { fight, grade, newsKey }?)  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not, [{ date, name, grade, level, text }])
 showSpeech({ index, total, word, tr, emoji, mode, busy, msg, kind, offer, options, color })
 showReportNote(metin)  setLoginBusy(bool, "admin"|"student")  showFeedback({ color })  showFeedbackError(metin)
 showTeacher({ title, unit, hint, tip: { en, ceviri, tr }|null, color })

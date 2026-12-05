@@ -90,6 +90,7 @@ Ham alanlar: `id`, `themeId`, `name`, `wordCount`, `distractors` (okunmaz), `mix
 | `kelimeKosusu.sound` | `"0"` / `"1"`, ortak |
 | `kelimeKosusu.music` | `"0"` / `"1"`, ortak (`js/music.js` yazar) |
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
+| `kelimeKosusu.yenilik.` + sınıf + `.` + ad | öğrencinin gördüğü son yenilik id'si (`js/ui.js` yazar) |
 
 Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, gun }`
 (`stars`, `best`, `tries` bölüm id'sine göre; tarihler ISO metni; `gun`: `{ tarih: "YYYY-AA-GG", dev: { cihaz: saniye } }` günlük oyun süresi).

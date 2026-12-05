@@ -1243,6 +1243,42 @@
     return p;
   }
 
+  // Yenilikler kutusu: öğrenci adını yazıp girince haritada çıkar; Tamam öğrenci başına saklar,
+  // daha yenisi gelince yine çıkar; başka öğrenciye yine çıkar; sinif süzgeci
+  function newsTests() {
+    function $(id) { return document.getElementById(id); }
+    function acik() { return !$("map-news").classList.contains("hidden"); }
+    function say() { return document.querySelectorAll("#map-news-list li").length; }
+    function gir(g, name) {
+      $("menu-student" + g).click();
+      $("student-name").value = name;
+      $("student-form").dispatchEvent(new Event("submit", { cancelable: true }));
+      return UI.currentScreen;
+    }
+    function cik() { $("map-back").click(); }
+    var o = [], eski = window.YENILIKLER, a = STUDENTS[0], b = STUDENTS[1];
+    var ka = "kelimeKosusu.yenilik.5." + a, kb = "kelimeKosusu.yenilik.5." + b;
+    var sa = localStorage.getItem(ka), sb = localStorage.getItem(kb);
+    var top = eski.reduce(function (m, n) { return Math.max(m, n.id); }, 0);
+    var idler = {}; eski.forEach(function (n) { idler[n.id] = 1; });
+    o.push("veri=" + eski.length + "/" + (Object.keys(idler).length === eski.length) + "/" +
+      eski.every(function (n) { return n.metin && /^\d{4}-\d\d-\d\d$/.test(n.tarih); }));
+    localStorage.removeItem(ka); localStorage.removeItem(kb);
+    o.push("menude=" + !!document.querySelector("#screen-menu .news-box"));
+    o.push("giris=" + gir(5, a) + "/" + acik() + "/" + say());
+    $("map-news-close").click();
+    o.push("tamam=" + acik() + "/" + (localStorage.getItem(ka) === String(top)));
+    cik(); gir(5, a); o.push("tekrar=" + acik());
+    cik(); o.push("baska=" + gir(5, b) + "/" + acik());
+    cik();
+    window.YENILIKLER = eski.concat([{ id: top + 1, tarih: "2026-01-01", metin: "deneme" }, { id: top + 2, tarih: "2026-01-01", sinif: [4], metin: "dort" }]);
+    gir(5, a); o.push("yeni=" + acik() + "/" + say() + "/" + !/dort/.test($("map-news-list").textContent));
+    cik();
+    window.YENILIKLER = eski;
+    [[ka, sa], [kb, sb]].forEach(function (k) { if (k[1] === null) localStorage.removeItem(k[0]); else localStorage.setItem(k[0], k[1]); });
+    log("yenilikler: " + o.join(" "));
+  }
+
   // Dik telefonda yatay döndürme
   function screenTests() {
     var iw = window.innerWidth, ih = window.innerHeight, o = [];
@@ -1276,7 +1312,7 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
       catch (e) { log("ISTISNA " + e.stack); }
       speechTests().then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
@@ -1290,7 +1326,7 @@
     if (m[0] === "shot4") Grades.set(4);
     if (m[3] === "dik") Ekran.force(true);
     if (sc === "login") { UI.showLogin("student", { grade: 4, label: "4. Sınıf", byNumber: true, count: 13 }); window.__r(Engine.ctx); return; }
-    if (sc === "map") { UI.showMap({ unlocked: 6, stars: { 1: 3, 2: 2 } }, "DENEME", Grades.get().label); window.__r(Engine.ctx); return; }
+    if (sc === "map") { UI.showMap({ unlocked: 6, stars: { 1: 3, 2: 2 } }, "DENEME", Grades.get().label, "", { newsKey: "kelimeKosusu.yenilik.shot", grade: Grades.current }); window.__r(Engine.ctx); return; }
     if (sc === "report") {
       UI.showReport([5, 4].map(function (g) {
         return { grade: g, label: Grades.get(g).label, levels: Grades.get(g).levels, rows: [{ name: "ÖĞRENCİ " + g, listed: g === 5,

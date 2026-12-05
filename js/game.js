@@ -425,7 +425,11 @@
     save = loadSave();
     var note = isHoca ? '❤️ ' + lives0() + ' can' : '⏳ Bugün kalan: ' + fmtMinutes(timeLeftToday());
     if (hasFn(UI, 'setFightMode')) UI.setFightMode(false);
-    UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable() });
+    var g = gradeData().grade;
+    UI.showMap(save, displayName(currentStudent), gradeData().label, note, {
+      fight: fightAvailable(), grade: g,
+      newsKey: isHoca ? null : 'kelimeKosusu.yenilik.' + g + '.' + currentStudent  // yenilikler kutusu (öğrenci başına)
+    });
   }
 
   function openSettings() {
