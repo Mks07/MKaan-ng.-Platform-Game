@@ -425,11 +425,7 @@
     save = loadSave();
     var note = isHoca ? '❤️ ' + lives0() + ' can' : '⏳ Bugün kalan: ' + fmtMinutes(timeLeftToday());
     if (hasFn(UI, 'setFightMode')) UI.setFightMode(false);
-    var g = gradeData().grade;
-    UI.showMap(save, displayName(currentStudent), gradeData().label, note, {
-      fight: fightAvailable(), grade: g,
-      newsKey: isHoca ? null : 'kelimeKosusu.yenilik.' + g + '.' + currentStudent  // yenilikler kutusu (öğrenci başına)
-    });
+    UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable() });
   }
 
   function openSettings() {
@@ -558,6 +554,7 @@
     setupBonus();
     setupVine();
     pushHUD();
+    openNews();
   }
 
   // ---------- Gökyüzü bonus soruları (isteğe bağlı) ----------
@@ -1394,6 +1391,46 @@
     if (el) el.style.visibility = on ? '' : 'hidden';
   }
 
+  // ---------- Yenilikler kartı (data/yenilikler.js) ----------
+  // Öğrenci bölüme girince, görmediği yenilik varsa oyun durur ve kart açılır (en çok NEWS_MAX).
+  // Tamam en yeni id'yi öğrencinin (ya da Müzeyyen Hoca'nın) anahtarına yazar; daha yenisi eklenene kadar ona açılmaz.
+  var NEWS_MAX = 4;
+  function newsKey() {
+    return currentStudent ? 'kelimeKosusu.yenilik.' + gradeData().grade + '.' + currentStudent : null;
+  }
+  function newsList() {
+    var g = gradeData().grade, list = Array.isArray(window.YENILIKLER) ? window.YENILIKLER : [];
+    return list.filter(function (n) {
+      return n && isFinite(n.id) && n.metin && (!Array.isArray(n.sinif) || n.sinif.indexOf(g) >= 0);
+    }).slice().sort(function (a, b) { return b.id - a.id; });
+  }
+  function unseenNews() {
+    var key = newsKey(), seen = 0;
+    if (!key) return [];
+    try { seen = parseInt(window.localStorage.getItem(key), 10) || 0; } catch (e) { seen = 0; }
+    return newsList().filter(function (n) { return n.id > seen; }).slice(0, NEWS_MAX);
+  }
+  function openNews() {
+    if (state !== 'playing' || !run || !hasFn(UI, 'showNews')) return;
+    var items = unseenNews();
+    if (!items.length) return;
+    state = 'news';
+    run.newsTime = 0;
+    inputReset();
+    UI.showNews({ items: items.map(function (n) { return n.metin; }), color: run.color });
+  }
+  function closeNews() {
+    if (state !== 'news' || !run) return;
+    var top = newsList()[0], key = newsKey();
+    if (top && key) { try { window.localStorage.setItem(key, String(top.id)); } catch (e) { /* bellekte kalmaz */ } }
+    inputReset();
+    UI.showScreen(null);
+    UI.showHUD(true, run.color);
+    state = 'playing';
+    UI.setPlaying(true);
+    pushHUD();
+  }
+
   // ---------- Müzeyyen Hoca: ipucu kartı ----------
   // Kart açıkken oyun ve süre durur. İpucu cevabı doğrudan söylemez; can ve puan değişmez.
   function letterHint(text) {
@@ -1601,7 +1638,7 @@
       M.play(M.trackFor(fightUnit || 0), window.Fight && window.Fight.state && window.Fight.state.m.hp <= 30 ? 1.2 : 1);
     } else if (state === 'fightEnd') {
       M.play(null);
-    } else if ((state === 'playing' || state === 'teacher' || state === 'feedback') && run) {
+    } else if ((state === 'playing' || state === 'teacher' || state === 'feedback' || state === 'news') && run) {
       var hurry = run.timeLimit > 0 && run.timeLeft <= 30;
       M.play(M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
     } else if (state === 'paused' || state === 'speech' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
@@ -1625,6 +1662,9 @@
       } else if (state === 'teacher' && run) {
         run.teacherTime += dt;
         if (run.teacherTime > 0.5 && (inputFlag('pausePressed') || inputFlag('jumpPressed'))) closeTeacher();
+      } else if (state === 'news' && run) {
+        run.newsTime += dt;
+        if (run.newsTime > 0.5 && (inputFlag('pausePressed') || inputFlag('jumpPressed'))) closeNews();
       } else if (state === 'menu' || state === 'map' || state === 'settings' || state === 'login' || state === 'report' || state === 'fightSelect') {
         updateBackground(dt);
       }
@@ -1651,7 +1691,7 @@
         api('Fight', 'draw', [ctx]);
         return;
       }
-      if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'speech' || state === 'feedback' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
+      if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'news' || state === 'speech' || state === 'feedback' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
         run.world.draw(ctx, run.color);
       } else if (bgWorld) {
         var t0 = (window.THEMES || [])[0];
@@ -1890,6 +1930,7 @@
     onSpeechFallback: function () { speechFallback(); },
     onSpeechPick: function (i) { speechPick(i); },
     onTeacherClose: function () { closeTeacher(); },
+    onNewsClose: function () { closeNews(); },
     onPause: function () { pause(); },
     onResume: function () { resume(); },
     onRestart: function () {
@@ -1983,6 +2024,7 @@
     pause: pause,
     resume: resume,
     closeTeacher: closeTeacher,
+    closeNews: closeNews,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
     _test: { setupPhase: setupPhase, startFight: startFight, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },

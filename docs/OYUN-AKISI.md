@@ -4,13 +4,14 @@ Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-
 
 ## Durumlar
 
-`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `speech`, `feedback`, `levelEnd`, `gameOver`;
+`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `news`, `speech`, `feedback`, `levelEnd`, `gameOver`;
 Kelime Canavarı (4. sınıf): `fightSelect`, `fight`, `fightEnd` (`docs/KELIME-CANAVARI.md`). Duraklatınca `pausedFrom` nereye dönüleceğini tutar.
 Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
 
 ```
 menu -> login -> map (öğrenci) | report (öğretmen)      menu <-> settings
 map -> startLevel -> playing <-> paused      playing <-> teacher (ipucu kartı)
+startLevel -> news (yenilikler kartı, görülmemiş yenilik varsa) -> playing
 playing -> levelEnd | gameOver -> tekrar / sonraki / map
 ```
 
@@ -38,11 +39,13 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
 
 ## Yenilikler kutusu
 
-Öğrenci adını yazıp girince bölüm haritasının üstünde 🆕 Yenilikler kutusu çıkar (`UI.showMap`, `renderNews`).
+Öğrenci bir bölüme girince (`startLevel` sonunda `openNews`), görmediği yenilik varsa oyun içinde 🆕 Yenilikler kartı açılır (`UI.showNews`, durum `news`).
+- Kart açıkken oyun ve bölüm süresi durur; günlük süre sayılmaz. Tamam, Boşluk, P ya da Esc (0,5 sn sonra) kapatır (`closeNews`).
 - İçerik `data/yenilikler.js` (`YENILIKLER`): öğrencinin görmediği en yeni 4 yenilik, en yeni üstte. `sinif` verilmişse yalnız o sınıfa.
-- "Tamam" en yeni id'yi öğrencinin anahtarına yazar (`kelimeKosusu.yenilik.` + sınıf + `.` + ad; cihazda kalır, eşitlenmez).
-  Daha yeni bir yenilik eklenene kadar o öğrenciye çıkmaz; başka cihazda ya da başka öğrencide yine çıkar.
-- Müzeyyen Hoca girişinde çıkmaz (`newsKey` yok).
+- Kapatınca en yeni id öğrencinin anahtarına yazılır (`kelimeKosusu.yenilik.` + sınıf + `.` + ad; cihazda kalır, eşitlenmez).
+  Daha yeni bir yenilik eklenene kadar o öğrenciye hiçbir bölümde açılmaz; başka cihazda ya da başka öğrencide yine çıkar.
+- Müzeyyen Hoca girişinde de açılır; Hoca'nın kendi anahtarı vardır (sınıf 4, ad `Birlestir.HOCA_NAME`).
+  Girişsiz oyunda açılmaz (`newsKey` boş). Bölüm haritasında kutu yoktur.
 - Öğrencinin gördüğü her değişiklikten sonra yeni satır eklenip eklenmeyeceği kullanıcıya sorulur (`CLAUDE.md`).
 
 ## Günlük süre sınırı

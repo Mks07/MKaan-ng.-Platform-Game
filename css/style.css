@@ -163,19 +163,17 @@ button {
 .howto ul { margin: 0; padding-left: 22px; }
 .howto li { margin: 4px 0; font-size: clamp(16px, calc(1.6 * var(--vw)), 21px); line-height: 1.35; }
 
-/* Yenilikler kutusu (ana menü; UI.showMenu doldurur) */
-.news-box {
-  margin-top: 16px;
-  padding: 10px 16px;
+/* Yenilikler kartı (bölüme girince; UI.showNews) */
+.panel-news { width: min(720px, calc(94 * var(--vw))); }
+.news-list {
+  margin: 14px 0 0;
+  padding: 12px 18px 12px 40px;
   border-radius: 18px;
   background: #fff6d6;
   border: 3px solid #f2c230;
   text-align: left;
 }
-.news-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #8a5a00; font-size: clamp(18px, calc(1.9 * var(--vw)), 24px); }
-.news-head .btn { min-width: 0; min-height: 0; font-size: 17px; padding: 6px 16px; }
-.news-box ul { margin: 6px 0 0; padding-left: 22px; }
-.news-box li { margin: 3px 0; font-size: clamp(16px, calc(1.6 * var(--vw)), 20px); line-height: 1.35; color: #4a3b10; }
+.news-list li { margin: 6px 0; font-size: clamp(17px, calc(1.8 * var(--vw)), 22px); line-height: 1.35; color: #4a3b10; }
 
 .error-box, .info-box {
   margin: 14px 0 0;
@@ -451,9 +449,8 @@ html.h-520, :where(html.h-520) body { font-size: 15px; }
 :where(html.h-520) .subtitle { font-size: 18px; }
 :where(html.h-520) .howto { margin-top: 10px; padding: 8px 14px; }
 :where(html.h-520) .howto li { font-size: 15px; }
-:where(html.h-520) .news-box { margin-top: 10px; padding: 6px 12px; }
-:where(html.h-520) .news-box li { font-size: 15px; }
-:where(html.h-520) .news-head .btn { font-size: 16px; padding: 4px 14px; min-height: 0; }
+:where(html.h-520) .news-list { margin-top: 8px; padding: 8px 14px 8px 34px; }
+:where(html.h-520) .news-list li { margin: 3px 0; font-size: 16px; }
 :where(html.h-520) .btn-row { margin-top: 10px; gap: 10px; }
 :where(html.h-520) .btn-col { flex-direction: row; }
 :where(html.h-520) .btn-col .btn { min-width: 160px; }

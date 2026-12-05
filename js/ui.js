@@ -10,6 +10,7 @@
     map: 'screen-map',
     settings: 'screen-settings',
     pause: 'screen-pause',
+    news: 'screen-news',
     levelend: 'screen-levelend',
     gameover: 'screen-gameover',
     student: 'screen-student',
@@ -177,15 +178,7 @@
       if (ok) fire('onResetAll');
     });
     bind('menu-settings', 'onOpenSettings');
-    var nc = $('map-news-close');
-    if (nc) nc.addEventListener('click', function (e) {
-      e.preventDefault();
-      var top = newsItems(newsGrade)[0];
-      if (top && newsKey) { try { window.localStorage.setItem(newsKey, String(top.id)); } catch (er) { /* bellekte kalmaz */ } }
-      var box = $('map-news');
-      if (box) box.classList.add('hidden');
-      blurActive();
-    });
+    bind('news-close', 'onNewsClose');
 
     var sf = $('student-form');
     if (sf) sf.addEventListener('submit', function (e) {
@@ -296,31 +289,19 @@
     showScreen('menu');
   }
 
-  // ---------- Yenilikler kutusu (bölüm haritası, data/yenilikler.js) ----------
-  // Öğrencinin görmediği en yeni NEWS_MAX yenilik. "Tamam" en yeni id'yi öğrencinin anahtarına yazar;
-  // daha yeni yenilik eklenene kadar o öğrenciye kutu çıkmaz. Anahtarı Game verir (Müzeyyen Hoca'ya yok).
-  var NEWS_MAX = 4, newsKey = null, newsGrade = 0;
-  function newsItems(g) {
-    var list = Array.isArray(window.YENILIKLER) ? window.YENILIKLER : [];
-    return list.filter(function (n) {
-      return n && isFinite(n.id) && n.metin && (!Array.isArray(n.sinif) || n.sinif.indexOf(g) >= 0);
-    }).slice().sort(function (a, b) { return b.id - a.id; });
-  }
-  function renderNews(key, g) {
-    newsKey = key || null;
-    newsGrade = g || 0;
-    var box = $('map-news'), ul = $('map-news-list');
-    if (!box || !ul) return;
-    var seen = 0;
-    if (newsKey) { try { seen = parseInt(window.localStorage.getItem(newsKey), 10) || 0; } catch (e) { seen = 0; } }
-    var items = newsKey ? newsItems(newsGrade).filter(function (n) { return n.id > seen; }).slice(0, NEWS_MAX) : [];
-    ul.innerHTML = '';
-    items.forEach(function (n) {
-      var li = document.createElement('li');
-      li.textContent = n.metin;
-      ul.appendChild(li);
-    });
-    box.classList.toggle('hidden', !items.length);
+  // ---------- Yenilikler kartı (bölüme girince; Game.openNews) ----------
+  // d = { items: [metin], color }
+  function showNews(d) {
+    d = d || {};
+    setPlaying(false);
+    var ul = $('news-list');
+    if (ul) {
+      ul.innerHTML = '';
+      (d.items || []).forEach(function (t) { ul.appendChild(el('li', '', t)); });
+    }
+    var panel = document.querySelector('#screen-news .panel');
+    if (panel && d.color) panel.style.borderColor = d.color;
+    showScreen('news');
   }
 
   // ---------- Bölüm haritası ----------
@@ -602,12 +583,10 @@
   }
 
   // note: kullanıcı adının yanında kısa bilgi (ör. bugün kalan süre); opts.fight: Kelime Canavarı butonu
-  // opts.newsKey / opts.grade: yenilikler kutusunun öğrenci anahtarı ve sınıfı (yoksa kutu gizli)
   function showMap(save, userName, gradeLabel, note, opts) {
     save = save || {};
     var fr = $('map-fight-row');
     if (fr) fr.classList.toggle('hidden', !(opts && opts.fight));
-    renderNews(opts && opts.newsKey, opts && opts.grade);
     setPlaying(false);
     showHUD(false);
     var mu = $('map-user');
@@ -1020,6 +999,7 @@
     init: init,
     showScreen: showScreen,
     showMenu: showMenu,
+    showNews: showNews,
     showMap: showMap,
     showLogin: showLogin,
     showLoginError: showLoginError,

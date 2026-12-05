@@ -1,7 +1,7 @@
 # 0038 - Girişte yenilikler kutusu
 
 - Tarih: 2026-12-05
-- Durum: Tamamlandı
+- Durum: Yerine geçen: 0040 (kutu haritadan oyun içine taşındı)
 - Yedek: ingilizce-platform-oyunu-yedek-20261205-130738
 
 ## İstek

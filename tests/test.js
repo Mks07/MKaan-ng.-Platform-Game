@@ -455,7 +455,7 @@
     for (var d = 1; d < 6; d++) if (w.isSolid(c, r + d)) return (r + d) * T;
     return null;
   }
-  function step(n) { for (var i = 0; i < n; i++) { if (Game.state === "teacher" && !window.__keepCard) Game.closeTeacher(); window.__u(DT); I.endFrame(); } }
+  function step(n) { for (var i = 0; i < n; i++) { if (Game.state === "teacher" && !window.__keepCard) Game.closeTeacher(); if (Game.state === "news") Game.closeNews(); window.__u(DT); I.endFrame(); } }
   // Cümle Kurma: cümlenin balonları arasındaki en büyük uzaklık (sütun); bölgenin bütün balonlarının yayıldığı alanla karşılaştırılır
   function sentenceSpanTests(g) {
     var spans = [], regionSpans = [], over = 0;
@@ -1014,7 +1014,10 @@
       o.push("giris=" + UI.currentScreen + "/" + /30 can/.test(document.getElementById("map-user").textContent));
       o.push("kilitli=" + document.querySelectorAll(".level-card.locked").length + "/" + document.querySelectorAll(".level-card").length);
       Telaffuz._force(false); // telaffuz aşaması speechTests'te; burada bayrak doğrudan açılsın
+      localStorage.removeItem("kelimeKosusu.yenilik.4." + Birlestir.HOCA_NAME);
       Game.startLevel(0);
+      o.push("yenilik=" + Game.state + "/" + document.querySelectorAll("#news-list li").length);
+      Game.closeNews();
       var run = Game.run;
       o.push("sinif=" + Grades.current + " can=" + run.lives + "/" + /30/.test(document.getElementById("hud-lives").textContent));
       run.world.enemies = [];
@@ -1243,19 +1246,17 @@
     return p;
   }
 
-  // Yenilikler kutusu: öğrenci adını yazıp girince haritada çıkar; Tamam öğrenci başına saklar,
-  // daha yenisi gelince yine çıkar; başka öğrenciye yine çıkar; sinif süzgeci
+  // Yenilikler kartı: öğrenci bölüme girince oyun içinde açılır, oyun durur; Tamam öğrenci başına saklar,
+  // aynı öğrenciye yeniden açılmaz; başka öğrenciye ve daha yeni yenilikte açılır; sinif süzgeci; haritada kutu yok
   function newsTests() {
     function $(id) { return document.getElementById(id); }
-    function acik() { return !$("map-news").classList.contains("hidden"); }
-    function say() { return document.querySelectorAll("#map-news-list li").length; }
+    function say() { return document.querySelectorAll("#news-list li").length; }
     function gir(g, name) {
       $("menu-student" + g).click();
       $("student-name").value = name;
       $("student-form").dispatchEvent(new Event("submit", { cancelable: true }));
       return UI.currentScreen;
     }
-    function cik() { $("map-back").click(); }
     var o = [], eski = window.YENILIKLER, a = STUDENTS[0], b = STUDENTS[1];
     var ka = "kelimeKosusu.yenilik.5." + a, kb = "kelimeKosusu.yenilik.5." + b;
     var sa = localStorage.getItem(ka), sb = localStorage.getItem(kb);
@@ -1264,16 +1265,20 @@
     o.push("veri=" + eski.length + "/" + (Object.keys(idler).length === eski.length) + "/" +
       eski.every(function (n) { return n.metin && /^\d{4}-\d\d-\d\d$/.test(n.tarih); }));
     localStorage.removeItem(ka); localStorage.removeItem(kb);
-    o.push("menude=" + !!document.querySelector("#screen-menu .news-box"));
-    o.push("giris=" + gir(5, a) + "/" + acik() + "/" + say());
-    $("map-news-close").click();
-    o.push("tamam=" + acik() + "/" + (localStorage.getItem(ka) === String(top)));
-    cik(); gir(5, a); o.push("tekrar=" + acik());
-    cik(); o.push("baska=" + gir(5, b) + "/" + acik());
-    cik();
+    o.push("harita=" + gir(5, a) + "/" + !$("screen-map").querySelector(".news-list, .news-box"));
+    Game.startLevel(0);
+    var t0 = Game.run.timeLeft;
+    for (var i = 0; i < 30; i++) { window.__u(1 / 60); Input.endFrame(); }
+    o.push("bolumde=" + Game.state + "/" + UI.currentScreen + "/" + say() + " sure durdu=" + (Game.run.timeLeft === t0));
+    $("news-close").click();
+    o.push("tamam=" + Game.state + "/" + UI.currentScreen + "/" + (localStorage.getItem(ka) === String(top)));
+    Game.startLevel(1); o.push("tekrar=" + Game.state);
+    gir(5, b); Game.startLevel(0); o.push("baska=" + Game.state);
+    Game.closeNews();
     window.YENILIKLER = eski.concat([{ id: top + 1, tarih: "2026-01-01", metin: "deneme" }, { id: top + 2, tarih: "2026-01-01", sinif: [4], metin: "dort" }]);
-    gir(5, a); o.push("yeni=" + acik() + "/" + say() + "/" + !/dort/.test($("map-news-list").textContent));
-    cik();
+    gir(5, a); Game.startLevel(0);
+    o.push("yeni=" + Game.state + "/" + say() + "/" + !/dort/.test($("news-list").textContent));
+    Game.closeNews();
     window.YENILIKLER = eski;
     [[ka, sa], [kb, sb]].forEach(function (k) { if (k[1] === null) localStorage.removeItem(k[0]); else localStorage.setItem(k[0], k[1]); });
     log("yenilikler: " + o.join(" "));
@@ -1326,7 +1331,7 @@
     if (m[0] === "shot4") Grades.set(4);
     if (m[3] === "dik") Ekran.force(true);
     if (sc === "login") { UI.showLogin("student", { grade: 4, label: "4. Sınıf", byNumber: true, count: 13 }); window.__r(Engine.ctx); return; }
-    if (sc === "map") { UI.showMap({ unlocked: 6, stars: { 1: 3, 2: 2 } }, "DENEME", Grades.get().label, "", { newsKey: "kelimeKosusu.yenilik.shot", grade: Grades.current }); window.__r(Engine.ctx); return; }
+    if (sc === "map") { UI.showMap({ unlocked: 6, stars: { 1: 3, 2: 2 } }, "DENEME", Grades.get().label); window.__r(Engine.ctx); return; }
     if (sc === "report") {
       UI.showReport([5, 4].map(function (g) {
         return { grade: g, label: Grades.get(g).label, levels: Grades.get(g).levels, rows: [{ name: "ÖĞRENCİ " + g, listed: g === 5,
@@ -1364,6 +1369,7 @@
     }
     Game.startLevel(idx);
     var run = Game.run, w = run.world, p = w.player;
+    if (sc === "news") { UI.showNews({ items: YENILIKLER.slice(0, 4).map(function (n) { return n.metin; }), color: run.color }); window.__r(Engine.ctx); return; }
     if (sc === "ground") step(5);
     if (sc === "pause") { step(5); Game.pause(); }
     if (sc === "feedback") { // öneri sekmesi (ad etiketi yok)

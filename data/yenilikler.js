@@ -1,4 +1,4 @@
-// Öğrenci adını yazıp girince bölüm haritasında gösterilen yenilikler. Global: window.YENILIKLER
+// Öğrenci bölüme girince oyun içinde kartta gösterilen yenilikler. Global: window.YENILIKLER
 // Öğrencinin gördüğü her değişiklikten sonra EN ÜSTE yeni satır ekle; id bir öncekinden büyük olsun.
 // metin: kısa, öğrencinin anlayacağı dilde, tek cümle. Öğrenci adı ve şifre yazma.
 // sinif: isteğe bağlı, ör. [4]; yoksa iki sınıfa da gösterilir.

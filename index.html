@@ -131,10 +131,6 @@
           <h2 class="panel-title">Bölüm Seç <span id="map-user" class="map-user"></span></h2>
           <span id="map-total" class="map-total"></span>
         </div>
-        <div id="map-news" class="news-box hidden" role="status">
-          <div class="news-head"><b>🆕 Yenilikler</b><button id="map-news-close" class="btn btn-small btn-green" type="button">Tamam ✓</button></div>
-          <ul id="map-news-list"></ul>
-        </div>
         <div id="map-fight-row" class="map-fight-row hidden">
           <button id="map-fight" class="btn btn-orange" type="button">👊 Kelime Canavarı ile dövüş</button>
         </div>
@@ -192,6 +188,15 @@
     </section>
 
     <!-- Müzeyyen Hoca kartı (4. sınıf) -->
+    <section id="screen-news" class="screen hidden">
+      <div class="panel panel-news" role="dialog" aria-labelledby="news-title">
+        <h2 id="news-title" class="panel-title">🆕 Oyunda yenilikler</h2>
+        <ul id="news-list" class="news-list"></ul>
+        <div class="btn-row">
+          <button id="news-close" class="btn btn-big btn-green" type="button">Tamam, oyna ▶</button>
+        </div>
+      </div>
+    </section>
     <section id="screen-teacher" class="screen hidden">
       <div class="panel panel-teacher">
         <div class="teacher-body">

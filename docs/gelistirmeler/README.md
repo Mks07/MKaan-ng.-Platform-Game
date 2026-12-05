@@ -55,5 +55,7 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0035](0035-dur-ve-zipla.md) | 2026-12-05 | Dur ve zıpla: koşarak zıplayan balona vurmaz | Tamamlandı |
 | [0036](0036-cumle-kelimeleri-yakin.md) | 2026-12-05 | Cümle Kurma'da kelimeler yakın | Kısmen |
 | [0037](0037-hoca-butun-bolumler.md) | 2026-12-05 | Müzeyyen Hoca'ya bütün bölümler açık | Tamamlandı |
-| [0038](0038-yenilikler-kutusu.md) | 2026-12-05 | Girişte yenilikler kutusu | Tamamlandı |
+| [0038](0038-yenilikler-kutusu.md) | 2026-12-05 | Girişte yenilikler kutusu | Yerine geçen: 0040 |
 | [0039](0039-yenilik-dort.md) | 2026-12-05 | Yenilikler kutusunda 4 yenilik | Tamamlandı |
+| [0040](0040-yenilikler-oyun-icinde.md) | 2026-12-05 | Yenilikler kutusu oyun içinde (bölüme girince) | Tamamlandı |
+| [0041](0041-hoca-yenilikler.md) | 2026-12-05 | Müzeyyen Hoca'ya da yenilikler kartı | Tamamlandı |

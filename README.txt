@@ -69,11 +69,11 @@ Müzeyyen Hoca Girişi (oyunu denemek için):
   Environment Variables > HOCA_PASSWORD (Production, Sensitive), sonra Redeploy.
 - Yalnız internetteki sitede çalışır. Hoca 30 canla oynar, süre sınırı yoktur,
   bütün bölümler açıktır;
-  ilerlemesi yalnız o cihazda kalır ve raporda görünmez.
+  ilerlemesi yalnız o cihazda kalır ve raporda görünmez. Yenilikler kutusunu öğrenciler gibi görür.
 
 Yenilikler kutusu:
-- Öğrenci adını yazıp girince bölüm haritasının üstünde oyundaki yenilikleri kısaca gösteren
-  bir kutu çıkar. "Tamam"a basınca o öğrenciye, yeni bir yenilik eklenene kadar bir daha çıkmaz.
+- Öğrenci bir bölüme girince, oyun başlamadan oyundaki yenilikleri kısaca gösteren bir kutu açılır
+  (oyun ve süre bekler). "Tamam"a basınca o öğrenciye, yeni bir yenilik eklenene kadar bir daha açılmaz.
 
 Günlük süre sınırı:
 - Her öğrenci günde en çok 1,5 saat oynar (bütün cihazlar toplanır; internetsiz
