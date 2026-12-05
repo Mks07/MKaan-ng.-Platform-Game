@@ -1012,6 +1012,7 @@
     });
     then(function () {
       o.push("giris=" + UI.currentScreen + "/" + /30 can/.test(document.getElementById("map-user").textContent));
+      o.push("kilitli=" + document.querySelectorAll(".level-card.locked").length + "/" + document.querySelectorAll(".level-card").length);
       Telaffuz._force(false); // telaffuz aşaması speechTests'te; burada bayrak doğrudan açılsın
       Game.startLevel(0);
       var run = Game.run;

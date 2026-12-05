@@ -54,3 +54,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0034](0034-iphone-zipla-takilmasi.md) | 2026-12-05 | iPhone'da zıplama butonunun takılması | Tamamlandı |
 | [0035](0035-dur-ve-zipla.md) | 2026-12-05 | Dur ve zıpla: koşarak zıplayan balona vurmaz | Tamamlandı |
 | [0036](0036-cumle-kelimeleri-yakin.md) | 2026-12-05 | Cümle Kurma'da kelimeler yakın | Kısmen |
+| [0037](0037-hoca-butun-bolumler.md) | 2026-12-05 | Müzeyyen Hoca'ya bütün bölümler açık | Tamamlandı |

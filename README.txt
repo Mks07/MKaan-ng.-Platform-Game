@@ -67,7 +67,8 @@ Müzeyyen Hoca Girişi (oyunu denemek için):
 - Yalnız 4. Sınıf Öğrenci Girişinde ad yerine "Müzeyyen Hoca" yazılır; şifre
   satırı açılır. 5. sınıf girişinde bu ad kabul edilmez. Şifre oyun dosyalarında yoktur: Vercel > Settings >
   Environment Variables > HOCA_PASSWORD (Production, Sensitive), sonra Redeploy.
-- Yalnız internetteki sitede çalışır. Hoca 30 canla oynar, süre sınırı yoktur;
+- Yalnız internetteki sitede çalışır. Hoca 30 canla oynar, süre sınırı yoktur,
+  bütün bölümler açıktır;
   ilerlemesi yalnız o cihazda kalır ve raporda görünmez.
 
 Günlük süre sınırı:

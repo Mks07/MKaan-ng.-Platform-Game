@@ -140,6 +140,8 @@
     if (!d.stars) d.stars = {};
     if (!d.best) d.best = {};
     if (typeof d.sound !== 'boolean') d.sound = true;
+    // Müzeyyen Hoca bütün bölümleri açık görür (kayda yazılmaz, yalnız bellekte)
+    if (isHoca) d.unlocked = Math.max(d.unlocked, (window.LEVELS || []).length);
     return d;
   }
 

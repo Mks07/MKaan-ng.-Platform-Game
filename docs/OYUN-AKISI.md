@@ -115,6 +115,7 @@ Sarmaşık bonusu: `docs/SARMASIK.md`.
 ## Müzeyyen Hoca (yalnız 4. sınıf)
 
 Her aşama bölgesinde, yerden 2 satır yukarıdaki kendi bulutunda bir öğretmen bekler (`docs/HARITA-VE-FIZIK.md`).
+- Müzeyyen Hoca girişinde bütün bölümler açıktır: `loadSave` `isHoca` iken `unlocked` değerini bölüm sayısına çıkarır; bu yalnız bellektedir, kayda yazılmaz.
 - Oyuncu buluta çıkıp 0,3 sn durunca `openTeacher` kartı açar: ipucu (ilk harf, harf sayısı) ve ünite bilgisi
   (`tips`, sırayla): İngilizce cümle (sesli okunur), hemen altında Türkçesi (`ceviri`), sonra açıklama (`tr`). Yere inip yeniden çıkınca yine açılır.
 - Altından geçmek, önünden zıplamak ya da bulutta koşmak kartı açmaz.
