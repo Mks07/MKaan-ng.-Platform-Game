@@ -456,6 +456,29 @@
     return null;
   }
   function step(n) { for (var i = 0; i < n; i++) { if (Game.state === "teacher" && !window.__keepCard) Game.closeTeacher(); window.__u(DT); I.endFrame(); } }
+  // Cümle Kurma: cümlenin balonları arasındaki en büyük uzaklık (sütun); bölgenin bütün balonlarının yayıldığı alanla karşılaştırılır
+  function sentenceSpanTests(g) {
+    var spans = [], regionSpans = [], over = 0;
+    LEVELS.forEach(function (lv, i) {
+      Game.startLevel(i);
+      var run = Game.run, w = run.world, reg = lv.regions[2];
+      if (!reg || !run.phaseBubbles[2] || !run.phaseBubbles[2].length) return;
+      w.enemies = [];
+      w.player.x = reg.start * T + T; // aşamaya kapıdan girilir
+      Game._test.setupPhase(2);
+      if (!run.sentences || !run.sentences.length) return;
+      var xs = run.assign.map(function (a) { return a.bubble.cx / T; });
+      var all = run.phaseBubbles[2].map(function (b) { return b.cx / T; });
+      var s = Math.round(Math.max.apply(null, xs) - Math.min.apply(null, xs));
+      spans.push(s);
+      regionSpans.push(Math.round(Math.max.apply(null, all) - Math.min.apply(null, all)));
+      if (s > 30) over++;
+    });
+    function avg(a) { return a.length ? Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length) : 0; }
+    log("cumle yakinligi " + g + ": bolum=" + spans.length + " ort=" + avg(spans) + " en cok=" + Math.max.apply(null, spans) +
+      " bolge ort=" + avg(regionSpans) + " 30dan uzun=" + over);
+    Game.quitToMap && Game.quitToMap();
+  }
   function playLevel(i) {
     Game.startLevel(i);
     var run = Game.run, w = run.world, fails = 0, guard = 0, jumpFail = 0;
@@ -1252,7 +1275,7 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
       catch (e) { log("ISTISNA " + e.stack); }
       speechTests().then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;

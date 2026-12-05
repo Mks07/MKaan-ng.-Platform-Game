@@ -695,7 +695,20 @@
   // ---------- Aşamalar ----------
   var PHASE_NAMES = ['Kelime Eşleştirme', 'Boşluk Doldurma', 'Cümle Kurma'];
 
-  function fillBubbles(bubbles, items) {
+  // Cümle Kurma: kelimeler art arda gelen, birbirine en yakın balonlara konur (bütün bölgeye dağılmasın).
+  // Pencere puanı = genişlik + 0,3 x oyuncuya (bölge dışındaysa bölge başına) uzaklık.
+  function nearWindow(pool, n, refX) {
+    pool = pool.slice().sort(function (a, b) { return a.cx - b.cx; });
+    var best = null, bestScore = Infinity;
+    for (var i = 0; i + n <= pool.length; i++) {
+      var a = pool[i], z = pool[i + n - 1];
+      var score = (z.cx - a.cx) + 0.3 * Math.abs((a.cx + z.cx) / 2 - refX);
+      if (score < bestScore) { bestScore = score; best = pool.slice(i, i + n); }
+    }
+    return best || pool;
+  }
+
+  function fillBubbles(bubbles, items, near) {
     // items: [{ text, word, token }] -> rastgele balonlara dağıt; kalan balonlar gizli
     // Altında zıplanacak zemin olan balonlar önce kullanılır (alttan zıplayarak seçilebilsin)
     var T = C.TILE || 36, w = run.world;
@@ -705,6 +718,15 @@
       return false;
     }
     var bs = shuffle(bubbles.filter(grounded)).concat(shuffle(bubbles.filter(function (b) { return !grounded(b); })));
+    if (near && items.length < bubbles.length) {
+      var pool = bubbles.filter(grounded);
+      if (pool.length < items.length) pool = bubbles.slice();
+      var reg = (run.level.regions || [])[run.phase], p = w.player;
+      var refX = p ? p.x + p.w / 2 : 0;
+      if (reg && refX < reg.start * T) refX = reg.start * T;
+      var chosen = nearWindow(pool, items.length, refX);
+      bs = shuffle(chosen).concat(bubbles.filter(function (b) { return chosen.indexOf(b) < 0; }));
+    }
     var list = shuffle(items.slice());
     var assign = [];
     bs.forEach(function (b, i) {
@@ -783,7 +805,73 @@
     })).slice(0, run.level.buildDistractors || 0);
     var items = sent.tokens.map(function (t) { return { text: t, token: t }; })
       .concat(extra.map(function (w) { return { text: w.en, token: w.en, word: w }; }));
-    run.assign = fillBubbles(bubbles, items);
+    run.assign = fillBubbles(bubbles, items, true);
+    compactSentence(run.assign.map(function (a) { return a.bubble; }));
+  }
+
+  // Cümle Kurma: bölgede balonlar için uygun sütunlar. Sütun c: c-1..c+1 asıl zeminin üstü aynı satırda,
+  // c-2..c+2 ve 6 satır yukarısı boş; kapı, bayrak, diken, hareketli platform, öğretmen ve sarmaşıktan uzak.
+  function sentenceSpots() {
+    var w = run.world, T = C.TILE || 36, reg = (run.level.regions || [])[2];
+    if (!reg || !w || !w.tiles) return [];
+    var key = reg.start + ':' + reg.end;
+    if (run.spotCache && run.spotCache.key === key) return run.spotCache.spots;
+    function surface(c) {
+      var r = w.rows - 1;
+      if (!w.isFullSolid(c, r)) return -1;
+      while (r > 0 && w.isFullSolid(c, r - 1)) r--;
+      return r;
+    }
+    function nearX(x, list, pad) {
+      return list.some(function (o) { return x > o.x - pad && x < o.x + o.w + pad; });
+    }
+    var avoid = [];
+    (run.level.gateCols || []).forEach(function (gc) { avoid.push({ x: gc * T, w: T }); });
+    if (w.flag) avoid.push({ x: w.flag.x - 3 * T, w: 1e6 }); // bayrak ve sonrası (okul)
+    (w.spikes || []).forEach(function (s) { avoid.push({ x: s.x, w: s.w }); });
+    (w.platforms || []).forEach(function (p) { avoid.push({ x: (p.x0 != null ? p.x0 : p.x), w: p.w + (p.vertical ? 0 : (p.range || 0)) }); });
+    (w.teachers || []).forEach(function (t) { if (t.platform) avoid.push({ x: t.platform.x, w: t.platform.w }); });
+    if (w.vine && w.vine.spec) avoid.push({ x: w.vine.spec.col * T, w: T });
+    var spots = [];
+    for (var c = reg.start + 2; c <= reg.end - 2; c++) {
+      var g = surface(c);
+      if (g < 7 || surface(c - 1) !== g || surface(c + 1) !== g) continue;
+      var ok = true;
+      for (var cc = c - 2; cc <= c + 2 && ok; cc++) for (var rr = g - 6; rr < g; rr++) {
+        if (w.tileAt(cc, rr) !== '.') { ok = false; break; }
+      }
+      if (!ok || nearX(c * T + T / 2, avoid, 3 * T)) continue;
+      spots.push({ c: c, cx: c * T + T / 2, cy: (g - 4) * T + T / 2 });
+    }
+    run.spotCache = { key: key, spots: spots };
+    return spots;
+  }
+
+  // Cümlenin balonlarını en dar yere, arada yarım karo boşlukla yan yana dizer. Yer yoksa balonlar yerinde kalır.
+  function compactSentence(bs) {
+    var spots = sentenceSpots(), T = C.TILE || 36, p = run.world.player;
+    if (!bs.length || spots.length < bs.length) return;
+    var reg = run.level.regions[2], refX = p ? p.x + p.w / 2 : 0;
+    if (refX < reg.start * T) refX = reg.start * T;
+    var best = null, bestScore = Infinity;
+    for (var s = 0; s < spots.length; s++) {
+      var chosen = [spots[s]], j = s;
+      for (var i = 1; i < bs.length; i++) {
+        var need = chosen[i - 1].cx + bs[i - 1].w / 2 + bs[i].w / 2 + T / 2;
+        while (j < spots.length && spots[j].cx < need) j++;
+        if (j >= spots.length) { chosen = null; break; }
+        chosen.push(spots[j]);
+      }
+      if (!chosen) break;
+      var span = chosen[chosen.length - 1].cx - chosen[0].cx;
+      var score = span + 0.05 * Math.abs((chosen[0].cx + chosen[chosen.length - 1].cx) / 2 - refX);
+      if (score < bestScore) { bestScore = score; best = chosen; }
+    }
+    if (!best) return;
+    bs.forEach(function (b, i) {
+      b.cx = best[i].cx; b.cy = best[i].cy;
+      b.x = b.cx - b.w / 2; b.y = b.cy - b.h / 2;
+    });
   }
 
   function phaseDone(k) {
@@ -1891,7 +1979,7 @@
     closeTeacher: closeTeacher,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
-    _test: { startFight: startFight, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },
+    _test: { setupPhase: setupPhase, startFight: startFight, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

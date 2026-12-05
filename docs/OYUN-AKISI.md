@@ -66,6 +66,11 @@ aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sent
 - Aşama 2'de cevabı temanın `en` değerleriyle birebir eşleşmeyen soru elenir.
 - Aşama 3'te `parseSentence` sondaki noktalama işaretini ayırır, tekrarlı kelimesi olan cümleyi eler. En az 2 kelime,
   en çok (bölge balon sayısı - `buildDistractors`). Her cümlede `setupSentence` balonları yeniden dağıtır.
+- Aşama 3'te kelimeler yakın durur: `fillBubbles(..., near)` art arda gelen en yakın balonları seçer (`nearWindow`),
+  sonra `compactSentence` onları bölgenin uygun sütunlarına (`sentenceSpots`: düz zemin, 6 satır boşluk; kapı, bayrak,
+  diken, hareketli platform, öğretmen, sarmaşıktan 3 karo uzak) yarım karo arayla yan yana taşır. Yer yetmezse balonlar
+  seçildikleri yerde kalır. Dizi en dar olanıdır; eşitlikte oyuncuya yakın olan seçilir. Yayılmayı arazi sınırlar
+  (düz parçalar kısa); ölçüm `sentenceSpanTests`.
 - Aşama 2 ya da 3'te uygun soru kalmazsa aşama atlanır (`phaseDone`).
 - `fillBubbles` altında zemin olan balonlara öncelik verir, artan balonları gizler.
 

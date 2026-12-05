@@ -32,6 +32,10 @@ if ($mode eq 'test') {
   need($all =~ /^bulut kod: ayri=true harf=true adsiz=true/m, "öğrenci kodları");
   need($all =~ m{^dokunmatik ziplama: ilk=true ikinci=true birakinca=false/false ucuncu=true iki parmak=true/true biri kalkinca=true hepsi=false\s*$}m, "dokunmatik zıplama (takılı parmak)");
   need($all =~ m{^dur ve zipla: duran=true/false yavas=true/false kosan=false/true\s*$}m, "dur ve zıpla (koşarak zıplayan balona vurmaz)");
+  # Cümle Kurma yakınlığı: cümleler rastgele seçildiği için ortalama oynar (ölçülen 35-44); eski dağılım ~70
+  for my $g (5, 4) {
+    need($all =~ /^cumle yakinligi $g: bolum=(\d+) ort=(\d+) /m && $1 > 0 && $2 <= 55, "cümle kelimeleri yakın ($g. sınıf)");
+  }
   need($all =~ /^birlestir: 3,3,2,700,7,3,6,7 /m && $all =~ /^bozuk veri: 41,3,1,1000000,0, /m, "kayıt birleştirme");
   need($all =~ /^sunucu: dbsiz=503 listedisi=404 iki cihaz=7\/3 silinemez=0\/3 rapor=200\/1 yanlis=401 dosyadaki sifre=401 tanimsiz=503\/sifre-tanimsiz 503 sifresiz sifirla=401 sifirla=1 eski geri gelmez=0\/1 yeni=1 eski numara=true digerleri=true cok deneme=429 buyuk=400/m, "ortak kayıt sunucusu");
   need($all =~ /^istemci: ilk=1 baska cihazdan=4\/4 cevrimdisi=bekliyor\/1\/5 sonra=0 sunucuda=5\/4 yanlis sifre=admin rapor=report\/true satir=4 \/ 20 sifirlandi=0 \/ 20\/1 internetsiz rapor=admin\/true/m, "ortak kayıt istemcisi");

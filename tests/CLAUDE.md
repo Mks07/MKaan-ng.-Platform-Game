@@ -36,6 +36,8 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `staticTests`: satır sayısı ve uzunluk, P/F, okul alanı, kapıların aşılamaması, tuğlalı ve tuğlasız
   ulaşılabilirlik (gerçek `Player.update` ile `explore`; hamburgere vurma tuğlalı ve tuğlasız, `hamburger=sütun/kapı`), balon erişimi, gökyüzü erişimi (yalnız rapor).
 - `touchTests`: `btn-jump`'a sahte PointerEvent; pointerup gelmeyen parmaktan sonra zıplama ve iki parmak (`dokunmatik ziplama` satırı).
+- `sentenceSpanTests`: her bölümde Cümle Kurma balonlarının yayıldığı sütun sayısı (`cumle yakinligi` satırı: `ort` en çok 55;
+  cümle rastgele olduğundan sayılar her çalıştırmada biraz değişir).
 - `bubbleSpeedTests`: duran / yavaş / koşan oyuncu balonun altından zıplar (`dur ve zipla` satırı: vurdu/içinden geçti).
 - `featureTests`: hamburger, küçülme, yıldız, bonus, bayrak puanı, avatar, piksel avatar (`piksel avatar: n/n`, kalanlar 0).
 - `vineTests`: sarmaşık (`sarmasik` satırı): akış; iki sınıfın bütün bölümlerinde yer, vurma, tırmanma. `orta=` aşama içindeki yüzde.
