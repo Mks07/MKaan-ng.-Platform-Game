@@ -500,6 +500,10 @@ html.h-520, :where(html.h-520) body { font-size: 15px; }
 .report-table thead th { position: sticky; top: 0; background: #eef3ff; font-weight: 800; z-index: 1; }
 .report-table .r-name { text-align: left; font-weight: 800; font-size: 16px; }
 .report-table .r-date { font-size: 13px; color: #55607f; }
+.report-table .r-dev { font-size: 12px; color: #55607f; white-space: nowrap; }
+.report-table .r-dev .dev-count { font-weight: 800; font-size: 13px; color: #2d6a3e; }
+.report-table .r-dev .dev-count.full { color: #b3261e; }
+.report-table .r-dev .btn { margin-top: 3px; }
 .report-table tr.not-played td { color: #9aa3bd; }
 .report-table tr.not-played .r-name { color: #6c7593; }
 .report-table tbody tr:hover { background: #f7f9ff; }

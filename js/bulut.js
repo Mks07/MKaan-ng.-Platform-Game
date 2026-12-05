@@ -44,14 +44,31 @@
     writePending(a);
   }
 
-  // Öğrencinin kaydını gönderir, sunucudakiyle birleştirir. Sonuç: "ok" | "yok" (kapalı) | "bekliyor"
+  // ---- Cihaz: öğrenci başına en çok 2 cihaz (sunucu denetler) ----
+  function deviceCode() {
+    return window.SaveData && typeof window.SaveData.deviceId === "function" ? window.SaveData.deviceId() : "";
+  }
+  // Öğretmenin raporda göreceği kısa ad: "Android · Chrome"
+  function deviceLabel() {
+    var u = String((window.navigator && window.navigator.userAgent) || "");
+    var os = /iPad/.test(u) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Android/.test(u) ? (/Mobile/.test(u) ? "Android telefon" : "Android tablet")
+      : /CrOS/.test(u) ? "Chromebook" : /Windows/.test(u) ? "Windows" : /Mac OS X/.test(u) ? "Mac" : /Linux/.test(u) ? "Linux" : "Cihaz";
+    var br = /Edg\//.test(u) ? "Edge" : /SamsungBrowser/.test(u) ? "Samsung" : /OPR\//.test(u) ? "Opera" : /Firefox|FxiOS/.test(u) ? "Firefox"
+      : /Chrome|CriOS/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "";
+    return os + (br ? " · " + br : "");
+  }
+
+  // Öğrencinin kaydını gönderir, sunucudakiyle birleştirir. Sonuç: "ok" | "yok" (kapalı) | "bekliyor" | "cihaz" (sınır dolu)
   function sync(name, grade) {
     if (!enabled || !name) return Promise.resolve("yok");
     var key = grade + "|" + name;
     if (busy[key]) { busy[key] = 2; return Promise.resolve("bekliyor"); } // bitince bir kez daha gönderilir
     busy[key] = 1;
     setPending(key, true);
-    return post({ op: "sync", id: window.Birlestir.idFor(name, grade), data: window.SaveData.loadUser(name, grade) })
+    var dc = deviceCode();
+    var body = { op: "sync", id: window.Birlestir.idFor(name, grade), data: window.SaveData.loadUser(name, grade) };
+    if (dc) { body.cihaz = dc; body.etiket = deviceLabel(); }
+    return post(body)
       .then(function (r) {
         var again = busy[key] === 2, result = "bekliyor";
         delete busy[key];
@@ -62,6 +79,9 @@
         } else if (r.status === 404) { // listede olmayan öğrenci: yalnız cihazda kalır
           setPending(key, false);
           result = "yok";
+        } else if (r.status === 403) { // 3. cihaz: kayıt bu cihazda kalır, gönderilmez
+          setPending(key, false);
+          result = "cihaz";
         }
         return again && result === "ok" ? sync(name, grade) : result;
       });
@@ -112,11 +132,24 @@
     sync: sync,
     flush: flush,
     pending: readPending,
-    // { status: 200, records } | { status: 401 | 429 | 503 | 0 ... }
+    deviceLabel: deviceLabel,
+    // Öğrenci girişinde cihaz denetimi: { status: 200 | 403 (2 cihaz dolu) | 404 | 0 (ulaşılamadı) ... }
+    login: function (name, grade) {
+      if (!enabled || !name || !deviceCode()) return Promise.resolve({ status: 0 });
+      return post({ op: "giris", id: window.Birlestir.idFor(name, grade), cihaz: deviceCode(), etiket: deviceLabel() })
+        .then(function (r) { return { status: r.status }; });
+    },
+    // { status: 200, records, oneriler, cihazlar } | { status: 401 | 429 | 503 | 0 ... }
     report: function (pw) {
       return post({ op: "report", pw: String(pw || "") }).then(function (r) {
-        return { status: r.status, records: (r.body && r.body.records) || null, oneriler: (r.body && r.body.oneriler) || [] };
+        var b = r.body || {};
+        return { status: r.status, records: b.records || null, oneriler: b.oneriler || [], cihazlar: b.cihazlar || {}, sinir: b.sinir || 2 };
       });
+    },
+    // Öğretmen: öğrencinin kayıtlı cihazlarını siler (yeni cihazdan girebilsin)
+    clearDevices: function (name, grade, pw) {
+      return post({ op: "cihazSil", id: window.Birlestir.idFor(name, grade), pw: String(pw || "") })
+        .then(function (r) { return { status: r.status }; });
     },
     // Müzeyyen Hoca'nın oyun girişi: { status: 200 | 401 | 429 | 503 | 0 }
     hoca: function (pw) {

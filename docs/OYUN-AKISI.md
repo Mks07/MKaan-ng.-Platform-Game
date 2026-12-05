@@ -25,6 +25,8 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
 - 4. sınıf listesi yalnız rakamlardan oluşuyorsa (`byNumber`) numara sorulur; baştaki sıfır yok sayılır, ekranda `No 7`
   yazar (`displayName`).
 - 4. sınıf listesi boşsa (`openLogin`) en az 2 harfli her ad girebilir ve büyük harfle kaydedilir.
+- İnternetteki sitede öğrenci girişi önce cihaz sınırını sorar (`Bulut.login`, en çok 2 cihaz; `docs/ORTAK-KAYIT.md`),
+  sonra `enterStudent`. Dosyadan açılınca sorulmaz.
 - Öğrenci: `findStudent`, `normName` ile karşılaştırır (tr-TR büyük harf, `İ` yerine `I`, boşluk sadeleştirme) ve
   listedeki özgün yazımı döndürür. Ardından `SaveData.setUser`, `SaveData.markLogin`.
 - Öğretmen: şifreyi yalnız sunucu denetler (`docs/ORTAK-KAYIT.md`; büyük/küçük harf ve i/İ fark etmez). Oyun dosyalarında şifre yoktur;

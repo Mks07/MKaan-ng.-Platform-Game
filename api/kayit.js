@@ -1,5 +1,7 @@
 // Ortak kayıt sunucusu (Vercel Function). Tek uç: POST /api/kayit, gövde JSON.
-//   { op: "sync", id, data }     -> kaydı birleştirir, birleşmiş hâlini döndürür
+//   { op: "giris", id, cihaz, etiket } -> öğrencinin cihazını kaydeder; 3. cihaz 403 (en çok 2 cihaz)
+//   { op: "sync", id, data, cihaz } -> kaydı birleştirir, birleşmiş hâlini döndürür (3. cihazdan 403)
+//   { op: "cihazSil", id, pw }   -> öğrencinin cihaz listesini boşaltır     (öğretmen)
 //   { op: "report", pw }         -> { records: { id: kayıt } }            (öğretmen)
 //   { op: "reset", id, pw }      -> kaydı sıfırlar, epoch'u artırır       (öğretmen)
 //   { op: "resetAll", pw }       -> listedeki herkesi sıfırlar, liste dışı kayıtları siler (öğretmen)
@@ -16,6 +18,7 @@ var MAX_BODY = 20000;
 var MAX_FAIL = 10, FAIL_SEC = 600; // öğretmen şifresi: 10 dakikada en çok 10 yanlış deneme
 var FB_KEY = "kk:oneri", MAX_FB = 500, MAX_FB_TEXT = 600; // öğrenci önerileri: en yeni 500 tanesi tutulur
 var FB_IP_MAX = 30, FB_IP_SEC = 3600;                     // IP başına saatte en çok 30 öneri
+var DEV_HASH = "kk:cihaz", MAX_DEVICES = 2;               // öğrenci başına en çok 2 cihaz (kod -> JSON liste)
 
 // 4. sınıfın numarayla girdiği dönemin kayıtları (1-13, bkz. 0013): öğretmen raporu açınca silinir.
 // Liste dışı başka hiçbir kayıt silinmez: yazım hatası öğrencinin kaydını yok etmemeli.
@@ -93,6 +96,33 @@ function canWrite(id) {
   return Object.prototype.hasOwnProperty.call(lists().ids, id) || id === B.idFor(B.HOCA_NAME, 4);
 }
 
+// ---- Cihaz sınırı: her öğrenci en çok MAX_DEVICES cihazdan girer ----
+// Liste: [{ c: cihaz kodu, e: etiket ("Android · Chrome"), ilk: tarih, son: tarih }]
+function validDevice(c) { return typeof c === "string" && /^[a-z0-9]{6,16}$/.test(c); }
+function cleanLabel(e) {
+  return typeof e === "string" ? e.replace(/[^A-Za-z0-9 .\/·()-]/g, "").slice(0, 40).trim() : "";
+}
+function deviceList(text) {
+  var a = parse(text);
+  return (Array.isArray(a) ? a : []).filter(function (x) { return x && validDevice(x.c); }).slice(0, 10).map(function (x) {
+    return { c: x.c, e: cleanLabel(x.e), ilk: String(x.ilk || "").slice(0, 30), son: String(x.son || "").slice(0, 30) };
+  });
+}
+// Bilinen ya da yeni eklenen cihazda true; sınır doluysa false
+async function deviceOk(id, cihaz, etiket) {
+  var list = deviceList(await redis(["HGET", DEV_HASH, id])), now = new Date().toISOString();
+  var mine = list.filter(function (x) { return x.c === cihaz; })[0];
+  if (!mine) {
+    if (list.length >= MAX_DEVICES) return false;
+    mine = { c: cihaz, e: "", ilk: now, son: now };
+    list.push(mine);
+  }
+  mine.son = now;
+  if (cleanLabel(etiket)) mine.e = cleanLabel(etiket);
+  await redis(["HSET", DEV_HASH, id, JSON.stringify(list)]);
+  return true;
+}
+
 async function feedbackList() {
   return ((await redis(["LRANGE", FB_KEY, 0, MAX_FB - 1])) || []).map(parse).filter(function (x) {
     return x && typeof x.t === "string" && typeof x.id === "string";
@@ -116,7 +146,9 @@ async function handle(req) {
     OLD_NUMBERS.forEach(function (x) { if (!known[x] && flat.indexOf(x) >= 0) stale.push(x); });
     if (stale.length) await redis(["HDEL", HASH].concat(stale));
     for (var i = 0; i + 1 < flat.length; i += 2) if (known[flat[i]]) records[flat[i]] = B.sanitize(parse(flat[i + 1]));
-    return [200, { records: records, oneriler: await feedbackList() }];
+    var dflat = (await redis(["HGETALL", DEV_HASH])) || [], devices = {};
+    for (var di = 0; di + 1 < dflat.length; di += 2) if (known[dflat[di]]) devices[dflat[di]] = deviceList(dflat[di + 1]);
+    return [200, { records: records, oneriler: await feedbackList(), cihazlar: devices, sinir: MAX_DEVICES }];
   }
 
   if (body.op === "hoca") {
@@ -163,7 +195,22 @@ async function handle(req) {
   var id = String(body.id || "");
   if (!Object.prototype.hasOwnProperty.call(lists().ids, id)) return [404, { error: "ogrenci" }];
 
+  if (body.op === "giris") {
+    if (!validDevice(body.cihaz)) return [400, { error: "cihaz" }];
+    if (!(await deviceOk(id, body.cihaz, body.etiket))) return [403, { error: "cihaz-sinir", sinir: MAX_DEVICES }];
+    return [200, { ok: true }];
+  }
+  if (body.op === "cihazSil") {
+    var sd = await teacher(req, body.pw);
+    if (sd !== 200) return [sd, { error: sd === 503 ? "sifre-tanimsiz" : "sifre" }];
+    await redis(["HDEL", DEV_HASH, id]);
+    return [200, { ok: true }];
+  }
   if (body.op === "sync") {
+    // Cihaz kodlu eşitleme sınırı denetler; kodsuz istek eski sürümün bekleyen kaydıdır
+    if (body.cihaz != null && (!validDevice(body.cihaz) || !(await deviceOk(id, body.cihaz, body.etiket)))) {
+      return [403, { error: "cihaz-sinir", sinir: MAX_DEVICES }];
+    }
     var old = parse(await redis(["HGET", HASH, id]));
     var merged = B.merge(old, limitEpoch(body.data, old));
     await redis(["HSET", HASH, id, JSON.stringify(merged)]);

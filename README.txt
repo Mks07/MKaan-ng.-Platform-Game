@@ -98,6 +98,16 @@ ortaktır: rapor hangi cihazdan açılırsa açılsın herkesi gösterir. "Yenil
 durumu getirir. İnternet kesilirse oyun cihaza kaydeder, sonra gönderir.
 index.html çift tıklanarak açılırsa kayıt yalnız o bilgisayarda kalır.
 
+Cihaz sınırı (internetteki sitede):
+- Her öğrenci kendi adıyla en fazla 2 farklı cihazdan (telefon, tablet,
+  bilgisayar) girebilir. 3. cihazda "Bu adla zaten 2 farklı cihazdan girilmiş"
+  uyarısı çıkar.
+- Raporda "Cihaz" sütunu öğrencinin girdiği cihazları gösterir (ör. "📱 2/2",
+  "Android telefon · Chrome"). Öğrenci cihaz değiştirdiyse "Cihazları sil"
+  butonuna basın: ilerlemesi silinmez, sonraki 2 cihazdan yeniden girebilir.
+- Aynı cihazda başka tarayıcı açmak ya da tarayıcı verilerini silmek yeni cihaz
+  sayılır.
+
 
 2) OYUN NASIL OYNANIR
 ---------------------

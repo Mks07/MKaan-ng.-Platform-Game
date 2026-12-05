@@ -769,6 +769,84 @@
     });
     return p;
   }
+  // Cihaz sınırı: bir ad en çok 2 cihazdan girer; öğretmen cihazları silebilir
+  function deviceTests() {
+    var B = Birlestir, srv = window.__srv, o = [], p = Promise.resolve(), P = srv.password;
+    function then(fn) { p = p.then(fn); }
+    function call(body, ip) {
+      return new Promise(function (ok) {
+        var res = { setHeader: function () { }, end: function (t) { ok({ status: res.statusCode, body: JSON.parse(t) }); } };
+        srv.handler({ method: "POST", headers: { "x-real-ip": ip || "d1" }, body: body }, res);
+      });
+    }
+    function submit(form) { document.getElementById(form).dispatchEvent(new Event("submit", { cancelable: true })); }
+    var id = B.idFor(STUDENTS[2], 5), n4 = STUDENTS_4[3], id4 = B.idFor(n4, 4);
+    then(function () { return call({ op: "giris", id: id, cihaz: "aaaaaa1", etiket: "Windows · Edge<b>" }); });
+    then(function (r) { o.push("bir=" + r.status); return call({ op: "giris", id: id, cihaz: "bbbbbb2" }); });
+    then(function (r) { o.push("iki=" + r.status); return call({ op: "giris", id: id, cihaz: "aaaaaa1" }); });
+    then(function (r) { o.push("ayni=" + r.status); return call({ op: "giris", id: id, cihaz: "cccccc3" }); });
+    then(function (r) { o.push("ucuncu=" + r.status + "/" + r.body.error); return call({ op: "sync", id: id, cihaz: "cccccc3", data: { unlocked: 5 } }); });
+    then(function (r) { o.push("ucuncu sync=" + r.status); return call({ op: "sync", id: id, data: {} }); });
+    then(function (r) { o.push("kodsuz sync=" + r.status); return call({ op: "giris", id: id, cihaz: "<x>" }); });
+    then(function (r) { o.push("bozuk=" + r.status); return call({ op: "giris", id: "5-yok", cihaz: "aaaaaa1" }); });
+    then(function (r) { o.push("listedisi=" + r.status); return call({ op: "report", pw: P }); });
+    then(function (r) {
+      var l = r.body.cihazlar[id] || [];
+      o.push("raporda=" + l.length + "/" + l[0].e + "/" + r.body.sinir);
+      return call({ op: "cihazSil", id: id, pw: "yanlis" }, "d2");
+    });
+    then(function (r) { o.push("sifresiz sil=" + r.status); return call({ op: "cihazSil", id: id, pw: P }); });
+    then(function (r) { o.push("sil=" + r.status); return call({ op: "giris", id: id, cihaz: "cccccc3" }); });
+    then(function (r) { o.push("sonra=" + r.status); log("cihaz sunucu: " + o.join(" ")); o = []; });
+
+    // İstemci: 2 cihazı dolu ad girişte reddedilir; öğretmen silince girer
+    then(function () {
+      Bulut._force(true);
+      window.fetch = function (u, opt) {
+        if (u !== "/api/kayit") return srv.fetch(u, opt);
+        return call(JSON.parse(opt.body), "d9").then(function (x) { return { ok: x.status === 200, status: x.status, json: function () { return Promise.resolve(x.body); } }; });
+      };
+      srv.redis(["HSET", "kk:cihaz", id4, JSON.stringify([{ c: "baska11", e: "iPhone · Safari" }, { c: "baska22", e: "Android telefon · Chrome" }])]);
+      document.getElementById("menu-student4").click();
+      document.getElementById("student-name").value = n4;
+      submit("student-form");
+      return wait(40);
+    });
+    then(function () {
+      o.push("dolu=" + UI.currentScreen + "/" + /2 farklı cihaz/.test(document.getElementById("student-error").textContent));
+      document.getElementById("student-back").click();
+      document.getElementById("menu-admin").click();
+      document.getElementById("admin-pass").value = P;
+      submit("admin-form");
+      return wait(40);
+    });
+    then(function () {
+      document.getElementById("report-tab4").click();
+      var b = [].filter.call(document.querySelectorAll("[data-devclear]"), function (x) { return x.getAttribute("data-devclear") === n4; })[0];
+      var cell = b && b.closest("td");
+      o.push("sutun=" + (cell ? cell.querySelector(".dev-count").textContent + "/" + cell.querySelectorAll(".dev-name").length : "yok"));
+      window.confirm = function () { return true; };
+      if (b) b.click();
+      return wait(60);
+    });
+    then(function () {
+      o.push("silindi=" + (srv.redis(["HGET", "kk:cihaz", id4]) === null));
+      document.getElementById("report-back").click();
+      document.getElementById("menu-student4").click();
+      document.getElementById("student-name").value = n4;
+      submit("student-form");
+      return wait(40);
+    });
+    then(function () {
+      var l = JSON.parse(srv.redis(["HGET", "kk:cihaz", id4]) || "[]");
+      o.push("giris=" + UI.currentScreen + " kayitli=" + l.length + "/" + (l[0] && l[0].c === SaveData.deviceId()) + "/" + !!(l[0] && l[0].e));
+      document.getElementById("map-back").click();
+      log("cihaz istemci: " + o.join(" "));
+      SaveData.removeUser(n4, 4);
+      Bulut._force(false);
+    });
+    return p;
+  }
   // Müzeyyen Hoca girişi (30 can), öneri sekmesi, günlük süre sınırı
   function hocaTests() {
     var B = Birlestir, srv = window.__srv, o = [], p = Promise.resolve();
@@ -1090,7 +1168,7 @@
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
       try { staticTests(); contentTests(); brickTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); gradeTests(); screenTests(); teacherTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); }
       catch (e) { log("ISTISNA " + e.stack); }
-      speechTests().then(cloudTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>

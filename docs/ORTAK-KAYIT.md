@@ -23,6 +23,20 @@ oyun -> SaveData (cihaz, her zaman önce) -> Bulut.sync -> POST /api/kayit -> Up
 - `op: "report"` cevabında `oneriler` gelir; raporda kod ada sınıf listelerinden çevrilir (`feedbackRows`).
 - Sıfırlama önerileri silmez.
 
+## Cihaz sınırı (en çok 2 cihaz)
+
+- Her öğrenci adı en çok `MAX_DEVICES` (2) farklı cihazdan girer. Cihaz = tarayıcının rastgele kodu (`SaveData.deviceId`,
+  `kelimeKosusu.cihaz`); tarayıcı verisi silinirse ya da başka tarayıcı açılırsa yeni cihaz sayılır.
+- Giriş (`onStudentLogin`): `Bulut.login` -> `op: "giris"`. Bilinen cihaz ya da boş yer varsa 200 (cihaz eklenir, `son` yenilenir);
+  iki cihaz doluysa 403 ve giriş ekranında uyarı. Sunucuya ulaşılamazsa (0, 5xx) giriş olur: okulda bağlantı kesik olabilir.
+- `op: "sync"` cihaz kodu taşır ve aynı denetimi yapar: 3. cihazın ilerlemesi sunucuya gitmez, `Bulut.sync` "cihaz" döner,
+  bekleyen listeden çıkar (yalnız o cihazda kalır). Kodsuz sync (eski sürümün bekleyen kaydı) denetlenmez.
+- Etiket (`Bulut.deviceLabel`): user agent'tan "Windows · Edge" gibi kısa ad; sunucu harf, rakam ve `. / · ( ) -` dışını atar, 40 karakter.
+- Rapor: `cihazlar` (yalnız listedeki öğrenciler) ve `sinir` gelir; "Cihaz" sütunu `📱 n/2`, cihaz adları ve "Cihazları sil" butonu.
+  "Cihazları sil" (`op: "cihazSil"`, öğretmen şifresi) yalnız listeyi boşaltır, ilerleme silinmez. Sıfırlama ve toplu sıfırlama cihazlara dokunmaz.
+- Sınır güvenlik değildir: elle yazılmış istekle aşılabilir (PIN yok, aşağıya bak). Amaç öğrencilerin adlarını paylaşmasını zorlaştırmak.
+- Aynı anda iki yeni cihazdan giriş sınırı bir kez aşabilir (oku-yaz atomik değil); önemsenmedi.
+
 ## Günlük süre
 
 Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün cihazların büyüğü, farklı günde sonraki gün kalır.
@@ -55,7 +69,7 @@ Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün c
    Müzeyyen Hoca girişi için ayrıca `HOCA_PASSWORD` (Production, Sensitive).
 3. Yeniden yayınla (push ya da Redeploy).
 
-Redis anahtarları: `kk:kayit` (hash: kod -> JSON), `kk:yanlis:<ip>` (yanlış şifre sayacı, 10 dk),
+Redis anahtarları: `kk:kayit` (hash: kod -> JSON), `kk:cihaz` (hash: kod -> JSON cihaz listesi), `kk:yanlis:<ip>` (yanlış şifre sayacı, 10 dk),
 `kk:oneri` (liste: en yeni 500 öneri, JSON `{ id, lv, t, d }`), `kk:oneri-ip:<ip>` (saatte en çok 30 öneri).
 
 ## Test

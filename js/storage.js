@@ -83,6 +83,8 @@
     // Giriş yapan öğrenciyi belirler (null = çıkış)
     setUser: function (name, g) { user = name ? String(name) : null; grade = g || 5; },
     getUser: function () { return user; },
+    // Bu tarayıcının kodu (cihaz sınırı: js/bulut.js)
+    deviceId: function () { return deviceId(); },
 
     load: function () { return loadKey(keyFor(user, grade)); },
 

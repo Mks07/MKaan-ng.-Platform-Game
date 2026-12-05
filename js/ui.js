@@ -194,6 +194,13 @@
     if (csv) csv.addEventListener('click', function (e) { e.preventDefault(); downloadCSV(); });
     var rt = $('report-table');
     if (rt) rt.addEventListener('click', function (e) {
+      var dv = e.target && e.target.closest ? e.target.closest('[data-devclear]') : null;
+      if (dv) {
+        var okDev = false;
+        try { okDev = window.confirm((dv.getAttribute('data-label') || '') + ' öğrencisinin kayıtlı cihazları silinecek; ilerlemesi silinmez. Sonraki 2 cihazdan yeniden girebilir. Emin misiniz?'); } catch (er) { okDev = false; }
+        if (okDev) fire('onClearDevices', dv.getAttribute('data-devclear'), reportGrade);
+        return;
+      }
       var b = e.target && e.target.closest ? e.target.closest('[data-reset]') : null;
       if (!b) return;
       var name = b.getAttribute('data-reset');
@@ -407,6 +414,27 @@
     if (sum) sum.textContent = '💬 Öğrenci önerileri · ' + lastFeedback.length + ' öneri (en yeni üstte)';
   }
 
+  // Cihaz sütunu: "📱 1/2" ve cihaz adları; internetteki kayıt yoksa "—"
+  function deviceCell(r) {
+    var td = el('td', 'r-dev');
+    if (!r.devices) { td.textContent = '—'; td.title = 'Cihazlar yalnız internetteki kayıttan görünür.'; return td; }
+    var n = r.devices.length, lim = r.deviceLimit || 2;
+    td.appendChild(el('span', 'dev-count' + (n >= lim ? ' full' : ''), '📱 ' + n + '/' + lim));
+    r.devices.forEach(function (d) {
+      var line = el('div', 'dev-name', d.e || 'Bilinmeyen cihaz');
+      line.title = 'İlk giriş: ' + fmtDate(d.ilk) + ' · Son: ' + fmtDate(d.son);
+      td.appendChild(line);
+    });
+    if (n) {
+      var b = el('button', 'btn btn-tiny btn-gray', 'Cihazları sil');
+      b.type = 'button';
+      b.setAttribute('data-devclear', r.name);
+      b.setAttribute('data-label', r.label || r.name);
+      td.appendChild(b);
+    }
+    return td;
+  }
+
   function renderReport() {
     if (!lastReport || !lastReport.length) return;
     var group = lastReport[0];
@@ -429,7 +457,7 @@
       table.innerHTML = '';
       var thead = el('thead');
       var hr = el('tr');
-      var heads = ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Son oynama'];
+      var heads = ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Son oynama', 'Cihaz'];
       if (group.speech) heads.splice(6, 0, 'Telaffuz');
       heads.forEach(function (h) {
         hr.appendChild(el('th', null, h));
@@ -465,6 +493,7 @@
         tr.appendChild(el('td', null, m.plays ? m.mistakes : '—'));
         if (group.speech) tr.appendChild(el('td', null, m.said + m.heard ? '🎤 ' + m.said + (m.heard ? ' · 🎧 ' + m.heard : '') : '—'));
         tr.appendChild(el('td', 'r-date', m.plays ? fmtDate(m.lastPlayed) : (m.lastLogin ? 'Giriş: ' + fmtDate(m.lastLogin) : 'Henüz oynamadı')));
+        tr.appendChild(deviceCell(r));
         levels.forEach(function (lv) {
           var st = m.starMap[lv.id] || m.starMap[String(lv.id)] || 0;
           var open = lv.id <= m.unlocked;
@@ -484,7 +513,7 @@
       });
       if (!rows.length) {
         var etr = el('tr'), etd = el('td', null, 'Bu cihazda henüz ' + group.label + ' öğrencisi giriş yapmadı.');
-        etd.colSpan = levels.length + 9;
+        etd.colSpan = levels.length + 10;
         etr.appendChild(etd);
         tbody.appendChild(etr);
       }

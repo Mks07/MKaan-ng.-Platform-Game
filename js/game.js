@@ -320,7 +320,7 @@
   function cloudResult(r, pw) {
     if (r.status === 200 && r.records) {
       var t = new Date();
-      cloud = { state: 'ok', pw: pw, records: r.records, oneriler: r.oneriler || [], time: ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) };
+      cloud = { state: 'ok', pw: pw, records: r.records, oneriler: r.oneriler || [], cihazlar: r.cihazlar || {}, sinir: r.sinir || 2, time:('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) };
     } else {
       cloud = { state: r.status === 503 ? 'none' : 'down', pw: pw, records: null, oneriler: [], time: null };
     }
@@ -368,7 +368,8 @@
         speech: !!d.teacher, // telaffuz sütunu
         levels: d.levels || [],
         rows: studentList(g).map(function (n) {
-          return { name: n, label: displayName(n, g), data: reportData(n, g), listed: isListed(n, g) };
+          var dev = cloud.state === 'ok' && cloud.cihazlar ? (cloud.cihazlar[window.Birlestir.idFor(n, g)] || []) : null;
+          return { name: n, label: displayName(n, g), data: reportData(n, g), listed: isListed(n, g), devices: dev, deviceLimit: cloud.sinir || 2 };
         })
       };
     });
@@ -1635,6 +1636,21 @@
     });
   }
 
+  var DEVICE_MSG = '📱 Bu adla zaten 2 farklı cihazdan girilmiş. Bir ad en fazla 2 cihazdan oynanabilir. ' +
+    'Yeni cihazdan girmen gerekiyorsa öğretmenine söyle.';
+
+  function enterStudent(name, g) {
+    currentStudent = name;
+    isHoca = false;
+    dayWarned = false;
+    playAcc = 0;
+    if (window.Grades) window.Grades.set(g);
+    if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(name, g);
+    if (hasFn(window.SaveData, 'markLogin')) window.SaveData.markLogin();
+    showMap();
+    syncNow();
+  }
+
   function enterHoca(g) {
     var name = window.Birlestir.HOCA_NAME;
     currentStudent = name;
@@ -1677,15 +1693,16 @@
         return;
       }
       if (playedToday(name, loginGrade) >= dailyLimit()) { UI.showLoginError('student', LIMIT_MSG); return; }
-      currentStudent = name;
-      isHoca = false;
-      dayWarned = false;
-      playAcc = 0;
-      if (window.Grades) window.Grades.set(loginGrade);
-      if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(name, loginGrade);
-      if (hasFn(window.SaveData, 'markLogin')) window.SaveData.markLogin();
-      showMap();
-      syncNow();
+      if (!window.Bulut || !window.Bulut.enabled || !hasFn(window.Bulut, 'login')) { enterStudent(name, loginGrade); return; }
+      // Cihaz sınırı: her ad en çok 2 cihazdan girer. Sunucuya ulaşılamazsa giriş olur; kayıt eşitlemede denetlenir.
+      var g = loginGrade;
+      UI.setLoginBusy(true, 'student');
+      window.Bulut.login(name, g).then(function (r) {
+        UI.setLoginBusy(false, 'student');
+        if (state !== 'login' || UI.currentScreen !== 'student' || loginGrade !== g) return;
+        if (r.status === 403) UI.showLoginError('student', DEVICE_MSG);
+        else enterStudent(name, g);
+      });
     },
     onAdminLogin: function (pw) {
       // Şifre yalnız sunucudadır: internet olmadan rapor açılmaz
@@ -1712,6 +1729,14 @@
         if (state !== 'report') return;
         if (r.status === 200) refreshReport();
         else UI.showReportNote('⚠ Sıfırlanamadı. Yenile\'ye basıp tekrar dene.');
+      });
+    },
+    onClearDevices: function (name, g) {
+      if (cloud.state !== 'ok') { UI.showReportNote('⚠ Cihazlar yalnız internetteki kayda bağlıyken silinir.'); return; }
+      window.Bulut.clearDevices(name, g, cloud.pw).then(function (r) {
+        if (state !== 'report') return;
+        if (r.status === 200) refreshReport();
+        else UI.showReportNote('⚠ Cihazlar silinemedi. Yenile\'ye basıp tekrar dene.');
       });
     },
     onResetStudent: function (name, g) {
