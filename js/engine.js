@@ -143,7 +143,13 @@
       try { e.preventDefault(); } catch (err) { /* yok say */ }
       // Dokunmada örtük yakalamayı bırak: parmak butondan kayınca pointerleave gelsin
       try { if (el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); } catch (err) { /* yok say */ }
+      // Ekranda başka parmak yokken (isPrimary) kalan kayıtlar bayattır: iOS Safari parmak kalkınca
+      // pointerup göndermeyebilir; kalan kayıt butonu hep basılı gösterir ve zıplama bir daha tetiklenmez.
+      if (e.pointerType === "touch" && e.isPrimary) dropStale(e.pointerId);
       press(e);
+      // Her yeni basış zıplar / yumruk atar; birleşik durum takılı kalsa bile
+      if (action === "jump") Input.jumpPressed = true;
+      if (action === "punch") Input.punchPressed = true;
     });
     // Parmak basılıyken başka butonun üstüne kayarsa o buton da basılı sayılır
     el.addEventListener("pointerenter", function (e) {
@@ -155,6 +161,28 @@
     el.addEventListener("contextmenu", function (e) {
       try { e.preventDefault(); } catch (err) { /* yok say */ }
     });
+  }
+
+  // keep dışındaki bütün dokunma kayıtlarını siler (bayat parmaklar)
+  function dropStale(keep) {
+    var changed = false;
+    ["left", "right", "jump", "punch"].forEach(function (a) {
+      Object.keys(pointerHeld[a]).forEach(function (id) {
+        if (String(id) !== String(keep)) { delete pointerHeld[a][id]; changed = true; }
+      });
+    });
+    if (!changed) return;
+    for (var i = 0; i < touchButtons.length; i++) {
+      if (!anyPointer(pointerHeld[touchButtons[i].action])) {
+        try { touchButtons[i].el.classList.remove("pressed"); } catch (err) { /* yok say */ }
+      }
+    }
+    recompute();
+  }
+
+  // iOS: touchend güvenilirdir; ekranda parmak kalmadıysa bütün dokunma kayıtları silinir
+  function onTouchEnd(e) {
+    if (e.touches && e.touches.length === 0) dropStale(null);
   }
 
   // Butonların dışında bırakılan parmaklar için güvenlik ağı
@@ -199,6 +227,8 @@
       window.addEventListener("blur", function () { Input.reset(); });
       window.addEventListener("pointerup", onGlobalPointerUp);
       window.addEventListener("pointercancel", onGlobalPointerUp);
+      window.addEventListener("touchend", onTouchEnd, { passive: true });
+      window.addEventListener("touchcancel", onTouchEnd, { passive: true });
       document.addEventListener("visibilitychange", function () {
         if (document.hidden) Input.reset();
         lastTime = 0;

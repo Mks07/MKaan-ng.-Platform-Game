@@ -35,6 +35,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 
 - `staticTests`: satır sayısı ve uzunluk, P/F, okul alanı, kapıların aşılamaması, tuğlalı ve tuğlasız
   ulaşılabilirlik (gerçek `Player.update` ile `explore`; hamburgere vurma tuğlalı ve tuğlasız, `hamburger=sütun/kapı`), balon erişimi, gökyüzü erişimi (yalnız rapor).
+- `touchTests`: `btn-jump`'a sahte PointerEvent; pointerup gelmeyen parmaktan sonra zıplama ve iki parmak (`dokunmatik ziplama` satırı).
 - `featureTests`: hamburger, küçülme, yıldız, bonus, bayrak puanı, avatar, piksel avatar (`piksel avatar: n/n`, kalanlar 0).
 - `vineTests`: sarmaşık (`sarmasik` satırı): akış; iki sınıfın bütün bölümlerinde yer, vurma, tırmanma. `orta=` aşama içindeki yüzde.
 - `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
@@ -52,7 +53,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 ## Sınamadıkları
 
 Canavar çarpışması (listeler boşaltılır), UI ekranlarının görünümü, gerçek telefonda yatay kilit, kulakla dinleme ve sesli okuma,
-dokunmatik, mobil yerleşim. Hareketli platform ve çöken blok `explore`'da durağandır.
+gerçek dokunmatik (yalnız `btn-jump` sahte olaylarla), mobil yerleşim. Hareketli platform ve çöken blok `explore`'da durağandır.
 
 ## Tuzaklar
 
