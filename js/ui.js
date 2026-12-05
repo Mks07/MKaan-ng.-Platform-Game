@@ -299,7 +299,7 @@
   // ---------- Yenilikler kutusu (bölüm haritası, data/yenilikler.js) ----------
   // Öğrencinin görmediği en yeni NEWS_MAX yenilik. "Tamam" en yeni id'yi öğrencinin anahtarına yazar;
   // daha yeni yenilik eklenene kadar o öğrenciye kutu çıkmaz. Anahtarı Game verir (Müzeyyen Hoca'ya yok).
-  var NEWS_MAX = 3, newsKey = null, newsGrade = 0;
+  var NEWS_MAX = 4, newsKey = null, newsGrade = 0;
   function newsItems(g) {
     var list = Array.isArray(window.YENILIKLER) ? window.YENILIKLER : [];
     return list.filter(function (n) {

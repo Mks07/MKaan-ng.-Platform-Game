@@ -39,7 +39,7 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
 ## Yenilikler kutusu
 
 Öğrenci adını yazıp girince bölüm haritasının üstünde 🆕 Yenilikler kutusu çıkar (`UI.showMap`, `renderNews`).
-- İçerik `data/yenilikler.js` (`YENILIKLER`): öğrencinin görmediği en yeni 3 yenilik, en yeni üstte. `sinif` verilmişse yalnız o sınıfa.
+- İçerik `data/yenilikler.js` (`YENILIKLER`): öğrencinin görmediği en yeni 4 yenilik, en yeni üstte. `sinif` verilmişse yalnız o sınıfa.
 - "Tamam" en yeni id'yi öğrencinin anahtarına yazar (`kelimeKosusu.yenilik.` + sınıf + `.` + ad; cihazda kalır, eşitlenmez).
   Daha yeni bir yenilik eklenene kadar o öğrenciye çıkmaz; başka cihazda ya da başka öğrencide yine çıkar.
 - Müzeyyen Hoca girişinde çıkmaz (`newsKey` yok).

@@ -56,3 +56,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0036](0036-cumle-kelimeleri-yakin.md) | 2026-12-05 | Cümle Kurma'da kelimeler yakın | Kısmen |
 | [0037](0037-hoca-butun-bolumler.md) | 2026-12-05 | Müzeyyen Hoca'ya bütün bölümler açık | Tamamlandı |
 | [0038](0038-yenilikler-kutusu.md) | 2026-12-05 | Girişte yenilikler kutusu | Tamamlandı |
+| [0039](0039-yenilik-dort.md) | 2026-12-05 | Yenilikler kutusunda 4 yenilik | Tamamlandı |
