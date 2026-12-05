@@ -320,14 +320,15 @@
   function cloudResult(r, pw) {
     if (r.status === 200 && r.records) {
       var t = new Date();
-      cloud = { state: 'ok', pw: pw, records: r.records, oneriler: r.oneriler || [], cihazlar: r.cihazlar || {}, sinir: r.sinir || 2, time:('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) };
+      cloud = { state: 'ok', pw: pw, records: r.records, oneriler: r.oneriler || [], cihazlar: r.cihazlar || {},
+        cihazAdlari: r.cihazAdlari || {}, sinir: r.sinir || 2, time: ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) };
     } else {
       cloud = { state: r.status === 503 ? 'none' : 'down', pw: pw, records: null, oneriler: [], time: null };
     }
   }
 
-  // Sunucudaki öneriler (kod -> ad: sınıf listeleri ve Müzeyyen Hoca)
-  function feedbackRows() {
+  // Öğrenci kodu -> { ad, sınıf } (sınıf listeleri ve Müzeyyen Hoca)
+  function whoMap() {
     var who = {};
     ((window.Grades && window.Grades.list) || [5]).forEach(function (g) {
       var label = gradeData(g).label;
@@ -335,6 +336,17 @@
         who[window.Birlestir.idFor(n, g)] = { name: displayName(n, g), grade: label };
       });
     });
+    return who;
+  }
+  // Raporda öbür sınıftan ad, sınıfıyla yazılır
+  function idName(who, id, g) {
+    var w = who[id];
+    return w ? w.name + (w.grade !== gradeData(g).label ? ' (' + w.grade + ')' : '') : '?';
+  }
+
+  // Sunucudaki öneriler
+  function feedbackRows() {
+    var who = whoMap();
     return (cloud.oneriler || []).map(function (f) {
       var w = who[f.id] || { name: '?', grade: /^4-/.test(f.id) ? '4. Sınıf' : '5. Sınıf' };
       return { date: f.d, name: w.name, grade: w.grade, level: f.lv, text: f.t };
@@ -360,7 +372,8 @@
   function showReport() {
     state = 'report';
     run = null;
-    var groups = ((window.Grades && window.Grades.list) || [5]).map(function (g) {
+    var who = whoMap();
+    var groups =((window.Grades && window.Grades.list) || [5]).map(function (g) {
       var d = gradeData(g);
       return {
         grade: g,
@@ -368,7 +381,13 @@
         speech: !!d.teacher, // telaffuz sütunu
         levels: d.levels || [],
         rows: studentList(g).map(function (n) {
-          var dev = cloud.state === 'ok' && cloud.cihazlar ? (cloud.cihazlar[window.Birlestir.idFor(n, g)] || []) : null;
+          var me = window.Birlestir.idFor(n, g);
+          var dev = cloud.state === 'ok' && cloud.cihazlar ? (cloud.cihazlar[me] || []).map(function (d) {
+            // Aynı cihazdan giren öbür öğrenciler
+            var others = ((cloud.cihazAdlari || {})[d.c] || []).filter(function (x) { return x !== me; })
+              .map(function (x) { return idName(who, x, g); });
+            return { c: d.c, e: d.e, ilk: d.ilk, son: d.son, others: others };
+          }) : null;
           return { name: n, label: displayName(n, g), data: reportData(n, g), listed: isListed(n, g), devices: dev, deviceLimit: cloud.sinir || 2 };
         })
       };
@@ -1638,6 +1657,8 @@
 
   var DEVICE_MSG = '📱 Bu adla zaten 2 farklı cihazdan girilmiş. Bir ad en fazla 2 cihazdan oynanabilir. ' +
     'Yeni cihazdan girmen gerekiyorsa öğretmenine söyle.';
+  var NAMES_MSG = '📱 Bu cihazdan zaten 2 farklı adla girilmiş. Bir cihazdan en fazla 2 öğrenci oynayabilir. ' +
+    'Kendi adınla girmen gerekiyorsa öğretmenine söyle.';
 
   function enterStudent(name, g) {
     currentStudent = name;
@@ -1700,7 +1721,7 @@
       window.Bulut.login(name, g).then(function (r) {
         UI.setLoginBusy(false, 'student');
         if (state !== 'login' || UI.currentScreen !== 'student' || loginGrade !== g) return;
-        if (r.status === 403) UI.showLoginError('student', DEVICE_MSG);
+        if (r.status === 403) UI.showLoginError('student', r.error === 'ad-sinir' ? NAMES_MSG : DEVICE_MSG);
         else enterStudent(name, g);
       });
     },

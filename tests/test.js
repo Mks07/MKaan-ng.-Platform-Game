@@ -684,7 +684,7 @@
       document.getElementById("student-name").value = n4;
       document.getElementById("student-form").dispatchEvent(new Event("submit", { cancelable: true }));
       o.push("ilk=" + SaveData.load().unlocked);
-      return wait(40);
+      return wait(200); // giriş cihaz sorusu + eşitleme: söz zinciri uzun
     });
     then(function () {
       o.push("baska cihazdan=" + SaveData.load().unlocked + "/" + document.querySelectorAll(".level-card:not(.locked)").length);
@@ -692,7 +692,7 @@
       SaveData.setLevelResult(4, 2, 300); SaveData.recordAttempt(4, true, 1);
       return Bulut.sync(n4, 4);
     });
-    then(function (r) { o.push("cevrimdisi=" + r + "/" + Bulut.pending().length + "/" + SaveData.load().unlocked); srv.offline = false; Bulut.flush(); return wait(40); });
+    then(function (r) { o.push("cevrimdisi=" + r + "/" + Bulut.pending().length + "/" + SaveData.load().unlocked); srv.offline = false; Bulut.flush(); return wait(200); });
     then(function () { o.push("sonra=" + Bulut.pending().length); return call({ op: "report", pw: P }); });
     then(function (r) {
       o.push("sunucuda=" + r.body.records[id4].unlocked + "/" + r.body.records[id4].plays);
@@ -700,13 +700,13 @@
       document.getElementById("menu-admin").click();
       document.getElementById("admin-pass").value = "yanlis";
       document.getElementById("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       o.push("yanlis sifre=" + UI.currentScreen);
       document.getElementById("admin-pass").value = P;
       document.getElementById("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       document.getElementById("report-tab4").click();
@@ -714,7 +714,7 @@
       o.push("satir=" + document.querySelectorAll("#report-table tbody tr")[6].children[1].textContent);
       window.confirm = function () { return true; };
       document.querySelectorAll("[data-reset]")[6].click();
-      return wait(60);
+      return wait(200);
     });
     then(function () {
       o.push("sifirlandi=" + document.querySelectorAll("#report-table tbody tr")[6].children[1].textContent + "/" + SaveData.loadUser(n4, 4).epoch);
@@ -723,7 +723,7 @@
       document.getElementById("menu-admin").click();
       document.getElementById("admin-pass").value = P;
       document.getElementById("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       o.push("internetsiz rapor=" + UI.currentScreen + "/" + /ulaşılamadı/.test(document.getElementById("admin-error").textContent));
@@ -742,7 +742,7 @@
       document.getElementById("menu-admin").click();
       document.getElementById("admin-pass").value = P;
       document.getElementById("admin-form").dispatchEvent(new Event("submit", { cancelable: true }));
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       var asked = 0;
@@ -789,14 +789,26 @@
     then(function (r) { o.push("ucuncu sync=" + r.status); return call({ op: "sync", id: id, data: {} }); });
     then(function (r) { o.push("kodsuz sync=" + r.status); return call({ op: "giris", id: id, cihaz: "<x>" }); });
     then(function (r) { o.push("bozuk=" + r.status); return call({ op: "giris", id: "5-yok", cihaz: "aaaaaa1" }); });
-    then(function (r) { o.push("listedisi=" + r.status); return call({ op: "report", pw: P }); });
+    // Cihaz başına 2 ad: aaaaaa1'de id var, id2 girer, id3 giremez (ve id3'ün cihaz listesine de yazılmaz)
+    var id2 = B.idFor(STUDENTS[3], 5), id3 = B.idFor(STUDENTS[4], 5);
+    then(function (r) { o.push("listedisi=" + r.status); return call({ op: "giris", id: id2, cihaz: "aaaaaa1" }); });
+    then(function (r) { o.push("ikinci ad=" + r.status); return call({ op: "giris", id: id3, cihaz: "aaaaaa1" }); });
+    then(function (r) {
+      o.push("ucuncu ad=" + r.status + "/" + r.body.error + "/" + (srv.redis(["HGET", "kk:cihaz", id3]) === null));
+      return call({ op: "sync", id: id3, cihaz: "aaaaaa1", data: {} });
+    });
+    then(function (r) { o.push("ucuncu ad sync=" + r.status); return call({ op: "report", pw: P }); });
     then(function (r) {
       var l = r.body.cihazlar[id] || [];
-      o.push("raporda=" + l.length + "/" + l[0].e + "/" + r.body.sinir);
+      o.push("raporda=" + l.length + "/" + l[0].e + "/" + r.body.sinir + " adlar=" + (r.body.cihazAdlari.aaaaaa1 || []).length + "/" + r.body.adSiniri);
       return call({ op: "cihazSil", id: id, pw: "yanlis" }, "d2");
     });
     then(function (r) { o.push("sifresiz sil=" + r.status); return call({ op: "cihazSil", id: id, pw: P }); });
-    then(function (r) { o.push("sil=" + r.status); return call({ op: "giris", id: id, cihaz: "cccccc3" }); });
+    then(function (r) {
+      o.push("sil=" + r.status + " cihazda kalan=" + JSON.parse(srv.redis(["HGET", "kk:cihaz-ad", "aaaaaa1"])).length + "/" + (srv.redis(["HGET", "kk:cihaz-ad", "bbbbbb2"]) === null));
+      return call({ op: "giris", id: id3, cihaz: "aaaaaa1" });
+    });
+    then(function (r) { o.push("ad acildi=" + r.status); return call({ op: "giris", id: id, cihaz: "cccccc3" }); });
     then(function (r) { o.push("sonra=" + r.status); log("cihaz sunucu: " + o.join(" ")); o = []; });
 
     // İstemci: 2 cihazı dolu ad girişte reddedilir; öğretmen silince girer
@@ -810,7 +822,7 @@
       document.getElementById("menu-student4").click();
       document.getElementById("student-name").value = n4;
       submit("student-form");
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       o.push("dolu=" + UI.currentScreen + "/" + /2 farklı cihaz/.test(document.getElementById("student-error").textContent));
@@ -818,7 +830,7 @@
       document.getElementById("menu-admin").click();
       document.getElementById("admin-pass").value = P;
       submit("admin-form");
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       document.getElementById("report-tab4").click();
@@ -827,7 +839,7 @@
       o.push("sutun=" + (cell ? cell.querySelector(".dev-count").textContent + "/" + cell.querySelectorAll(".dev-name").length : "yok"));
       window.confirm = function () { return true; };
       if (b) b.click();
-      return wait(60);
+      return wait(200);
     });
     then(function () {
       o.push("silindi=" + (srv.redis(["HGET", "kk:cihaz", id4]) === null));
@@ -835,13 +847,35 @@
       document.getElementById("menu-student4").click();
       document.getElementById("student-name").value = n4;
       submit("student-form");
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       var l = JSON.parse(srv.redis(["HGET", "kk:cihaz", id4]) || "[]");
       o.push("giris=" + UI.currentScreen + " kayitli=" + l.length + "/" + (l[0] && l[0].c === SaveData.deviceId()) + "/" + !!(l[0] && l[0].e));
       document.getElementById("map-back").click();
+      // Bu cihazda artık 2 ad var (cloudTests'teki öğrenci ve n4): üçüncü ad giremez
+      o.push("cihaz adlari=" + JSON.parse(srv.redis(["HGET", "kk:cihaz-ad", SaveData.deviceId()]) || "[]").length);
+      document.getElementById("menu-student4").click();
+      document.getElementById("student-name").value = STUDENTS_4[4];
+      submit("student-form");
+      return wait(200);
+    });
+    then(function () {
+      o.push("ucuncu ad=" + UI.currentScreen + "/" + /2 farklı adla/.test(document.getElementById("student-error").textContent));
+      document.getElementById("student-back").click();
+      document.getElementById("menu-admin").click();
+      document.getElementById("admin-pass").value = P;
+      submit("admin-form");
+      return wait(200);
+    });
+    then(function () {
+      document.getElementById("report-tab4").click();
+      var b = [].filter.call(document.querySelectorAll("[data-devclear]"), function (x) { return x.getAttribute("data-devclear") === n4; })[0];
+      var other = b && b.closest("td").querySelector(".dev-others");
+      o.push("ayrica=" + !!(other && /^ayrıca: \S/.test(other.textContent)));
+      document.getElementById("report-back").click();
       log("cihaz istemci: " + o.join(" "));
+      srv.redis(["HDEL", "kk:cihaz-ad", SaveData.deviceId()]);
       SaveData.removeUser(n4, 4);
       Bulut._force(false);
     });
@@ -893,13 +927,13 @@
       o.push("sifre satiri=" + !document.getElementById("student-pass-row").classList.contains("hidden"));
       document.getElementById("student-pass").value = "yanlis";
       submit("student-form");
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       o.push("yanlis=" + UI.currentScreen + "/" + /yanlış/.test(document.getElementById("student-error").textContent));
       document.getElementById("student-pass").value = srv.hoca;
       submit("student-form");
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       o.push("giris=" + UI.currentScreen + "/" + /30 can/.test(document.getElementById("map-user").textContent));
@@ -916,7 +950,7 @@
       document.getElementById("feedback-text").value = "Müzik daha hızlı olsun. Daha çok canavar olsun!";
       submit("feedback-form");
       o.push("gonderince=" + Game.state + "/" + run.allFound);
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       o.push("sunucuda=" + srv.redis(["LRANGE", "kk:oneri", 0, 9]).length + "/" + Bulut.pendingFeedback());
@@ -924,7 +958,7 @@
       document.getElementById("menu-admin").click();
       document.getElementById("admin-pass").value = srv.password;
       submit("admin-form");
-      return wait(40);
+      return wait(200);
     });
     then(function () {
       document.getElementById("report-tabfb").click();

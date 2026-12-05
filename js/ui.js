@@ -197,7 +197,7 @@
       var dv = e.target && e.target.closest ? e.target.closest('[data-devclear]') : null;
       if (dv) {
         var okDev = false;
-        try { okDev = window.confirm((dv.getAttribute('data-label') || '') + ' öğrencisinin kayıtlı cihazları silinecek; ilerlemesi silinmez. Sonraki 2 cihazdan yeniden girebilir. Emin misiniz?'); } catch (er) { okDev = false; }
+        try { okDev = window.confirm((dv.getAttribute('data-label') || '') + ' öğrencisinin kayıtlı cihazları silinecek ve adı o cihazlardan çıkarılacak; ilerlemesi silinmez. Yeniden girebilir. Emin misiniz?'); } catch (er) { okDev = false; }
         if (okDev) fire('onClearDevices', dv.getAttribute('data-devclear'), reportGrade);
         return;
       }
@@ -424,6 +424,8 @@
       var line = el('div', 'dev-name', d.e || 'Bilinmeyen cihaz');
       line.title = 'İlk giriş: ' + fmtDate(d.ilk) + ' · Son: ' + fmtDate(d.son);
       td.appendChild(line);
+      // Aynı cihazdan giren öbür öğrenci (cihaz başına en çok 2 ad)
+      if (d.others && d.others.length) td.appendChild(el('div', 'dev-others', 'ayrıca: ' + d.others.join(', ')));
     });
     if (n) {
       var b = el('button', 'btn btn-tiny btn-gray', 'Cihazları sil');

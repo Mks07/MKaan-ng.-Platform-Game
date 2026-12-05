@@ -50,3 +50,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0030](0030-hoca-karti-ceviri.md) | 2026-12-02 | Hoca kartında English clue kalktı, İngilizce bilgiye Türkçe çeviri | Tamamlandı |
 | [0031](0031-kelime-canavari.md) | 2026-12-02 | Kelime Canavarı (4. sınıf çöp adam dövüşü) | Tamamlandı |
 | [0032](0032-cihaz-siniri.md) | 2026-12-05 | Öğrenci başına en çok 2 cihaz, raporda cihazlar | Tamamlandı |
+| [0033](0033-cihaz-basina-iki-ad.md) | 2026-12-05 | Cihaz başına en çok 2 ad (ad başına 2 cihazla birlikte) | Tamamlandı |

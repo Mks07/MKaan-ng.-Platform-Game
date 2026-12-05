@@ -33,8 +33,8 @@ if ($mode eq 'test') {
   need($all =~ /^birlestir: 3,3,2,700,7,3,6,7 /m && $all =~ /^bozuk veri: 41,3,1,1000000,0, /m, "kayıt birleştirme");
   need($all =~ /^sunucu: dbsiz=503 listedisi=404 iki cihaz=7\/3 silinemez=0\/3 rapor=200\/1 yanlis=401 dosyadaki sifre=401 tanimsiz=503\/sifre-tanimsiz 503 sifresiz sifirla=401 sifirla=1 eski geri gelmez=0\/1 yeni=1 eski numara=true digerleri=true cok deneme=429 buyuk=400/m, "ortak kayıt sunucusu");
   need($all =~ /^istemci: ilk=1 baska cihazdan=4\/4 cevrimdisi=bekliyor\/1\/5 sonra=0 sunucuda=5\/4 yanlis sifre=admin rapor=report\/true satir=4 \/ 20 sifirlandi=0 \/ 20\/1 internetsiz rapor=admin\/true/m, "ortak kayıt istemcisi");
-  need($all =~ m{^cihaz sunucu: bir=200 iki=200 ayni=200 ucuncu=403/cihaz-sinir ucuncu sync=403 kodsuz sync=200 bozuk=400 listedisi=404 raporda=2/Windows · Edgeb/2 sifresiz sil=401 sil=200 sonra=200\s*$}m, "cihaz sınırı sunucusu");
-  need($all =~ m{^cihaz istemci: dolu=student/true sutun=📱 2/2/2 silindi=true giris=map kayitli=1/true/true\s*$}m, "cihaz sınırı istemcisi");
+  need($all =~ m{^cihaz sunucu: bir=200 iki=200 ayni=200 ucuncu=403/cihaz-sinir ucuncu sync=403 kodsuz sync=200 bozuk=400 listedisi=404 ikinci ad=200 ucuncu ad=403/ad-sinir/true ucuncu ad sync=403 raporda=2/Windows · Edgeb/2 adlar=2/2 sifresiz sil=401 sil=200 cihazda kalan=1/true ad acildi=200 sonra=200\s*$}m, "cihaz sınırı sunucusu");
+  need($all =~ m{^cihaz istemci: dolu=student/true sutun=📱 2/2/2 silindi=true giris=map kayitli=1/true/true cihaz adlari=2 ucuncu ad=student/true ayrica=true\s*$}m, "cihaz sınırı istemcisi");
   need($all =~ /^eski numara raporda: 0 /m && $all =~ /^eski numara kaydi: 0 \(0\) adli: (\d+) \(\1\)/m, "eski numaralar");
   need($all =~ /^toplu sifirlama: sifresiz=401 vazgecince=2\/9 kayit=true kirli=0 cihaz=1 ekran=report eski cihaz=1\s*$/m, "toplu sıfırlama");
   need($all =~ m{^gunluk birlestir: 900/600/0 }m, "günlük süre birleştirme");

@@ -79,7 +79,7 @@
         } else if (r.status === 404) { // listede olmayan öğrenci: yalnız cihazda kalır
           setPending(key, false);
           result = "yok";
-        } else if (r.status === 403) { // 3. cihaz: kayıt bu cihazda kalır, gönderilmez
+        } else if (r.status === 403) { // cihaz ya da ad sınırı dolu: kayıt bu cihazda kalır, gönderilmez
           setPending(key, false);
           result = "cihaz";
         }
@@ -133,17 +133,19 @@
     flush: flush,
     pending: readPending,
     deviceLabel: deviceLabel,
-    // Öğrenci girişinde cihaz denetimi: { status: 200 | 403 (2 cihaz dolu) | 404 | 0 (ulaşılamadı) ... }
+    // Öğrenci girişinde cihaz denetimi: { status: 200 | 403 | 404 | 0 (ulaşılamadı) ..., error }
+    // 403'te error: "cihaz-sinir" (adın 2 cihazı dolu) | "ad-sinir" (bu cihazın 2 adı dolu)
     login: function (name, grade) {
       if (!enabled || !name || !deviceCode()) return Promise.resolve({ status: 0 });
       return post({ op: "giris", id: window.Birlestir.idFor(name, grade), cihaz: deviceCode(), etiket: deviceLabel() })
-        .then(function (r) { return { status: r.status }; });
+        .then(function (r) { return { status: r.status, error: (r.body && r.body.error) || null }; });
     },
-    // { status: 200, records, oneriler, cihazlar } | { status: 401 | 429 | 503 | 0 ... }
+    // { status: 200, records, oneriler, cihazlar, cihazAdlari } | { status: 401 | 429 | 503 | 0 ... }
     report: function (pw) {
       return post({ op: "report", pw: String(pw || "") }).then(function (r) {
         var b = r.body || {};
-        return { status: r.status, records: b.records || null, oneriler: b.oneriler || [], cihazlar: b.cihazlar || {}, sinir: b.sinir || 2 };
+        return { status: r.status, records: b.records || null, oneriler: b.oneriler || [], cihazlar: b.cihazlar || {},
+          cihazAdlari: b.cihazAdlari || {}, sinir: b.sinir || 2, adSiniri: b.adSiniri || 2 };
       });
     },
     // Öğretmen: öğrencinin kayıtlı cihazlarını siler (yeni cihazdan girebilsin)

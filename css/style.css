@@ -504,6 +504,7 @@ html.h-520, :where(html.h-520) body { font-size: 15px; }
 .report-table .r-dev .dev-count { font-weight: 800; font-size: 13px; color: #2d6a3e; }
 .report-table .r-dev .dev-count.full { color: #b3261e; }
 .report-table .r-dev .btn { margin-top: 3px; }
+.report-table .r-dev .dev-others { font-size: 11px; color: #8a5a00; padding-left: 8px; }
 .report-table tr.not-played td { color: #9aa3bd; }
 .report-table tr.not-played .r-name { color: #6c7593; }
 .report-table tbody tr:hover { background: #f7f9ff; }

@@ -102,9 +102,16 @@ Cihaz sınırı (internetteki sitede):
 - Her öğrenci kendi adıyla en fazla 2 farklı cihazdan (telefon, tablet,
   bilgisayar) girebilir. 3. cihazda "Bu adla zaten 2 farklı cihazdan girilmiş"
   uyarısı çıkar.
+- Bir cihazdan da en fazla 2 farklı adla girilebilir. 3. adda "Bu cihazdan zaten
+  2 farklı adla girilmiş" uyarısı çıkar. Okul bilgisayarı ya da kardeşlerin
+  ortak tableti gibi paylaşılan cihazlarda 3. öğrenci giremez.
 - Raporda "Cihaz" sütunu öğrencinin girdiği cihazları gösterir (ör. "📱 2/2",
-  "Android telefon · Chrome"). Öğrenci cihaz değiştirdiyse "Cihazları sil"
-  butonuna basın: ilerlemesi silinmez, sonraki 2 cihazdan yeniden girebilir.
+  "Android telefon · Chrome"). Aynı cihazdan başka bir öğrenci de girdiyse
+  altında "ayrıca: ..." ile adı yazar.
+- "Cihazları sil" butonu öğrencinin cihazlarını siler ve adını o cihazlardan
+  çıkarır; ilerlemesi silinmez. Cihaz değiştiren öğrenci için kendi satırındaki
+  butona basın. Bir cihazda 2 ad dolduğu için giremeyen öğrenci için o cihazı
+  kullanan öbür öğrencilerden birinin ("ayrıca" yazan) satırındaki butona basın.
 - Aynı cihazda başka tarayıcı açmak ya da tarayıcı verilerini silmek yeni cihaz
   sayılır.
 

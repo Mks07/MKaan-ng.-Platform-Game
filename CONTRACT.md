@@ -93,15 +93,16 @@ kayit = { unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed
 Birlestir.defaults()  sanitize(kayit, cihaz)  merge(a, b, cihaz)  normName(ad)  idFor(ad, sinif) -> "4-..."
 Birlestir.playedOn(kayit, "YYYY-AA-GG") -> saniye   HOCA_NAME   isHoca(ad) -> bool
 Bulut.enabled  sync(ad, sinif) -> Promise("ok"|"yok"|"bekliyor"|"cihaz")  flush()  pending()
-Bulut.login(ad, sinif) -> Promise({ status })   // 200 | 403 (2 cihaz dolu) | 0 (kapalı ya da ulaşılamadı)
+Bulut.login(ad, sinif) -> Promise({ status, error })   // 200 | 403 error "cihaz-sinir" | "ad-sinir" | 0 (kapalı ya da ulaşılamadı)
 Bulut.clearDevices(ad, sinif, sifre) -> Promise({ status })   deviceLabel() -> "Android telefon · Chrome"
 Bulut.report(sifre) -> Promise({ status, records })   reset(ad, sinif, sifre) -> Promise({ status })
-Bulut.report(sifre) döndürdüğünde ayrıca oneriler: [{ id, lv, t, d }], cihazlar: { id: [{ c, e, ilk, son }] }, sinir: 2
+Bulut.report(sifre) döndürdüğünde ayrıca oneriler: [{ id, lv, t, d }], cihazlar: { id: [{ c, e, ilk, son }] },
+  cihazAdlari: { cihazKodu: [id] }, sinir: 2, adSiniri: 2
 Bulut.hoca(sifre) -> Promise({ status })   feedback(ad, sinif, bolumId, metin) -> Promise("ok"|"bekliyor"|"yok")   pendingFeedback() -> sayı
 Bulut.resetAll(sifre, [{ name, grade }]) -> Promise({ status })
 POST /api/kayit { op: "sync", id, data, cihaz?, etiket? } | { op: "report", pw } | { op: "reset", id, pw } | { op: "resetAll", pw }
   | { op: "hoca", pw } | { op: "oneri", id, lv, t } | { op: "giris", id, cihaz, etiket } | { op: "cihazSil", id, pw }
-  200 tamam, 400 boş öneri ya da bozuk cihaz kodu, 401 şifre, 403 cihaz sınırı dolu, 404 öğrenci yok, 429 çok deneme, 503 veritabanı ya da `TEACHER_PASSWORD` / `HOCA_PASSWORD` yok
+  200 tamam, 400 boş öneri ya da bozuk cihaz kodu, 401 şifre, 403 cihaz-sinir / ad-sinir, 404 öğrenci yok, 429 çok deneme, 503 veritabanı ya da `TEACHER_PASSWORD` / `HOCA_PASSWORD` yok
 ```
 
 ## Fight (Kelime Canavarı)

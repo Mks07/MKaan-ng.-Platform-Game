@@ -40,7 +40,10 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
 - `gradeTests`: girişler, duraklatta çıkış, şifre, ayrı kayıt, rapor. `teacherTests`: Müzeyyen Hoca. `screenTests`: döndürme.
 - `cloudTests`: `tests/sunucu.js` ile gerçek `api/kayit.js` ve bellekte Redis (`sunucu`, `istemci` satırları).
-- `deviceTests`: 2 cihaz sınırı, 3. cihazın girişi ve eşitlemesi, raporda "Cihaz" sütunu ve "Cihazları sil" (`cihaz sunucu`, `cihaz istemci`).
+- `deviceTests`: ad başına 2 cihaz ve cihaz başına 2 ad; 3. cihaz / 3. adın girişi ve eşitlemesi, raporda "Cihaz" sütunu,
+  "ayrıca", "Cihazları sil" (`cihaz sunucu`, `cihaz istemci`).
+- `wait(n)` gerçek süre değil, n adımlık söz zinciridir. Sunucuya giden istek sayısı artarsa bekleme yetmeyebilir;
+  sunucuya giden adımlarda `wait(200)` kullanılır.
 - `fightTests`: Kelime Canavarı (`kelime canavari` satırı). Görüntü sahneleri: `shot4-1-fight`, `fightsel`, `fightmap`.
 - `hocaTests`: Müzeyyen Hoca girişi ve 30 can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
   (`gunluk birlestir`, `hoca sunucu`, `hoca istemci`, `gunluk sure` satırları; parantezdeki ya da `degerlendir.pl`deki değerler).
