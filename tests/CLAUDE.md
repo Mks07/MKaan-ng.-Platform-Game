@@ -26,7 +26,11 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `oyna4`: 4. sınıfın 20 bölümü. `sifre`, `giris`, `rapor`, `ogretmen`, `ekran` satırları parantezdekine uyar.
 - `icerik` satırları: 8 + 10 temanın ve bölümlerin hepsi `ok` (words, sentences, levels uyumu). Tek doğru cevap elle denetlenir.
 - `yukseklik[4: 3: 2:]`: balonların zemine uzaklığı (satır). Çoğu 4 olmalı.
-- `ses`: her parça `ok`, `farkli parca` tam, satır sonundaki parantez beklenendir, `ayar dugmesi: false false`.
+- `ates`: 4. sınıfın 20 bölümünde ateşçi var; parlar, atar (oyuncuya doğru, `Sound.shoot`), korumasızken `hasar=true`,
+  korumalıyken `false/true` (can gitmez, ateş söner), duvarda söner; 5. sınıfta ve dost modda ateşçi 0.
+- `zorluk`: 4. sınıfın 20 bölümünde genişlik, kelime, doldurma, cümle, çeldirici, hız, ateş payı azalmaz; bekleme artmaz;
+  süre 300; `bg`/`music` tanımlı ve art arda aynı değil. 5. sınıfta `bg`/`music`/`fire` yok, süre 240.
+- `ses`: her parça `ok` (9 genel + 20 bölüm parçası `lvl0..lvl19`), `farkli parca: n/n` ve n en az 29, satır sonundaki parantez beklenendir, `ayar dugmesi: false false`.
 
 ## Nasıl çalışır
 
@@ -42,7 +46,8 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `featureTests`: hamburger, küçülme, yıldız, bonus, bayrak puanı, avatar, piksel avatar (`piksel avatar: n/n`, kalanlar 0).
 - `vineTests`: sarmaşık (`sarmasik` satırı): akış; iki sınıfın bütün bölümlerinde yer, vurma, tırmanma. `orta=` aşama içindeki yüzde.
 - `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
-- `gradeTests`: girişler, duraklatta çıkış, şifre, ayrı kayıt, rapor. `teacherTests`: Müzeyyen Hoca. `screenTests`: döndürme.
+- `gradeTests`: girişler, duraklatta çıkış, şifre, ayrı kayıt, rapor. `teacherTests`: Müzeyyen Hoca; ayrıca 4. sınıfın
+  20 haritasında (uzatılmış 17-20 dahil) kapı, okul (tuğlalı / tuğlasız / büyük), balon, gök, hamburger erişimi. `screenTests`: döndürme.
 - `cloudTests`: `tests/sunucu.js` ile gerçek `api/kayit.js` ve bellekte Redis (`sunucu`, `istemci` satırları).
 - `deviceTests`: ad başına 2 cihaz ve cihaz başına 2 ad; 3. cihaz / 3. adın girişi ve eşitlemesi, raporda "Cihaz" sütunu,
   "ayrıca", "Cihazları sil" (`cihaz sunucu`, `cihaz istemci`).
@@ -51,13 +56,15 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `newsTests`: yenilikler kartı (`yenilikler` satırı): haritada yok, bölüme girince `news` durumu ve süre durur, Tamam öğrenci başına saklar,
   başka öğrenciye ve daha yeni yenilikte yine açılır, `sinif` süzgeci. `step` açık kartı kapatır. Görüntü: `shot-1-news`.
 - `fightTests`: Kelime Canavarı (`kelime canavari` satırı). Görüntü sahneleri: `shot4-1-fight`, `fightsel`, `fightmap`.
+- `fireTests`: 1. bölüm dünyasında elle konan ateşçi (`Ates.makeShooter`) ile `world.update`; duvar için küçük harita (`ates` satırı).
+- `difficultyTests`: `Grades.get(4).levels` alanları bölümden bölüme (`zorluk` satırı).
 - `hocaTests`: Müzeyyen Hoca girişi ve 30 can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
   (`gunluk birlestir`, `hoca sunucu`, `hoca istemci`, `gunluk sure` satırları; parantezdeki ya da `degerlendir.pl`deki değerler).
 - `playLevel`: her bölümü uçtan uca oynar, okula girer.
 
 ## Sınamadıkları
 
-Canavar çarpışması (listeler boşaltılır), UI ekranlarının görünümü, gerçek telefonda yatay kilit, kulakla dinleme ve sesli okuma,
+Canavar çarpışması (listeler ve `w.shots` boşaltılır; ateş yalnız `fireTests`te), UI ekranlarının görünümü, gerçek telefonda yatay kilit, kulakla dinleme ve sesli okuma,
 gerçek dokunmatik (yalnız `btn-jump` sahte olaylarla), mobil yerleşim. Hareketli platform ve çöken blok `explore`'da durağandır.
 
 ## Tuzaklar

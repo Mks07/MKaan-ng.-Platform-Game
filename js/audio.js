@@ -174,6 +174,10 @@
       tone(300, 0.12, { type: "square", to: 120, vol: 0.16 });
       tone(520, 0.1, { type: "triangle", to: 760, vol: 0.25, delay: 0.06 });
     },
+    shoot: function () { // canavar ateşi: kısa, hafif "fış"
+      noise(0.12, { vol: 0.12, freq: 2200 });
+      tone(880, 0.1, { type: "sine", to: 520, vol: 0.1 });
+    },
     land: function () {
       noise(0.07, { vol: 0.14, freq: 500 });
     },

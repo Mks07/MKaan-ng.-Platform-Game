@@ -43,7 +43,7 @@
     Grades: ['get', 'set'],
     SaveData: ['load', 'save', 'setLevelResult', 'setSound', 'reset', 'listUsers', 'removeUser', 'mergeUser', 'addPlayTime', 'playedToday'],
     Sound: ['setEnabled', 'unlock', 'speak', 'output', 'jump', 'correct', 'wrong', 'hurt', 'win', 'lose', 'click',
-            'brick', 'stomp', 'land', 'crumble', 'fall', 'gate', 'school', 'star', 'tick', 'grow', 'shrink', 'collect', 'flag'],
+            'brick', 'stomp', 'land', 'crumble', 'fall', 'gate', 'school', 'star', 'tick', 'grow', 'shrink', 'collect', 'flag', 'shoot'],
     Music: ['play', 'stop', 'setEnabled', 'duck', 'trackFor'],
     Engine: ['init', 'start', 'stop', 'overlaps'],
     Input: ['reset'],
@@ -1640,7 +1640,9 @@
       M.play(null);
     } else if ((state === 'playing' || state === 'teacher' || state === 'feedback' || state === 'news') && run) {
       var hurry = run.timeLimit > 0 && run.timeLeft <= 30;
-      M.play(M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
+      var own = run.level && run.level.music;
+      var hasOwn = own && (typeof M.has === 'function' ? M.has(own) : (M.tracks || []).indexOf(own) >= 0);
+      M.play(hasOwn ? own : M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
     } else if (state === 'paused' || state === 'speech' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
       M.play(null);
     } else {

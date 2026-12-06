@@ -108,8 +108,11 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 
 ## Can, puan, yıldız
 
-- Can kaybı: yanlış balon; canavar ya da diken (`takeHit`, sonra `INVULN`); çukur (`fellOut`, sonra `respawnPlayer`).
-- Can ya da süre biterse `gameOver`; puan ve yıldız kaydedilmez, deneme kaydedilir.
+- Can kaybı: yanlış balon; canavar, diken ya da canavar ateşi (4. sınıf; `takeHit`, sonra `INVULN`); çukur (`fellOut`, sonra `respawnPlayer`).
+  Ateş: `docs/ARKAPLAN-VE-ATES.md`; okula girerken ve duraklatmada zarar vermez.
+- Süre bölümün tamamı içindir (üç aşama birlikte): 5. sınıf `LEVEL_TIME`, 4. sınıf `LEVEL_TIME_4` (`run.timeLimit`,
+  değerler `docs/HARITA-VE-FIZIK.md`). Müzeyyen Hoca'da süre yoktur.
+- Can ya da süre biterse `gameOver` ("Süre bitti" / canlar bitti); puan ve yıldız kaydedilmez, deneme kaydedilir.
 - Canavar ezmek ve tuğla kırmak puan vermez.
 - Can her azaldığında büyümüş karakter küçülür (`shrinkPlayer`).
 - Gökyüzü yıldızı `POINTS_STAR`, bonus sorusu `POINTS_BONUS`; `run.bonusPoints` içinde toplanır.

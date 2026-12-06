@@ -12,7 +12,9 @@
     major: [0, 2, 4, 5, 7, 9, 11],
     lydian: [0, 2, 4, 6, 7, 9, 11],
     mixo: [0, 2, 4, 5, 7, 9, 10],
-    dorian: [0, 2, 3, 5, 7, 9, 10]
+    dorian: [0, 2, 3, 5, 7, 9, 10],
+    // Pentatonik: 7 basamak korunur (oktav hesabı değişmesin); 4. ve 7. basamak komşusunu yineler
+    penta: [0, 2, 4, 4, 7, 9, 9]
   };
 
   // root: MIDI; prog: 8 ölçünün akor dereceleri (0 = birinci derece)
@@ -27,6 +29,28 @@
     theme6: { root: 64, mode: "dorian", bpm: 104, seed: 86, prog: [0, 6, 3, 0, 2, 6, 3, 0] },
     theme7: { root: 60, mode: "lydian", bpm: 100, seed: 95, prog: [0, 1, 0, 4, 5, 1, 4, 0] }
   };
+
+  // 4. sınıf: her bölümün kendi parçası (lvl0-lvl19; bölümün music alanı). Kök, dizi, akor,
+  // tohum ve dalga bölüme göre döner; tempo bölüm ilerledikçe 108'den 124'e çıkar.
+  (function () {
+    var ROOTS = [60, 62, 65, 67, 64, 57, 59, 62, 60, 65, 63, 67, 58, 60, 64, 62, 57, 65, 67, 60];
+    var MODE_LIST = ["major", "penta", "mixo", "lydian", "major", "penta", "mixo"];
+    var PROGS = [
+      [0, 3, 4, 0, 5, 3, 4, 0], [0, 4, 5, 3, 0, 3, 4, 0], [0, 5, 3, 4, 0, 5, 4, 0],
+      [0, 3, 0, 4, 3, 0, 4, 0], [0, 1, 4, 0, 5, 1, 4, 0], [0, 4, 3, 4, 0, 4, 3, 0],
+      [0, 5, 1, 4, 0, 5, 1, 4], [0, 3, 5, 4, 0, 3, 4, 0]
+    ];
+    var LEADS = ["triangle", "square", "sine", "triangle", "square"];
+    var PLUCKS = ["sine", "triangle", "square"];
+    for (var i = 0; i < 20; i++) {
+      TRACKS["lvl" + i] = {
+        root: ROOTS[i], mode: MODE_LIST[i % MODE_LIST.length],
+        bpm: 108 + Math.round(i * 16 / 19), seed: 107 + i * 23,
+        prog: PROGS[(i * 3) % PROGS.length],
+        lead: LEADS[i % LEADS.length], pluck: PLUCKS[i % PLUCKS.length]
+      };
+    }
+  })();
 
   function rng(seed) {
     var s = (seed * 2654435761) >>> 0 || 1;
@@ -96,7 +120,7 @@
       for (i = 0; i < 8; i += 2) ev.push({ s: base + i, d: 1, m: 0, k: i % 4 === 0 ? "thump" : "tick" });
     }
     ev.sort(function (x, y) { return x.s - y.s; });
-    cache[name] = { events: ev, steps: bars * 8, bpm: tr.bpm };
+    cache[name] = { events: ev, steps: bars * 8, bpm: tr.bpm, waves: { lead: tr.lead, pluck: tr.pluck } };
     return cache[name];
   }
 
@@ -108,10 +132,13 @@
     tick:  { type: "square",   vol: 0.02 }
   };
 
-  function playNote(ac, dest, ev, t, stepDur) {
+  // waves: parçaya özgü dalga biçimi ({ lead, pluck }); sonradan seçilen kare dalga sert olduğundan kısılır
+  function playNote(ac, dest, ev, t, stepDur, waves) {
     var v = VOICES[ev.k], osc = ac.createOscillator(), g = ac.createGain();
     var dur = Math.max(0.06, ev.d * stepDur * 0.92);
-    osc.type = v.type;
+    var type = (waves && waves[ev.k]) || v.type;
+    var vol = type !== v.type && type === "square" ? v.vol * 0.45 : v.vol;
+    osc.type = type;
     if (ev.k === "thump") {
       dur = 0.1;
       osc.frequency.setValueAtTime(130, t);
@@ -123,7 +150,7 @@
       osc.frequency.setValueAtTime(440 * Math.pow(2, (ev.m - 69) / 12), t);
     }
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(v.vol, t + 0.015);
+    g.gain.linearRampToValueAtTime(vol, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g);
     g.connect(dest);
@@ -189,7 +216,7 @@
       while (playing.time < now + LOOKAHEAD) {
         var ev = playing.data.events;
         while (playing.idx < ev.length && ev[playing.idx].s === playing.step) {
-          playNote(ac, bus, ev[playing.idx], playing.time, sd);
+          playNote(ac, bus, ev[playing.idx], playing.time, sd, playing.data.waves);
           playing.idx++;
         }
         playing.step++;
@@ -221,11 +248,13 @@
 
     trackFor: function (themeIndex) { return "theme" + (((themeIndex % 8) + 8) % 8); },
     tracks: Object.keys(TRACKS),
+    // Bu adda parça var mı (ör. 4. sınıf bölümünün music alanı)
+    has: function (name) { return !!(name && Object.prototype.hasOwnProperty.call(TRACKS, name)); },
 
     // Test için: parçayı verilen (çevrimdışı) bağlama yazar, süreyi döndürür
     renderTo: function (ac, dest, name) {
       var d = compose(name), sd = 30 / d.bpm;
-      d.events.forEach(function (ev) { playNote(ac, dest, ev, ev.s * sd, sd); });
+      d.events.forEach(function (ev) { playNote(ac, dest, ev, ev.s * sd, sd, d.waves); });
       return d.steps * sd;
     }
   };

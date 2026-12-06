@@ -92,10 +92,104 @@
     lv.map = rows.map(function (r) { return r.join(""); });
   }
 
-  // Ünite başına 2 bölüm. 17. bölümden sonrası en zor haritalardan (13-16) devam eder.
+  // Bölümü uzatır: her aşamaya extra[ri] sütun düz alan eklenir (addTeacherSpots'tan önce çağrılır).
+  // Eklenen sütunlar bölge boyunca birkaç düz, "temiz" sütunun çoğaltılmasıyla dağıtılır: altında yalnız zemin,
+  // göğe kadar boş (kule, tuğla, hamburger, diken yok), iki yanı aynı yükseklikte, hareketli platformdan ve
+  // bayraktan uzak. Gökyüzü yolunun boşluğu genişletilmez: yol aralığındaki sütun ancak üstünde "-" varsa
+  // çoğaltılır (tahta uzar). Balon, yıldız, canavar çoğaltılmaz. lv yerinde değişir.
+  function stretchLevel(lv, extra) {
+    var base = lv.skyRows || 0;
+    var rows = lv.map.map(function (r) { return r.split(""); });
+    var R = rows.length;
+    lv.regions = lv.regions.map(function (r) { return { start: r.start, end: r.end }; });
+    lv.gateCols = lv.gateCols.slice();
+
+    var W = rows[0].length, moving = {}, flag = -1, r, c, q;
+    for (r = 0; r < R; r++) for (c = 0; c < W; c++) {
+      var n = rows[r][c] === "H" ? 7 : (rows[r][c] === "V" ? 3 : 0);
+      for (q = n ? -2 : 0; q <= (n ? n + 1 : -1); q++) moving[c + q] = true;
+      if (rows[r][c] === "F") flag = c;
+    }
+    function ground(col) { // göğe kadar açık düz sütunun zemin satırı, yoksa -1
+      if (moving[col]) return -1;
+      for (var y = base; y < R; y++) {
+        var t = rows[y][col];
+        if (t === "#") return y;
+        if (t !== "." && t !== "e" && t !== "E") return -1;
+      }
+      return -1;
+    }
+    function skyPlank(col) {
+      for (var y = 0; y < base; y++) if (rows[y][col] === "-") return y;
+      return -1;
+    }
+
+    var plan = []; // { c, n }: c sütununun sağına n kopya
+    lv.regions.forEach(function (reg, ri) {
+      var need = extra[ri] | 0;
+      if (need <= 0) return;
+      var lo = -1, hi = -1;
+      for (c = reg.start; c <= reg.end; c++) if (skyPlank(c) >= 0) { if (lo < 0) lo = c; hi = c; }
+      var cands = [];
+      for (c = reg.start + (ri === 0 ? 8 : 4); c <= reg.end - 4; c++) {
+        var h = ground(c);
+        if (h < base + 5 || ground(c - 1) !== h || ground(c + 1) !== h) continue;
+        if (flag >= 0 && Math.abs(flag - c) < 10) continue;
+        if (c > lo && c < hi && skyPlank(c) < 0) continue;
+        cands.push(c);
+      }
+      if (!cands.length) return;
+      // Bölgeye yayılmış en çok ceil(need/3) nokta; aralarında en az 8 sütun
+      var want = Math.max(1, Math.ceil(need / 3)), picks = [], s;
+      for (s = 0; s < want; s++) {
+        var goal = reg.start + (reg.end - reg.start) * (s + 0.5) / want, best = -1;
+        cands.forEach(function (x) {
+          if (picks.some(function (p) { return Math.abs(p - x) < 8; })) return;
+          if (best < 0 || Math.abs(x - goal) < Math.abs(best - goal)) best = x;
+        });
+        if (best >= 0) picks.push(best);
+      }
+      picks.sort(function (a, b) { return a - b; });
+      picks.forEach(function (p, i) {
+        plan.push({ c: p, n: Math.floor(need / picks.length) + (i < need % picks.length ? 1 : 0) });
+      });
+    });
+
+    // Sağdan sola ekle: soldaki noktaların sütunu kaymaz
+    plan.sort(function (a, b) { return b.c - a.c; });
+    plan.forEach(function (p) {
+      if (p.n <= 0) return;
+      for (r = 0; r < R; r++) {
+        var ch = rows[r][p.c];
+        if (ch !== "#" && ch !== "-" && ch !== "=") ch = ".";
+        var add = [];
+        for (q = 0; q < p.n; q++) add.push(ch);
+        Array.prototype.splice.apply(rows[r], [p.c + 1, 0].concat(add));
+      }
+      lv.regions.forEach(function (x) {
+        if (x.start > p.c) x.start += p.n;
+        if (x.end >= p.c) x.end += p.n;
+      });
+      lv.gateCols = lv.gateCols.map(function (g) { return g > p.c ? g + p.n : g; });
+    });
+    lv.map = rows.map(function (r) { return r.join(""); });
+  }
+
+  function lerp(a, b, k, d) { var f = Math.pow(10, d); return Math.round((a + (b - a) * k) * f) / f; }
+  function bubblesIn(lv, reg) {
+    var n = 0;
+    lv.map.forEach(function (row) { for (var c = reg.start; c <= reg.end; c++) if (row[c] === "W") n++; });
+    return n;
+  }
+
+  var BGS = ["orman", "sehir", "bulut", "deniz", "col", "kar", "gunbatimi", "gece"];
+
+  // Ünite başına 2 bölüm. 17. bölümden sonrası en zor haritalardan (13-16) devam eder; bunlar uzatılır
+  // (her aşama bir önceki bölümünkinden kısa olmasın). Zorluk 1'den 20'ye azalmadan artar.
   function buildLevels4() {
     var out = [];
     if (!L5.length) return out;
+    var total = T4.length * 2, prevW = null;
     T4.forEach(function (t, ti) {
       for (var k = 0; k < 2; k++) {
         var i = ti * 2 + k;
@@ -106,7 +200,31 @@
         lv.id = i + 1;
         lv.themeId = t.id;
         lv.name = t.title + " " + (k + 1);
+        if (i >= L5.length && prevW) {
+          var j = i - L5.length + 1; // 1..4
+          stretchLevel(lv, lv.regions.map(function (reg, ri) {
+            var own = reg.end - reg.start + 1;
+            return Math.max(6 * j, (prevW[ri] || 0) - own);
+          }));
+        }
         addTeacherSpots(lv);
+
+        // Zorluk eğrisi: x = 0 (1. bölüm) .. 1 (20. bölüm)
+        var x = total > 1 ? i / (total - 1) : 0;
+        lv.timeLimit = (window.CONFIG && window.CONFIG.LEVEL_TIME_4) || lv.timeLimit;
+        lv.bg = BGS[i % BGS.length];
+        lv.music = "lvl" + i;
+        lv.fire = { share: lerp(0.15, 0.40, x, 2), cooldown: lerp(4, 2.2, x, 1) };
+        lv.monsterSpeed = lerp(0.5, 1.1, x, 2);
+        // Kelime Eşleştirme'de en az bir fazla balon kalsın
+        var room = bubblesIn(lv, lv.regions[0]) - 1;
+        lv.wordCount = Math.max(1, Math.min(Math.round(lerp(4, 9, x, 2)), room));
+        lv.fillCount = Math.round(lerp(2, 4, x, 2));
+        lv.buildCount = Math.round(lerp(1, 3, x, 2));
+        lv.buildDistractors = Math.round(lerp(0, 2, x, 2));
+        lv.mixed = i >= 9;
+
+        prevW = lv.regions.map(function (reg) { return reg.end - reg.start + 1; });
         out.push(lv);
       }
     });

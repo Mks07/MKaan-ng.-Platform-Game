@@ -1,7 +1,7 @@
 # 0007 - Gökyüzü bonusu, hamburger, bayrak puanı, insan avatarları, 4 dakika
 
 - Tarih: 2026-11-29
-- Durum: Tamamlandı
+- Durum: Tamamlandı (4. sınıf süresi için yerine geçen: 0042)
 - Yedek: ingilizce-platform-oyunu-yedek-20261129-123051
 
 ## İstek

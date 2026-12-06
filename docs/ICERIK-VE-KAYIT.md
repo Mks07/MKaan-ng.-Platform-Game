@@ -33,6 +33,22 @@ My Day (g4day), Fun with Science (g4science), Jobs (g4jobs), My Clothes (g4cloth
 Food and Drinks (g4food). Ünite başına 2 bölüm; 20 bölüm `js/grades.js` içinde üretilir, haritalar 5. sınıfınkilerin genişletilmiş kopyasıdır.
 `data/words4.js` temada ayrıca `tips` taşır: `{ en, ceviri, tr }` (İngilizce cümle, Türkçesi, açıklama).
 
+4. sınıfta soru sayıları 5. sınıf değerlerinden alınmaz; `buildLevels4` 1. bölümden 20. bölüme doğrusal eğriyle (`lerp`)
+yazar, azalmaz. `wordCount`, ilk aşama bölgesindeki balon sayısının 1 eksiğini geçmez (en az bir yanlış seçenek kalsın).
+Süre, ateş, canavar hızı, manzara, müzik: `docs/HARITA-VE-FIZIK.md`.
+
+| Bölüm | `wordCount` | `fillCount` | `buildCount` | `buildDistractors` | `mixed` |
+|---|---|---|---|---|---|
+| 1-2 | 4 | 2 | 1 | 0 | hayır |
+| 3-5 | 5 | 2 | 1 | 0 | hayır |
+| 6 | 5 | 3 | 2 | 1 | hayır |
+| 7-9 | 6 | 3 | 2 | 1 | hayır |
+| 10 | 6 | 3 | 2 | 1 | evet |
+| 11-14 | 7 | 3 | 2 | 1 | evet |
+| 15 | 8 | 3 | 2 | 1 | evet |
+| 16-18 | 8 | 4 | 3 | 2 | evet |
+| 19-20 | 9 | 4 | 3 | 2 | evet |
+
 ## THEMES (`data/words.js`)
 
 `{ id, title, titleEn, color, words: [{ en, tr, emoji? }] }`. Temada 20 kelime; `en` en çok 12, `tr` en çok 14 karakter,
@@ -54,14 +70,16 @@ Temada 6 `fill`, 6 `build`.
 
 Ham alanlar: `id`, `themeId`, `name`, `wordCount`, `distractors` (okunmaz), `mixed`, `timeLimit`, `map` (15 satır).
 
-| Bölüm | `wordCount` | `mixed` | Ham süre | Oyundaki süre |
-|---|---|---|---|---|
-| 1-3 | 4 | hayır | yok | yok |
-| 4-6 | 5 | hayır | yok | yok |
-| 7-8 | 6 | hayır | 180 sn | 540 sn |
-| 9-10 | 6 | evet | 180 sn | 540 sn |
-| 11-14 | 7 | evet | 150 sn | 450 sn |
-| 15-16 | 8 | evet | 120 sn | 360 sn |
+| Bölüm | `wordCount` | `mixed` | Ham süre (okunmaz) |
+|---|---|---|---|
+| 1-3 | 4 | hayır | yok |
+| 4-6 | 5 | hayır | yok |
+| 7-8 | 6 | hayır | 180 sn |
+| 9-10 | 6 | evet | 180 sn |
+| 11-14 | 7 | evet | 150 sn |
+| 15-16 | 8 | evet | 120 sn |
+
+Oyundaki süre `js/stages.js`'ten gelir: bütün bölümlerde `LEVEL_TIME` (`docs/HARITA-VE-FIZIK.md`).
 
 Çalışma anında eklenen alanlar: `docs/HARITA-VE-FIZIK.md`.
 

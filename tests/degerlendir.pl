@@ -82,12 +82,17 @@ if ($mode eq 'test') {
   need($all =~ /^avatar: cizilen=90 /m && $all =~ /^turu yazilmamis ogrenci: 0 fazla: 0/m, "avatar ya da genders.js eksik");
   need($all =~ m{^piksel avatar: ([1-9]\d*)/\1 bozuk=0 listede yok=0 cizilmeyen=0 4\. sinifta=0}m, "piksel avatar (avatars5.js)");
   need($all =~ m{^sarmasik: tuglasiz=hidden/true vurunca=growing buyudu=grown kosarken=false asili=true birakti=true/grown tepe=arrived ayakta=true kelime=[78] hud=true hedefte=0 dogru=\+100/1 yanlis=\+0/2 can=0 hata=0 bitti=true/[67] kalan=0 asama=0/0 dusunce=fallen/true can=0 tekrar=fallen/true hasar=true yeniden=hidden/0 buyuk=arrived sinif5=16/16 orta=[\d,]+ sinif4=20/20 orta=[\d,]+\s*$}m, "sarmaşık");
+  need($all =~ m{^ates: 4\. sinif=20/20 ilk bolum=([1-9]\d*) parlama=true atis=([1-9]\d*) yon=true ses=([1-9]\d*) hasar=true korumali=false/true duvar=true/true 5\. sinif=0 dost=0/([1-9]\d*)\s*$}m, "ateş atan canavarlar");
+  need($all =~ m{^zorluk: bolum=20 genislik=(\d+)\.\.(\d+) kelime=4\.\.9 doldurma=2\.\.4 cumle=1\.\.3 celdirici=0\.\.2 hiz=0\.5\.\.1\.1 pay=0\.15\.\.0\.4 bekleme=4\.\.2\.2 sure=300 sahne=8 parca=20 5\. sinif=16/16\s*$}m && $2 > $1, "4. sınıf zorluk eğrisi");
   my ($m) = $all =~ /^gokyuzunde canavar\/toplam: (.*)$/m;
   need(defined $m && $m !~ /KAM/ && $m !~ /(?:^| )[1-9]\d*\//, "gökyüzünde canavar ya da kamera sorunu");
 } else {
   my $p = () = $all =~ /^ok (?:menu|theme\d) /mg;
   need($p == 9, "parça: $p/9");
-  need($all =~ /^farkli parca: 9\/9/m, "parçalar farklı değil");
+  my $p4 = () = $all =~ /^ok lvl\d+ /mg;
+  need($p4 == 20, "4. sınıf bölüm parçası: $p4/20");
+  # 9 genel + 20 bölüm (4. sınıf) parçası; hepsinin imzası farklı olmalı
+  need($all =~ /^farkli parca: (\d+)\/\1\b/m && $1 >= 29, "parçalar farklı değil ya da 29'dan az");
   need($all =~ /^baglam: running/m, "ses bağlamı çalışmıyor");
   my $n = 0;
   while ($all =~ /^(.+) \((>0|0)\): (\d+)\s*$/mg) {

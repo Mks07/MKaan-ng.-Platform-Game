@@ -33,6 +33,18 @@ Girişi ve Öğretmen Girişi.
   ve İngilizce bilgi kartı açılır. Kartta İngilizce bilgi cümlesinin hemen altında
   Türkçesi yazar (data/words4.js, "tips" içinde "ceviri").
   Kart açıkken süre durur, can ve puan değişmez. Altından geçmek kartı açmaz.
+- Her 4. sınıf bölümünün kendi manzarası (orman, şehir, bulutlar, deniz, çöl,
+  kar, gün batımı, gece) ve kendi müziği vardır.
+- 4. sınıfta bazı canavarlar ateş atar: sırtlarında mor bir tüp vardır; atmadan
+  hemen önce turuncu parlarlar. Ateşe değmek 1 can götürür (yıldızı düşürmez).
+  Ateşten zıplayarak kaçılır. 1. bölümde ateşçi az ve yavaştır, bölüm
+  ilerledikçe ateşçi çoğalır ve daha sık atar.
+- 4. sınıfta zorluk 1. bölümden 20. bölüme azar azar artar: canavarlar hızlanır,
+  ateş sıklaşır, bulunacak kelime, boşluk doldurma ve cümle sayısı artar, 10.
+  bölümden sonra sorular iki yönde gelir. Canavar sayısı artmaz (sınıf mevcudu
+  kadardır). Son bölümlerin haritaları biraz daha uzundur.
+- 4. sınıfta bölümün süresi 5 dakikadır (üç aşama birlikte). Süre biterse
+  "Süre bitti" çıkar, bölüm yeniden denenir.
 
 5. Sınıf Öğrenci Girişi:
 - Öğrenci adını yazar. Yalnızca data/students.js içindeki kayıtlı isimler
@@ -195,7 +207,8 @@ Telaffuz (4. sınıf): Bölüm sonunda öğrenci kelimeyi dinler, mikrofona söy
   SPEECH_STAGE ile açılır; kapalıyken site adresine ?telaffuz=1 ekleyip deneyin.
 
 Süre, bonus ve avatar:
-  Her bölümün süresi 4 dakikadır (js/config.js, LEVEL_TIME).
+  5. sınıfta her bölümün süresi 4 dakikadır (js/config.js, LEVEL_TIME);
+  4. sınıfta 5 dakikadır (LEVEL_TIME_4).
   Gökyüzü isteğe bağlıdır: yıldız 10, altın balonlu bonus sorusu 200 puan.
   Sarmaşık (her bölümün 1. aşaması, 4. ve 5. sınıf): filizli yeşil tuğlaya alttan vurun.
   Sarmaşıkta zıpla tuşunu basılı tutan tırmanır. Tepede doğru kelime 100 puan;
@@ -290,10 +303,10 @@ Bölümler ilerledikçe zorluk kademeli olarak artar:
 - Haritadaki balon sayısı arttıkça yanlış seçenekler çoğalır.
 - Canavarlar hızlanır.
 - İleri bölümlerde sorular karışık yönde gelir (TR→EN ve EN→TR).
-- Bazı bölümlerde süre sınırı vardır; kalan süre ek puan kazandırır.
+- Her bölümde süre sınırı vardır; kalan süre ek puan kazandırır.
 - Harita zorlaşır: çukurlar, dikenler, hızlı düşmanlar, hareketli ve
   çöken platformlar.
-Her bölümün kelime sayısı, süresi ve karışık yönü js/levels.js dosyasında
-wordCount, timeLimit ve mixed değerleriyle tanımlıdır. Bölüm 3 aşamalı olduğu
-için oyundaki süre timeLimit değerinin 3 katıdır. Boşluk doldurma ve cümle
+Her bölümün kelime sayısı ve karışık yönü js/levels.js dosyasında wordCount
+ve mixed değerleriyle tanımlıdır. Süre bütün bölümlerde aynıdır (js/config.js,
+LEVEL_TIME); oradaki timeLimit değeri kullanılmaz. Boşluk doldurma ve cümle
 sayıları js/stages.js dosyasındadır.

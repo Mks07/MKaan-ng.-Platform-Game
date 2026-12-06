@@ -24,7 +24,7 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0004](0004-muzik-ses-balon-yuksekligi.md) | 2026-11-29 | Müzik, ses efektleri, yükseltilen balonlar | Tamamlandı |
 | [0005](0005-can-sayisi.md) | 2026-11-29 | Can sayısı 10 | Tamamlandı |
 | [0006](0006-test-cikis-kodu-ve-ornek-adlar.md) | 2026-11-29 | Test çıkış kodu, içerik denetimi, örnek adların kaldırılması | Tamamlandı |
-| [0007](0007-bonus-hamburger-bayrak-avatar-sure.md) | 2026-11-29 | Gökyüzü bonusu, hamburger, bayrak puanı, insan avatarları, 4 dakika | Tamamlandı |
+| [0007](0007-bonus-hamburger-bayrak-avatar-sure.md) | 2026-11-29 | Gökyüzü bonusu, hamburger, bayrak puanı, insan avatarları, 4 dakika | Tamamlandı (4. sınıf süresi: 0042) |
 | [0008](0008-veri-dosyalari-depoda.md) | 2026-11-29 | Öğrenci veri dosyaları depoya eklendi | Tamamlandı |
 | [0009](0009-vercel-hazirligi.md) | 2026-11-29 | Vercel yayın hazırlığı | Tamamlandı |
 | [0010](0010-mobilde-sec-butonu-yok.md) | 2026-11-29 | Mobilde Seç butonu yok | Yerine geçen: 0011 |
@@ -59,3 +59,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0039](0039-yenilik-dort.md) | 2026-12-05 | Yenilikler kutusunda 4 yenilik | Tamamlandı |
 | [0040](0040-yenilikler-oyun-icinde.md) | 2026-12-05 | Yenilikler kutusu oyun içinde (bölüme girince) | Tamamlandı |
 | [0041](0041-hoca-yenilikler.md) | 2026-12-05 | Müzeyyen Hoca'ya da yenilikler kartı | Tamamlandı |
+| [0042](0042-4-sinif-cesitlilik-ates-zorluk.md) | 2026-12-06 | 4. sınıfta bölüm manzarası ve müziği, ateş atan canavar, zorluk eğrisi, 5 dakika | Tamamlandı |

@@ -29,6 +29,8 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `Ekran` | `js/ekran.js` |
 | `Engine`, `Input` | `js/engine.js` |
 | `Entities`, `World` | `js/entities.js` (`js/school.js`, `js/teacher.js` ekler) |
+| `Arkaplan` | `js/arkaplan.js` (`World.prototype.drawBackground` sarmalar) |
+| `Ates` | `js/ates.js` (`World` ve `Enemy` / `Monster` işlevlerini sarmalar) |
 | `UI` | `js/ui.js` |
 | `Game` | `js/game.js` |
 
@@ -62,9 +64,16 @@ regions: [{ start, end }], gateCols: [sutun], fillCount, buildCount, buildDistra
 monsterFriendly, monsterSpeed
 // js/sky.js ekler
 skyRows
-// js/grades.js ekler (4. sınıf)
+// js/grades.js ekler (4. sınıf; buildLevels4)
 teacherSpots: [{ col, row }]   // row: bulut satırı
+timeLimit                       // CONFIG.LEVEL_TIME_4
+bg: "orman"|"sehir"|"bulut"|"deniz"|"col"|"kar"|"gunbatimi"|"gece"   // Arkaplan sahnesi
+music: "lvl0".."lvl19"          // Music parçası
+fire: { share, cooldown }       // ateşçi canavar oranı (0-1), iki ateş arası sn
+monsterSpeed, wordCount, fillCount, buildCount, buildDistractors, mixed   // zorluk eğrisiyle yeniden yazılır
 ```
+
+5. sınıf bölümlerinde `bg`, `music`, `fire` yoktur; yoksa ya da tanınmazsa eski davranış sürer.
 
 Karo karakterleri: `docs/HARITA-VE-FIZIK.md`.
 
@@ -133,14 +142,26 @@ SaveData.setSpeech(levelId, 2|1)   kayit.say = { bölüm: 2 söyledi | 1 dinledi
 enabled  setEnabled(bool)  unlock()  speak(metin, dil = "en-US", hiz = 0.9)
 output(create) -> { ctx, master } | null
 jump() land() brick() stomp() crumble() correct() wrong() hurt() fall() gate() school()
-grow() shrink() collect() flag() win() star(i) lose() tick() click()
+grow() shrink() collect() flag() win() star(i) lose() tick() click() shoot()
 ```
 
 ## Music
 
 ```
 enabled  setEnabled(bool)  play(ad | null, hiz = 1)  stop()  duck(ms)  trackFor(temaSirasi)  tracks  renderTo(ctx, hedef, ad)
+has(ad) -> bool   // bu adda parça var mı
 ```
+
+## Arkaplan, Ates
+
+```
+Arkaplan.sahneler -> [sahne adı]   Arkaplan.temizle()   // önbelleği boşaltır
+Ates.Shot(cx, cy, yon)  Ates.makeShooter(canavar, bekleme)  Ates.canShoot(canavar) -> bool
+Ates.inRange(world, canavar) -> bool  Ates.fireFrom(world, canavar) -> Shot  Ates.update(world, dt)
+Shot: x y w h dir vx life t alive fade trail  update(dt, world)  draw(ctx)  die()
+```
+
+`CONFIG` ek anahtarları (değerler `docs/HARITA-VE-FIZIK.md`): `LEVEL_TIME_4`, `FIRE_SPEED`, `FIRE_WARN`, `FIRE_LIFE`, `FIRE_MAX`.
 
 ## Ekran
 
@@ -173,7 +194,8 @@ DOM butonları: `btn-left`, `btn-right`, `btn-jump` (`btn-pause` UI'dadır).
 - `Entities.makeAvatar(ad, tur)` avatar renklerini ve `hairStyle` döndürür.
 - `world.vine` (yoksa `null`): `state`, `spec` (`lv.vine`), `events` (Game okur: `sprout`, `arrive`, `fall`). `Player.climbing`.
   Diğer: `name`, `avatar`, `invuln`, `onGround`, `jumpFromX`, `takeHit(kaynak)`.
-- `Enemy` / `Monster`: `alive`, `squashed`, `squash()`, `name`, `palette`, `friendly`, `speed`.
+- `Enemy` / `Monster`: `alive`, `squashed`, `squash()`, `name`, `palette`, `friendly`, `speed`;
+  ateşçide (`js/ates.js`) `shooter`, `fireCd` (sonraki ateşe sn), `fireWarn` (> 0: uyarı sürüyor).
 - `WordBubble`: `text`, `word`, `state` (`idle`, `correct`, `gone`), `cooldown`, `highlight`,
   `setText(metin, kelime)`, `flashWrong()`, `markCorrect()`.
 - `Teacher`: `platform { x, w }`, `touched`, `still` (kendisi günceller); `armed` (Game false yapar). `world.teachers` içindedir.
@@ -185,6 +207,7 @@ DOM butonları: `btn-left`, `btn-right`, `btn-jump` (`btn-pause` UI'dadır).
 World.fromLevel(level) -> world
 cols rows pixelWidth pixelHeight baseRow tiles spawn camera {x,y} time level
 player enemies bubbles platforms crumbles crumbleAt oneWay spikes flag school gates particles
+shots       // js/ates.js: uçan ateşler (Ates.Shot); yoksa tanımsız
 entering    // null | { phase, t, k }
 selectable  // vurgulu balon | null
 

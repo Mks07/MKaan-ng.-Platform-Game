@@ -24,7 +24,12 @@ window.CONFIG = {
   FIGHT_LIVES: 5,        // Kelime Canavarı dövüşünde öğrencinin canı
   DAILY_LIMIT: 5400,     // öğrencinin günlük oyun süresi (s), 1,5 saat
   DAILY_WARN: 300,       // süre bitmeden bu kadar önce uyarı (s)
-  LEVEL_TIME: 240,       // her bölümün süresi (s)
+  LEVEL_TIME: 240,       // her bölümün süresi (s), 5. sınıf
+  LEVEL_TIME_4: 300,     // 4. sınıf bölüm süresi (s)
+  FIRE_SPEED: 150,       // canavar ateşinin yatay hızı (px/s), 4. sınıf
+  FIRE_WARN: 0.5,        // ateş atmadan önce parlama (s)
+  FIRE_LIFE: 3,          // ateşin en uzun ömrü (s)
+  FIRE_MAX: 8,           // aynı anda en çok ateş
   BIG_W: 28,             // hamburger yiyince kutu (tek karoluk geçide sığar)
   BIG_H: 35,
 

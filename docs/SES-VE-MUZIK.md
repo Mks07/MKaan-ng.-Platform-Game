@@ -27,13 +27,21 @@ Tarayıcı sesi ilk etkileşimden sonra açar (`Sound.unlock`); müzik o ana kad
 | `collect`, `flag` | gökyüzü yıldızı; bayrağa değme |
 | `win`, `star(i)` | bölüm sonu; kazanılan her yıldız için gecikmeli |
 | `lose`, `tick`, `click` | oyun bitti; son 10 saniyede her saniye; arayüz |
+| `shoot` | canavar ateş atınca (4. sınıf, `js/ates.js` `fireFrom`) |
 
 ## Müzik
 
-- 9 parça: `menu` ve `theme0`-`theme7` (bölüm çifti sırasıyla; `Music.trackFor`). `TRACKS`: kök ses, dizi, tempo, tohum, akorlar.
+- 29 parça: `menu`, `theme0`-`theme7` (5. sınıf, bölüm çifti sırasıyla; `Music.trackFor`) ve `lvl0`-`lvl19`
+  (4. sınıf, her bölümün kendi parçası). `TRACKS`: kök ses, dizi, tempo, tohum, akorlar; `lvl` parçalarında ayrıca
+  `lead` / `pluck` dalga biçimi.
+- `lvl` parçaları bir döngüyle üretilir: kök, dizi (`major`, `penta`, `mixo`, `lydian`), akor dizisi, tohum ve dalga bölüme
+  göre döner; tempo 108'den 124'e çıkar. `penta` 7 basamaklı tutulur (iki basamak yinelenir), oktav hesabı değişmesin diye.
+- `compose` parçanın dalga biçimlerini (`waves`) döndürür; `playNote` 6. parametreyle kullanır. Sonradan seçilen kare dalga
+  sert olduğundan kısılır.
 - `compose` tohuma göre 16 ölçülük ezgi (A A' B A) üretir: her açılışta aynıdır, özgündür. Var olan ezgi kopyalanmaz.
 - `tick` notaları biraz önceden planlar. `Music.play(ad, hız)` aynı parça için kesmeden sürer; `null` susturur.
-- Duruma göre (`syncMusic`): oyunda tema parçası; süreli bölümde son 30 saniyede 1,2 kat hızlı;
+- Duruma göre (`syncMusic`): oyunda bölümün `music` alanı varsa ve `Music.has` tanıyorsa o parça (4. sınıf), yoksa
+  `trackFor(Math.floor(run.index / 2))` tema parçası (5. sınıf); Kelime Canavarı dövüşünde `trackFor(ünite)`, canavarın canı 30'a inince 1,2 kat hızlı; süreli bölümde son 30 saniyede 1,2 kat hızlı;
   duraklatma, bölüm sonu ve oyun bittide sessiz; diğer ekranlarda `menu`.
 - Sesli okuma sırasında müzik kısılır (`Music.duck`); bitince açılır, bitiş olayı gelmezse süreyle açılır.
 - Sekme gizlenince susar.

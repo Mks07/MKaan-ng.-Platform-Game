@@ -49,6 +49,7 @@ Toplu içerik değişikliği tek kayıttır.
 | Telaffuz aşaması, mikrofon | `docs/TELAFFUZ.md` | `js/telaffuz.js`, `js/game.js` |
 | Sarmaşık | `docs/SARMASIK.md` | `js/vine.js`, `js/game.js` |
 | Kelime Canavarı dövüşü (4. sınıf) | `docs/KELIME-CANAVARI.md` | `js/fight.js`, `js/game.js` |
+| Arka plan sahnesi, ateş atan canavar (4. sınıf) | `docs/ARKAPLAN-VE-ATES.md` | `js/arkaplan.js`, `js/ates.js`, `js/grades.js` |
 | Test, ekran görüntüsü | `tests/CLAUDE.md` | `tests/` |
 | Bir şey neden böyle? | `docs/gelistirmeler/README.md` | - |
 | Öğretmene anlatım | `README.txt` | - |
@@ -75,6 +76,8 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/entities.js` | Varlıklar, dünya, çarpışma, çizim (`Entities`, `World`) |
 | `js/school.js` | Okul binası ve Türk bayrağı |
 | `js/teacher.js` | Müzeyyen Hoca (4. sınıf) |
+| `js/arkaplan.js` | 4. sınıf bölüm manzaraları (`Arkaplan`) |
+| `js/ates.js` | 4. sınıf ateş atan canavarlar (`Ates`) |
 | `js/vine.js` | Sarmaşık: tuğla, tırmanma, tepe alanı |
 | `js/telaffuz.js` | Ses tanıma ile telaffuz (`Telaffuz`) |
 | `js/fight.js` | Kelime Canavarı çöp adam dövüşü (`Fight`) |

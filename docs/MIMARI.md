@@ -35,6 +35,8 @@
 | 14 | `js/entities.js` | `Entities`, `World` |
 | 15 | `js/school.js` | `Entities.School`, `Entities.drawTurkishFlag` ekler |
 | 15b | `js/teacher.js` | `Entities.Teacher`, `placeTeachers`, `drawTeacherPortrait` ekler |
+| 15b1 | `js/arkaplan.js` | `Arkaplan`; `World.prototype.drawBackground` sarmalar (4. sınıf manzaraları) |
+| 15b1a | `js/ates.js` | `Ates`; `World` (`populateMonsters`, `update`, `respawnPlayer`, `drawParticles`) ve `Enemy` / `Monster` `draw` sarmalar |
 | 15b2 | `js/vine.js` | `World` ve `Player` sarmalar, iki sınıfın bütün haritalarını uzatır |
 | 15c | `js/telaffuz.js` | `Telaffuz` |
 | 15d | `js/fight.js` | `Fight` |
@@ -44,6 +46,8 @@
 Sıra neden önemli: `js/stages.js` ve `js/sky.js` yükleme anında çalışır ve `js/sky.js`, `js/stages.js`'in yazdığı `regions` ile
 `gateCols` alanlarını kullanır. Okul ve bayrak, `World.fromLevel` ile `Flag` çiziminde çalışma anında aranır;
 yoksa oyun onlarsız sürer (okul yoksa bayrağa değmek bölümü bitirir).
+`js/arkaplan.js` ve `js/ates.js` yüklenirken `World` / `Entities`'i sarmalar: `js/entities.js`'ten sonra, `js/vine.js`'ten
+önce gelmelidir. Bölümde `bg` / `fire` alanı yoksa (5. sınıf) eski işleve dönerler (`docs/ARKAPLAN-VE-ATES.md`).
 
 ## Veri akışı
 

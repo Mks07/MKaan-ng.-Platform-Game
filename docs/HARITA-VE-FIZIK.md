@@ -7,6 +7,7 @@ Fizik sabitlerinin **değerleri yalnız bu belgede** ve `js/config.js`'te yazıl
 ```
 levels.js (elle, 15 satır) -> stages.js (3 aşama yan yana, 15 satır)
   -> sky.js (üste 12 satır = 27 satır; sağa okul alanı) -> vine.js (üste sarmaşık satırları) -> World.fromLevel
+4. sınıf: sky.js sonrası kopya -> grades.js (stretchLevel, addTeacherSpots, zorluk alanları)
 ```
 
 Dönüşüm yükleme anında, LEVELS üzerinde yerinde yapılır. `level.skyRows` dünyada `world.baseRow` olur:
@@ -77,6 +78,27 @@ Bölüme eklediği alanlar:
 3'lük `-` (Müzeyyen Hoca'nın bulutu) koyar; `regions` ve `gateCols` kaydırılır. Hoca her engelden en az 5 sütun uzaktadır.
 Gökyüzü yolunun boşluğuna denk gelirse yol köprüyle sürer. Yerler `lv.teacherSpots` içindedir.
 
+**Uzatma (`stretchLevel`):** 17-20. bölümler 13-16. haritaları yineler; `addTeacherSpots`'tan **önce** her aşamaya
+`max(6 x j, önceki bölümün aynı aşama genişliği - kendi genişliği)` sütun eklenir (j = 1..4, 17. bölümde 1).
+Eklenen sütunlar bölgeye yayılmış birkaç düz, temiz sütunun çoğaltılmasıdır: altında yalnız zemin, göğe kadar boş,
+iki yanı aynı yükseklikte, hareketli platformdan ve bayraktan uzak. Gökyüzü yolunun aralığında yalnız üstünde `-`
+olan sütun çoğaltılır (tahta uzar, boşluk genişlemez). Balon, yıldız, canavar çoğaltılmaz; `regions` ve `gateCols` kayar.
+Böylece hiçbir aşama bir önceki bölümünkinden kısa değildir.
+
+**Zorluk eğrisi (`buildLevels4`):** x = 0 (1. bölüm) .. 1 (20. bölüm), `lerp` ile doğrusal; azalmaz.
+
+| Alan | 1. bölüm -> 20. bölüm |
+|---|---|
+| `timeLimit` | hep `LEVEL_TIME_4` |
+| `bg` | `orman`, `sehir`, `bulut`, `deniz`, `col`, `kar`, `gunbatimi`, `gece` sırayla döner (`BGS`; `docs/ARKAPLAN-VE-ATES.md`) |
+| `music` | `lvl0` .. `lvl19` (`docs/SES-VE-MUZIK.md`) |
+| `fire.share` | 0,15 -> 0,40 (ateşçi olabilen canavarların oranı, en az 1) |
+| `fire.cooldown` | 4 -> 2,2 sn |
+| `monsterSpeed` | 0,5 -> 1,1 |
+
+Kelime ve soru sayıları (`wordCount`, `fillCount`, `buildCount`, `buildDistractors`, `mixed`): `docs/ICERIK-VE-KAYIT.md`.
+Canavar sayısı değişmez (ad listesi; aşağıda "Canavar yerleşimi").
+
 ## Fizik sabitleri (`CONFIG`)
 
 | Sabit | Değer | Sabit | Değer |
@@ -92,7 +114,9 @@ Gökyüzü yolunun boşluğuna denk gelirse yol köprüyle sürer. Yerler `lv.te
 | `CRUMBLE_DELAY` | 0,5 sn | `CRUMBLE_RESPAWN` | 3 sn |
 | `WRONG_COOLDOWN` | 1,5 sn | `POINTS_CORRECT` | 100 |
 | `BUBBLE_MAX_VX` | 110 px/s (`RUN_SPEED`'in yarısı) | | |
-| `POINTS_PER_SECOND` | 5 | `LEVEL_TIME` | 240 sn |
+| `POINTS_PER_SECOND` | 5 | `LEVEL_TIME` / `LEVEL_TIME_4` | 240 sn (5. sınıf) / 300 sn (4. sınıf) |
+| `FIRE_SPEED` | 150 px/s (ateşin yatay hızı) | `FIRE_WARN` | 0,5 sn (atmadan önce uyarı) |
+| `FIRE_LIFE` | 3 sn (ateşin en uzun ömrü) | `FIRE_MAX` | 8 (aynı anda en çok ateş) |
 | `BIG_W` x `BIG_H` | 28 x 35 | `POINTS_BONUS` / `POINTS_STAR` / `POINTS_VINE` | 200 / 10 / 100 |
 
 ## Çarpışma
@@ -116,6 +140,8 @@ Gökyüzü yolunun boşluğuna denk gelirse yol köprüyle sürer. Yerler `lv.te
 - `School` (`js/school.js`): 8 x 6 karo; `door`, `open`, `doorK`, `doorTarget`. Tabela `SCHOOL_NAMES` sabitidir
   (5. sınıf AZİMLİ ORTAOKULU, 4. sınıf AZİMLİ İLKOKULU). Bayrak oranları `flagImage` içindedir (2893 sayılı Kanun); değiştirme.
 - Kırılan tuğla 8 parçacık bırakır (`updateParticles`, `drawParticles`).
+- Ateş atan canavar ve ateş (4. sınıf, `js/ates.js`): yatay gider, katı karoda (`isSolid`) ya da `FIRE_LIFE` dolunca
+  söner, oyuncuya değince `takeHit`. Kurallar: `docs/ARKAPLAN-VE-ATES.md`.
 
 ## Canavar yerleşimi (`populateMonsters`)
 
@@ -129,5 +155,6 @@ Gökyüzü yolunun boşluğuna denk gelirse yol köprüyle sürer. Yerler `lv.te
 
 - Yatay: oyuncuyu yumuşak izler. Dikey: oyuncu ekranda 250-340 px arasındaysa kamera oynamaz (`cameraTargetY`).
   `snapCamera` anında yerleştirir; `maxCameraY` zemin görünümüdür.
-- Sıra: arka plan (paralaks), karolar, çöken bloklar, platformlar, dikenler, kapılar, okul, bayrak, canavarlar, balonlar,
-  parçacıklar, oyuncu (en üstte; okula girerken `drawPlayer` soldurur).
+- Sıra: arka plan (paralaks; 4. sınıfta `level.bg` sahnesi, `js/arkaplan.js`), karolar, çöken bloklar, platformlar,
+  dikenler, kapılar, okul, bayrak, canavarlar (ateşçide sırt tüpü ve uyarı halesi), balonlar, parçacıklar ve ateşler
+  (`drawParticles` sarmalanır), oyuncu (en üstte; okula girerken `drawPlayer` soldurur).
