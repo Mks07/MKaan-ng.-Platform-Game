@@ -46,6 +46,8 @@ Satır 0 en üsttedir. "Katı" sütunu oyuncu içindir (`isFullSolid`).
 - `fixBubbles`: balonun 2-4 satır altında kırılmaz dayanak (`#`, `S`, `C`) ister. Düz zemin genişliği tercihi
   5, 3, 1 karo (`TIERS`). Uymayan balon bölge içinde taşınır; taşınamayıp tuğlaya dayanan kalırsa o tuğlalar `S` olur.
   Ardından balonlar, yer varsa zeminin 4 satır üstüne (kafayla yetişilen en yüksek güvenli satır) alınır.
+- `Stages.findCheckpoints(level)`: kontrol noktalarının yeri (aşağıda "Kontrol noktası"). Haritaya karo yazmaz;
+  harita bütün dönüşümlerden sonra hazır olduğu için `World.fromLevel` çağırır.
 
 Bölüme eklediği alanlar:
 
@@ -119,6 +121,7 @@ Canavar sayısı değişmez (ad listesi; aşağıda "Canavar yerleşimi").
 | `FIRE_SPEED` | 150 px/s (ateşin yatay hızı) | `FIRE_WARN` | 0,5 sn (atmadan önce uyarı) |
 | `FIRE_LIFE` | 3 sn (ateşin en uzun ömrü) | `FIRE_MAX` | 8 (aynı anda en çok ateş) |
 | `BIG_W` x `BIG_H` | 28 x 35 | `POINTS_BONUS` / `POINTS_STAR` / `POINTS_VINE` | 200 / 10 / 100 |
+| `STREAK_LIFE` | 5 (art arda doğru cevapla +1 can; `docs/OYUN-AKISI.md`) | | |
 
 ## Çarpışma
 
@@ -136,8 +139,21 @@ Canavar sayısı değişmez (ad listesi; aşağıda "Canavar yerleşimi").
 - `safeSpot(geri)`: `t <= time - geri` olan en yeni kayıttan başlar, uygun değilse daha eskiye, sonra daha yeniye bakar.
 - `safePos` şunları ister: ayak ortasının altındaki karo hâlâ katı ya da `-` (kırılmış `=` ve çöken blok olmaz), gövde katı karoya
   girmez, yatayda 2,5 karo içinde diken, 3 karo içinde düşman (dost olmayan, ezilmemiş) yok, öğretmen bulutu değil,
-  kaydın x'i `spawn.x`'ten küçük değil (açılmış kapının gerisine dönülmez). Konum oyuncunun o anki boyuna göre: `x = cx - w/2`, `y = footY - h`.
-- Uygun kayıt yoksa `null`; `respawnPlayer` spawn'a koyar. `js/vine.js` ve `js/ates.js` sarmalayıcıları konumu geçirir.
+  kaydın x'i `spawn.x`'ten küçük değil (açılmış kapının ya da geçilmiş kontrol noktasının gerisine dönülmez). Konum oyuncunun o anki boyuna göre: `x = cx - w/2`, `y = footY - h`.
+- Uygun kayıt yoksa `null`; `respawnPlayer` spawn'a (başlangıç, son kontrol noktası ya da son açılan kapının sağı) koyar. `js/vine.js` ve `js/ates.js` sarmalayıcıları konumu geçirir.
+
+## Kontrol noktası (iki sınıf)
+
+- Her aşamada bir tane, aşamanın ortasına en yakın uygun sütunda (`Stages.findCheckpoints`). Yer bulunamayan aşama atlanır
+  (bugün 16 + 20 bölümün hepsinde her aşamada var; test denetler).
+- Uygun sütun: asıl haritada (gökyüzü satırları değil) yukarıdan ilk dolu karo `#` ya da `S` (kırılır `=`, çöken blok, hamburger değil);
+  üstündeki 3 satır boş; iki yanda 3'er sütun aynı yükseklikte zemin (olmazsa 2'şer). Yakınında olmaz: diken, çöken blok, kapı, sarmaşık,
+  hamburger, başlangıç (3 sütun), hareketli platform yolu, öğretmen bulutu (5 sütun), bayrak ve okul alanı. Bölgenin ilk ve son 4 sütununa konmaz.
+- `World.updateCheckpoints`: oyuncunun ortası direği geçince (`x` yeter; gökyüzünden geçmek de sayılır) açılır, `world.spawn` direğin dibine
+  taşınır, yalnız ileri. Game `checkpointHit` ile `Sound.collect` çalar; dünya "Kontrol noktası!" yazısı ve kıvılcım bırakır.
+- Aşama bitince `phaseDone` spawn'ı kapının sağına alır, o da yalnız ileri. Böylece düşen oyuncu en geriye son geçilen kontrol noktasına ya da kapıya döner.
+- Görünüş (`drawCheckpoints`): ince ahşap direk, tepede küçük fener, çatal kuyruklu flama. Kapalıyken flama dipte ve gri, fener sönük;
+  açılınca flama tepeye kalkar, yeşil-sarı olur, fener yanar. Katı değildir, çarpışma yok. Çizim sırası kapılardan hemen sonra.
 
 ## Varlıklar (`js/entities.js`)
 

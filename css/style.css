@@ -329,6 +329,10 @@ button {
 .hud-target.hint { border-color: #f2545b; background: #fff0f0; color: #b0141c; }
 .hud-target.flag { border-color: #3cbf5c; background: #eaffef; color: #1f7a36; animation: pulse 1s ease infinite; }
 .hud-target.pop { animation: popIn 0.25s ease; }
+/* Dokununca okunan hedef: yalnız bu kutu dokunma alır (#hud pointer-events: none) */
+.hud-target.speakable { pointer-events: auto; cursor: pointer; }
+.hud-target.speakable:active { transform: translateY(2px); }
+.hud-target .t-speak { font-size: 0.62em; opacity: 0.9; align-self: center; }
 
 /* ---------- Dokunmatik butonlar ---------- */
 #touch-controls {
@@ -533,6 +537,8 @@ html.h-520, :where(html.h-520) body { font-size: 15px; }
 .lv-cell.s2 { background: #ffe38a; color: #7a5300; }
 .lv-cell.s3 { background: #ffc928; color: #5c3d00; }
 .lv-cell.locked { background: #f3f4f8; }
+.lv-cell .lv-fall { display: block; font-size: 10px; font-weight: 700; color: #c0392b; line-height: 1; }
+.report-table .r-words { font-size: 12px; min-width: 140px; max-width: 220px; color: #55607f; }
 .btn-tiny { min-height: 32px; min-width: 0; padding: 4px 12px; font-size: 14px; border-radius: 10px; }
 .report-note { margin: 10px 0 0; font-size: 14px; color: #55607f; }
 .panel-menu { width: min(860px, calc(96 * var(--vw))); }

@@ -93,6 +93,7 @@ aynı değildir, tempo en az 12 farklıdır; sonraki bölümler biraz daha hızl
   - Kelime Canavarı dövüşünde `trackFor(ünite)`, canavarın canı 30'a inince 1,2 kat hızlı.
   - Duraklatma, telaffuz, bölüm sonu ve oyun bittide sessiz; diğer ekranlarda `menu`.
 - Sesli okuma sırasında müzik kısılır (`Music.duck`); bitince açılır, bitiş olayı gelmezse süreyle açılır.
+  Art arda okumada (`Sound.speakSeq`, telaffuz: normal + yavaş) süre bütün parçaların toplamıdır; kesilen eski okumanın bitişi müziği açmaz.
 - Sekme gizlenince susar.
 
 ## Ayarlar

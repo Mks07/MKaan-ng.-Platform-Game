@@ -889,6 +889,8 @@
     this.safe = [];           // çukura düşünce dönülecek güvenli yerler: { t, cx, footY } (recordSafe)
     this.safeT = -1;          // son kayıt zamanı
     this.groundFor = 0;       // oyuncunun karo zeminde kesintisiz durduğu süre (s)
+    this.checkpoints = [];    // aşama ortasındaki kontrol noktaları (updateCheckpoints)
+    this.checkpointHit = null; // bu karede açılan kontrol noktası (Game ses çalar ve sıfırlar)
   }
 
   World.fromLevel = function (level) {
@@ -987,6 +989,13 @@
     }
     w.gates = Object.keys(gcols).map(function (k) { return gcols[k]; }).sort(function (a, b) { return a.col - b.col; });
     w.gateOpenCols = {};
+
+    // Kontrol noktaları (yer js/stages.js findCheckpoints): x direğin sütunu, footY zemin
+    if (window.Stages && typeof window.Stages.findCheckpoints === "function" && level && level.regions) {
+      w.checkpoints = window.Stages.findCheckpoints(level).map(function (k) {
+        return { region: k.region, col: k.col, row: k.row, x: k.col * T, footY: (k.row + 1) * T, on: false, k: 0 };
+      });
+    }
 
     w.player = new Player(w.spawn.x, w.spawn.y);
     w.snapCamera();
@@ -1285,6 +1294,88 @@
     return null;
   };
 
+  // --- Kontrol noktası (aşama ortasındaki flama) ---
+  // Oyuncunun ortası direği geçince açılır; spawn oraya taşınır (yalnız ileri). safePos spawn'ın gerisini kabul etmediği
+  // için düşünce ya kontrol noktasından sonraki güvenli kayda ya da kontrol noktasına dönülür.
+  World.prototype.checkpointSpawn = function (k) {
+    return { x: k.x + (T - C.PLAYER_W) / 2, y: k.footY - C.PLAYER_H };
+  };
+
+  World.prototype.updateCheckpoints = function (dt) {
+    var p = this.player;
+    for (var i = 0; i < this.checkpoints.length; i++) {
+      var k = this.checkpoints[i];
+      if (k.on) { k.k = Math.min(1, k.k + dt * 1.6); continue; }
+      if (!p || p.fellOut || this.entering || p.x + p.w / 2 < k.x + T / 2) continue;
+      k.on = true;
+      var s = this.checkpointSpawn(k);
+      if (s.x > this.spawn.x) this.spawn = s;
+      this.checkpointHit = k;
+      this.addPopup(k.x + T / 2, k.footY - T * 2.6, "Kontrol noktası!", "#7CF0C8");
+      for (var j = 0; j < 10; j++) {                 // kıvılcım
+        var a = j / 10 * Math.PI * 2;
+        this.particles.push({ x: k.x + T / 2, y: k.footY - T * 1.9, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 - 120,
+          rot: a, vr: 6, size: 6, life: 0.7, color: j % 2 ? "#FFD23F" : "#3FD6A6" });
+      }
+    }
+  };
+
+  // Özgün çizim: ince ahşap direk, tepesinde küçük fener; direkte çatal kuyruklu flama.
+  // Kapalıyken flama direğin dibinde ve soluk; açılınca yukarı kalkar, renklenir, fener yanar.
+  World.prototype.drawCheckpoints = function (ctx) {
+    var minX = this.camera.x - 2 * T, maxX = this.camera.x + C.WIDTH + T, t = this.time;
+    for (var i = 0; i < this.checkpoints.length; i++) {
+      var k = this.checkpoints[i];
+      if (k.x < minX || k.x > maxX) continue;
+      var px = k.x + T / 2 - 2, base = k.footY, top = base - T * 2.1, e = k.on ? 1 - Math.pow(1 - k.k, 3) : 0;
+      ctx.save();
+      // taban taşı
+      ctx.fillStyle = "#7A6A58";
+      rrect(ctx, px - 8, base - 6, 20, 6, 3); ctx.fill();
+      // direk
+      ctx.fillStyle = "#8A5A2E";
+      ctx.fillRect(px, top, 4, base - top - 4);
+      ctx.fillStyle = "rgba(255,255,255,0.25)";
+      ctx.fillRect(px, top, 1.5, base - top - 4);
+      // flama: kapalıyken aşağıda, açılınca tepeye kalkar ve dalgalanır
+      var fy = base - 22 - e * (base - top - 32), wave = Math.sin(t * 6 + i) * (2 + e * 2);
+      ctx.beginPath();
+      ctx.moveTo(px + 4, fy);
+      ctx.quadraticCurveTo(px + 16, fy + 1 + wave * 0.5, px + 30, fy + 2 + wave);
+      ctx.lineTo(px + 20, fy + 9 + wave * 0.6);
+      ctx.lineTo(px + 30, fy + 16 + wave);
+      ctx.quadraticCurveTo(px + 16, fy + 17 + wave * 0.5, px + 4, fy + 18);
+      ctx.closePath();
+      ctx.fillStyle = k.on ? "#21B88A" : "#A9B3BC";
+      ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = k.on ? "#0E6B50" : "#6E7882"; ctx.stroke();
+      // flamanın üstünde sarı şerit (açıkken)
+      if (k.on) {
+        ctx.beginPath();
+        ctx.moveTo(px + 4, fy + 7);
+        ctx.quadraticCurveTo(px + 14, fy + 8 + wave * 0.5, px + 22, fy + 9 + wave * 0.6);
+        ctx.lineWidth = 3; ctx.strokeStyle = "#FFD23F"; ctx.stroke();
+      }
+      // fener
+      var lx = px + 2, ly = top - 6;
+      if (k.on) {
+        var glow = 0.35 + 0.15 * Math.sin(t * 5 + i);
+        var g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 26);
+        g.addColorStop(0, "rgba(255,220,120," + glow + ")");
+        g.addColorStop(1, "rgba(255,220,120,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(lx, ly, 26, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#4A3A2A";
+      ctx.fillRect(lx - 6, ly - 9, 12, 3);
+      ctx.fillRect(lx - 5, ly + 6, 10, 3);
+      rrect(ctx, lx - 4.5, ly - 6, 9, 12, 2);
+      ctx.fillStyle = k.on ? "#FFE58A" : "#5C6670"; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = "#4A3A2A"; ctx.stroke();
+      ctx.restore();
+    }
+  };
+
   // Balon yalnızca oyuncu TAM ALTINDAN zıplayıp kafasını çarptığında seçilir:
   //  - oyuncu yukarı çıkıyor olmalı, gövdesinin ortası balonun ortasından aşağıda olmalı
   //  - zıplamaya balonun altından başlamış olmalı (koşarak/basamak çıkarken yandan
@@ -1373,6 +1464,7 @@
     for (i = 0; i < this.enemies.length; i++) if (this.enemies[i].alive) alive.push(this.enemies[i]);
     this.enemies = alive;
     this.recordSafe(dt);
+    this.updateCheckpoints(dt);
 
     for (i = 0; i < this.teachers.length; i++) this.teachers[i].update(dt, this);
     for (i = 0; i < this.bubbles.length; i++) this.bubbles[i].update(dt, this);
@@ -1639,6 +1731,7 @@
     for (i = 0; i < this.platforms.length; i++) if (vis(this.platforms[i])) this.platforms[i].draw(ctx);
     this.drawSpikes(ctx);
     this.drawGates(ctx);
+    this.drawCheckpoints(ctx);
     if (this.school && vis(this.school)) this.school.draw(ctx);
     if (this.flag && vis(this.flag)) this.flag.draw(ctx);
     for (i = 0; i < this.teachers.length; i++) if (vis(this.teachers[i])) this.teachers[i].draw(ctx);

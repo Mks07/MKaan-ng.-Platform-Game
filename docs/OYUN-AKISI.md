@@ -64,7 +64,7 @@ Tema bul, `World.fromLevel`, `checkWorld`, balonları `level.regions` ile `phase
 `run` alanları: `index`, `level`, `theme`, `color`, `world`, `phases`, `phase`, `phaseBubbles`, `assign`;
 aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sentences`, `sIndex`, `built`;
 `learned`, `lives`, `score`, `errors`, `timeLimit`, `timeLeft`, `hintTimer`, `hintText`, `noticeTimer`, `noticeText`,
-`allFound`, `resolved`, `wrongLock`.
+`allFound`, `resolved`, `wrongLock`, `falls` (çukura düşme), `wrongWords` (bu denemede yanlış yapılan `en`).
 
 ## Üç aşama (`setupPhase`, `handleBubble`)
 
@@ -85,6 +85,13 @@ aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sent
   seçildikleri yerde kalır. Dizi en dar olanıdır; eşitlikte oyuncuya yakın olan seçilir. Yayılmayı arazi sınırlar
   (düz parçalar kısa); ölçüm `sentenceSpanTests`.
 - Aşama 2 ya da 3'te uygun soru kalmazsa aşama atlanır (`phaseDone`).
+- **Yanlış kelimeleri tekrar** (`reviewTargets`, `noteWord`): aşama 1 ve 2'de yanlış yapılan kelime (sorulan hedef ya da
+  boşluğun cevabı) `SaveData.wrongWord` ile kayda yazılır (sınıfın kendi kaydı). Sonraki bir bölümün aşama 1'inde, tekrar bekleyen
+  kelimeler hedeflerin 1-2 tanesinin yerine geçer: hedef sayısı değişmez, 3'ten az hedefte tekrar yok, 6 ve üstünde en çok 2.
+  Kelime, kaydedildiği bölümün temasından alınır (`tr`, `emoji` o kelimenindir; kopyada `review` = o bölümün id'si);
+  o bölümün kendisinde ve bu temanın bir kelimesiyle `en` ya da `tr` çakışırsa sorulmaz. HUD'da alt satırda "🔁 Tekrar".
+  Doğru bilinince `SaveData.rightWord` tekrar listesinden düşürür; aynı denemede yanlış yapılmışsa düşürmez.
+- Çukura düşmeler `run.falls` içinde sayılır, bitince ya da kaybedince `recordAttempt` bölüm başına kayda yazar.
 - `fillBubbles` altında zemin olan balonlara öncelik verir, artan balonları gizler.
 
 **Aşama bitince (`phaseDone`):** `openGate(k)`; kontrol noktası kapının 2 sütun sağı (en alttaki iki satırın zemin
@@ -103,13 +110,17 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 
 | Sonuç | Etki |
 |---|---|
-| Doğru (`markRight`) | `POINTS_CORRECT` puan (aşama 3'te her kelime için), sesli okuma |
-| Yanlış (`markWrong`) | can -1, `errors` +1, 2 sn doğru cevap ipucu, `WRONG_COOLDOWN` bekleme (`wrongLock`) |
+| Doğru (`markRight`) | `POINTS_CORRECT` puan (aşama 3'te her kelime için), sesli okuma, seri +1 (`streakLife`) |
+| Yanlış (`markWrong`) | can -1, `errors` +1, 2 sn doğru cevap ipucu, `WRONG_COOLDOWN` bekleme (`wrongLock`), seri 0 |
 
 ## Can, puan, yıldız
 
 - Can kaybı: yanlış balon; canavar, diken ya da canavar ateşi (4. sınıf; `takeHit`, sonra `INVULN`); çukur (`fellOut`, sonra `respawnPlayer(world.safeSpot(RESPAWN_BACK))`).
-- Çukura düşen oyuncu yaklaşık `RESPAWN_BACK` oyun saniyesi önceki güvenli yerden devam eder (iki sınıf; kurallar `docs/HARITA-VE-FIZIK.md`, "Düşünce dönüş"). Uygun yer yoksa başlangıçtan ya da son açılan kapının sağından.
+- Çukura düşen oyuncu yaklaşık `RESPAWN_BACK` oyun saniyesi önceki güvenli yerden devam eder (iki sınıf; kurallar `docs/HARITA-VE-FIZIK.md`, "Düşünce dönüş"). Uygun yer yoksa başlangıçtan, son geçilen kontrol noktasından ya da son açılan kapının sağından (hangisi en ilerideyse; "Kontrol noktası" aynı belgede).
+- Can kazanma (`streakLife`, iki sınıf ve Müzeyyen Hoca): bölüm içinde art arda `STREAK_LIFE` doğru balon (`markRight`; eşleştirme, boşluk,
+  cümlenin her kelimesi) +1 can verir; can `lives0(level)` değerini aşmaz. Her ödülde seri sıfırlanır, can doluysa can verilmez ama seri yine
+  sıfırlanır. Yanlış balon seriyi sıfırlar; canavar, diken, çukur sıfırlamaz. Gökyüzü bonusu, sarmaşık ve telaffuz seriye girmez; Kelime Canavarı
+  dövüşünde yoktur. Kazanınca `Sound.grow` ve oyuncunun üstünde "+1 ❤️" yazısı (`addPopup`); HUD canı hemen gösterir.
   Ateş: `docs/ARKAPLAN-VE-ATES.md`; okula girerken ve duraklatmada zarar vermez.
 - Süre bölümün tamamı içindir (üç aşama birlikte): 5. sınıf `LEVEL_TIME`, 4. sınıf `LEVEL_TIME_4` (`run.timeLimit`,
   değerler `docs/HARITA-VE-FIZIK.md`). Müzeyyen Hoca'da süre yoktur.
@@ -162,6 +173,11 @@ sahne bitince ve `startLevel`'da geri açılır.
 - Can: `LIVES`; 4. sınıfta `LIVES_LATE_FROM`. bölümden başlayarak `LIVES_LATE` (`level.lives`, `buildLevels4`); Müzeyyen Hoca girişinde `HOCA_LIVES` (`lives0(level)`). Kelime Canavarı dövüşü `FIGHT_LIVES`. Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
 - `target.key` değişmedikçe şerit yeniden çizilmez (`hudCache`). Metin 26 karakteri geçince `long`, 46'yı geçince `xlong`.
 - Süre yalnız süreli bölümde görünür; son 10 saniyede uyarı rengi.
+- **Hedefi dinleme**: soru kutusu (`kind: "ask"`) 🔊 gösterir; dokununca / tıklanınca `say` okunur (`renderTarget`).
+  Cevabı vermesin diye okunan: Bul (Türkçe → İngilizce) ve sarmaşıkta Türkçe kelime (`tr-TR`), Find'da İngilizce kelime,
+  Boşluk Doldurma'da boşluklu İngilizce cümle (boşluk "..."), Cümle Kurma'da cümlenin Türkçesi. İpucu ve bildirimde okuma yok.
+  Yalnız bu kutu dokunma alır (`#hud` `pointer-events: none`); kutu odaklanmaz, klavye girdisi etkilenmez. Ses kapalıysa ya da
+  speechSynthesis yoksa 🔊 görünmez, dokunma sessizdir.
 - Bölüm sonu listesinde `learned` (kelimeler ve cümleler) sesli okuma butonuyla gösterilir.
 
 ## Girdi

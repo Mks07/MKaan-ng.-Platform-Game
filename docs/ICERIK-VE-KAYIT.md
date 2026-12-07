@@ -110,13 +110,18 @@ Oyundaki süre `js/stages.js`'ten gelir: bütün bölümlerde `LEVEL_TIME` (`doc
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
 | `kelimeKosusu.yenilik.` + sınıf + `.` + ad | öğrencinin (ya da Müzeyyen Hoca'nın) gördüğü son yenilik id'si (`js/game.js` yazar) |
 
-Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, gun }`
-(`stars`, `best`, `tries` bölüm id'sine göre; tarihler ISO metni; `gun`: `{ tarih: "YYYY-AA-GG", dev: { cihaz: saniye } }` günlük oyun süresi).
+Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, gun, yanlis }`
+(`stars`, `best`, `tries`, `falls` bölüm id'sine göre; `falls` çukura düşme sayısı; tarihler ISO metni; `gun`: `{ tarih: "YYYY-AA-GG", dev: { cihaz: saniye } }` günlük oyun süresi).
 
 - Anahtar listedeki özgün yazımdır: **listede ad yazımı değişirse eski kayıt görünmez olur.**
 - `sanitize` tanımadığı alanı atar. `sound` öğrenci kaydından değil ortak anahtardan okunur.
 - `setLevelResult` en iyi yıldız ve puanı tutar, sonraki bölümü açar.
 - `recordAttempt` bitirince ve kaybedince çağrılır; haritaya çıkmak ya da yeniden başlatmak deneme sayılmaz.
+  Denemedeki düşme sayısını cihaz sayacına bölüm başına ekler (`dev[cihaz].falls`).
+- `yanlis`: yanlış yapılan kelimeler, `en` -> `{ n: toplam yanlış, k: 1 tekrar bekliyor / 0 doğru bildi, lv: bölüm id, t: ISO }`.
+  En çok 30 kelime (`MAX_WORDS`); fazlasında önce tekrar bekleyenler, sonra yeni tarihliler kalır. Kayıt sınıfa göre ayrı olduğu
+  için liste de sınıfa göredir. `wrongWord`, `rightWord`, `reviewWords`; oyundaki kullanımı `docs/OYUN-AKISI.md`. Alanı olmayan
+  eski kayıt boş liste alır.
 - Kayıt önce tarayıcıda tutulur; sitede veritabanıyla eşitlenir (`docs/ORTAK-KAYIT.md`).
 
 **Tema değişikliğinin etkisi:** kayıt bölüm id'siyle tutulur; bir bölümün teması değişince eski yıldız o id'de kalır.
@@ -124,6 +129,8 @@ Kayıt: `{ unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlaye
 ## Rapor
 
 `showReport` (`js/game.js`) her sınıfın öğrencileri için `SaveData.loadUser` okur (liste boşsa bu cihazda kaydı
-olanlar); `UI.showReport` sınıf sekmelerini, `renderReport` tabloyu kurar, `summarize` toplar. CSV iki sınıfı birlikte içerir.
+olanlar); `UI.showReport` sınıf sekmelerini, `renderReport` tabloyu kurar, `summarize` toplar. Satırda "Düşme" (toplam) ve "Zorlandığı kelimeler" (`hardWords`:
+`yanlis` içinden en çok yanlış yapılan 5 kelime, "kelime (n)", tekrar bekleyen 🔁) sütunları; bölüm hücresinde düşme varsa `↓n` (`.lv-fall`).
+CSV ayrıca "Düşme", "Zorlandığı kelimeler" ve bölüm başına "Bn düşme" sütunlarını taşır. CSV iki sınıfı birlikte içerir.
 Öneriler sekmesi (`renderFeedback`): sunucudaki öneriler; CSV'ye girmez.
 Listede olmayan öğrencinin satırında "Sil" vardır (`removeUser`). `downloadCSV`: `;` ayraç, UTF-8 BOM (Türkçe Excel). Sıfırlama: satır butonu, onay, `SaveData.resetUser`.

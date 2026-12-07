@@ -1155,9 +1155,91 @@
   // Söz zincirlerinin ilerlemesi için n mikro görev bekler
   function wait(n) { var q = Promise.resolve(); for (var i = 0; i < n; i++) q = q.then(function () { }); return q; }
 
+  // Sahte speechSynthesis: okunanlar "metin@hız" olarak spoken'a yazılır; endSpeech() bekleyen okumaları bitirir
+  var spoken = [], speakPend = [], realSS = null, realUtt = null, realSound = true;
+  function endSpeech() { var q = speakPend; speakPend = []; q.forEach(function (u) { if (u.onend) u.onend({}); }); }
+  function fakeSpeech(on) {
+    if (on) {
+      realSS = Object.getOwnPropertyDescriptor(window, "speechSynthesis"); realUtt = window.SpeechSynthesisUtterance; realSound = Sound.enabled;
+      spoken = []; speakPend = [];
+      var ss = { speaking: false, getVoices: function () { return []; },
+        speak: function (u) { spoken.push(u.text + "@" + u.rate); speakPend.push(u); },
+        cancel: function () { var q = speakPend; speakPend = []; q.forEach(function (u) { if (u.onerror) u.onerror({ error: "canceled" }); }); } };
+      Object.defineProperty(window, "speechSynthesis", { value: ss, configurable: true, writable: true });
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      Sound.enabled = true;
+    } else {
+      if (realSS) Object.defineProperty(window, "speechSynthesis", realSS); else delete window.speechSynthesis;
+      window.SpeechSynthesisUtterance = realUtt; Sound.enabled = realSound;
+    }
+  }
+
+  // Okuma desteği: telaffuz öncesi normal + yavaş okuma, okurken mikrofon açılmaz, 🔊 / 🐢 düğmeleri,
+  // HUD hedef kutusuna dokununca okuma, ses kapalıyken ve speechSynthesis yokken sessizlik
+  function readTests() {
+    function $(id) { return document.getElementById(id); }
+    var o = [], started = 0;
+    function Fake() { this.start = function () { started++; }; this.abort = function () { }; }
+    fakeSpeech(true);
+    Grades.set(4);
+    Telaffuz._force(true, Fake);
+    Game.startLevel(0);
+    var run = Game.run; run.world.enemies = []; run.world.shots = [];
+    run.phase = 2; run.sIndex = run.sentences.length; run.timeLeft = 100; Game._test.openFlag();
+    for (var f = 0; f < 200 && Game.state === "playing"; f++) step(1);
+    var w = run.speech.words[0].en;
+    o.push("once=" + (spoken.join(",") === w + "@0.9," + w + "@0.6"));
+    $("speech-mic").click();
+    o.push("okurken mikrofon=" + started + "/" + $("speech-mic").disabled);
+    endSpeech();
+    o.push("okuma bitince=" + started + "/" + run.speech.busy);
+    Telaffuz.abort();
+    o.push("dugmeler=" + !!($("speech-hear") && $("speech-slow")));
+    return wait(12).then(function () {
+      spoken = [];
+      $("speech-slow").click(); $("speech-hear").click(); endSpeech();
+      o.push("yavas/normal=" + spoken.join(",").replace(new RegExp(w, "g"), "W"));
+      $("speech-map").click();
+      // HUD hedef kutusu (5. sınıf, Kelime Eşleştirme)
+      Grades.set(5); Telaffuz._force(false);
+      Game.startLevel(0);
+      var r = Game.run; r.world.enemies = []; r.world.shots = []; step(3); r.noticeTimer = 0; r.hintTimer = 0; step(2);
+      var box = $("hud-target"), q = r.targets[r.qIndex], want = r.dir === "tr2en" ? q.tr : q.en;
+      o.push("hedef=" + box.classList.contains("speakable") + "/" + !!box.querySelector(".t-speak") + " dokunma=" + getComputedStyle(box).pointerEvents + "/" + getComputedStyle($("hud")).pointerEvents);
+      spoken = []; box.click();
+      o.push("tik=" + (spoken.length === 1 && spoken[0].indexOf(want + "@") === 0));
+      Game._test.setupPhase(1); r.noticeTimer = 0; r.hintTimer = 0; step(2); spoken = []; box.click();
+      o.push("bosluk=" + (spoken.length === 1 && spoken[0].indexOf("...") >= 0 && spoken[0].indexOf("___") < 0));
+      r.hintText = "deneme ipucu"; r.hintTimer = 2; step(1); spoken = []; box.click();
+      o.push("ipucu=" + box.classList.contains("speakable") + "/" + spoken.length);
+      r.hintTimer = 0; r.phase = 0; step(2);
+      // Ses kapalı: okuma yok, simge yok
+      Sound.enabled = false; spoken = [];
+      UI.showHUD(true, r.color); step(2); box.click();
+      o.push("ses kapali=" + spoken.length + "/" + box.classList.contains("speakable"));
+      Grades.set(4); Telaffuz._force(true, Fake); started = 0;
+      Game.startLevel(1); run = Game.run; run.world.enemies = []; run.world.shots = [];
+      run.phase = 2; run.sIndex = run.sentences.length; Game._test.openFlag();
+      for (f = 0; f < 200 && Game.state === "playing"; f++) step(1);
+      $("speech-mic").click();
+      o.push("ses kapali telaffuz=" + spoken.length + "/" + started);
+      Telaffuz.abort(); $("speech-map").click();
+      // speechSynthesis yok: hata yok
+      Sound.enabled = true;
+      Object.defineProperty(window, "speechSynthesis", { value: undefined, configurable: true, writable: true });
+      var hata = 0;
+      try { Sound.speak("apple"); Sound.speakSeq([{ text: "a" }, { text: "b", rate: 0.6 }], function () { hata--; }); hata++; } catch (e) { hata = 99; }
+      o.push("yok=" + Sound.canSpeak() + "/" + hata);
+      fakeSpeech(false); Telaffuz._force(null, null); Grades.set(5);
+      log("okuma destegi: " + o.join(" "));
+      return wait(12);
+    });
+  }
+
   // Telaffuz: kelime seçimi, karşılaştırma, sahte tanıyıcıyla bütün akış
   function speechTests() {
     var o = [], bad = [], few = 99;
+    fakeSpeech(true); // okuma bitmeden mikrofon açılmaz: mic() okumayı bitirir
     Grades.set(4);
     Telaffuz._force(null);
     log("telaffuz ayari: " + (Telaffuz.enabled === CONFIG.SPEECH_STAGE));
@@ -1189,7 +1271,7 @@
     }
     Telaffuz._force(true, Fake);
     function $(id) { return document.getElementById(id); }
-    function mic(r) { next = [r]; $("speech-mic").click(); return wait(12); }
+    function mic(r) { next = [r]; $("speech-mic").click(); endSpeech(); return wait(12); }
     function begin(i) {
       Game.startLevel(i);
       var run = Game.run; run.world.enemies = []; run.world.shots = [];
@@ -1234,7 +1316,7 @@
       I.reset();
       o.push("kayit=" + SaveData.load().say["12"]);
       run = begin(2);
-      next = ["wait"]; $("speech-mic").click();
+      next = ["wait"]; $("speech-mic").click(); endSpeech();
       o.push("dinlerken=" + $("speech-mic").disabled);
       $("speech-map").click();
       return wait(12);
@@ -1244,6 +1326,7 @@
       Grades.set(5); Game.startLevel(0); Game._test.openFlag();
       o.push("5. sinif=" + !!Game.run.speech + "/" + Game.run.allFound);
       Telaffuz._force(null, null);
+      fakeSpeech(false);
       log("telaffuz kayit: " + o.join(" "));
       SaveData.reset();
     });
@@ -1436,6 +1519,7 @@
     Grades.set(5); Game.startLevel(0);
     var run = Game.run, w = run.world, p = w.player, i;
     w.enemies = []; w.shots = []; w.spikes = [];
+    w.checkpoints = []; // kontrol noktası spawn'ı taşımasın (checkpointTests ayrıca sınar)
     var fr = Math.round((w.spawn.y + p.h) / T), sc = Math.floor((w.spawn.x + p.w / 2) / T), cols = [];
     for (i = sc; i < w.cols && cols.length < 16; i++) {
       if (w.isFullSolid(i, fr) && !w.crumbleAt[i + "," + fr] && !w.isSolid(i, fr - 1) && !w.isSolid(i, fr - 2)) cols.push(i);
@@ -1475,6 +1559,180 @@
     log("dusunce donus: " + o.join(" "));
   }
 
+  // Kontrol noktası (Stages.findCheckpoints, World.updateCheckpoints): her aşamada bir tane, sağlam zeminde;
+  // geçince spawn ilerler (yalnız ileri), düşünce eski kayıt yoksa ona dönülür, kapı açılınca spawn kapıya geçer.
+  function checkpointTests() {
+    var o = [];
+    [5, 4].forEach(function (g) {
+      Grades.set(g);
+      var full = 0, sky = 0, weak = 0, spike = 0, edge = 0, out = 0;
+      LEVELS.forEach(function (lv, i) {
+        Game.startLevel(i);
+        var w = Game.run.world, cps = w.checkpoints || [];
+        if (cps.length === lv.regions.length) full++;
+        cps.forEach(function (k) {
+          var reg = lv.regions[k.region];
+          if (k.row < w.baseRow) sky++;
+          if (["#", "S"].indexOf(w.tiles[k.row + 1][k.col]) < 0 || w.crumbleAt[k.col + "," + (k.row + 1)]) weak++;
+          if (w.spikes.some(function (s) { return Math.abs(s.col - k.col) <= 3; })) spike++;
+          for (var d = -2; d <= 2; d++) if (!w.isFullSolid(k.col + d, k.row + 1) || w.isSolid(k.col + d, k.row)) { edge++; break; }
+          if (k.col < reg.start || k.col > reg.end) out++;
+        });
+      });
+      o.push("sinif" + g + "=" + full + "/" + LEVELS.length + " gok=" + sky + " zayif=" + weak + " diken=" + spike + " kenar=" + edge + " disarda=" + out);
+    });
+    Grades.set(5); Game.startLevel(0);
+    var run = Game.run, w = run.world, p = w.player, k = w.checkpoints[0], k1 = w.checkpoints[1];
+    w.enemies = []; w.shots = [];
+    var sp0 = w.spawn.x;
+    function standAt(col, kk, n) { p.x = col * T + (T - p.w) / 2; p.y = kk.footY - p.h; p.vx = p.vy = 0; I.reset(); step(n); run.timeLeft = run.timeLimit; }
+    standAt(k.col - 2, k, 5);
+    var before = k.on;
+    standAt(k.col + 1, k, 5);
+    var cs = w.checkpointSpawn(k);
+    o.push("gecince=" + before + "/" + k.on + " spawn=" + (Math.abs(w.spawn.x - cs.x) < 0.01 && w.spawn.x > sp0));
+    // Düşüş: gerideki kayıt geçmez, kontrol noktasına dönülür
+    w.safe = [{ t: w.time - 11, cx: k.x - 3 * T + T / 2, footY: k.footY }];
+    var L0 = run.lives;
+    p.y = w.pixelHeight + 200; step(2);
+    o.push("dusus=" + (run.lives - L0) + "/" + (Math.abs(p.x - cs.x) < 0.01 && Math.abs(p.y + p.h - k.footY) < 3));
+    // Yalnız ileri: spawn daha ilerideyken açılan kontrol noktası spawn'ı geri almaz
+    var far = { x: w.spawn.x + 50 * T, y: w.spawn.y };
+    w.spawn = far; k.on = false; standAt(k.col + 1, k, 3);
+    o.push("ileri=" + (w.spawn === far));
+    w.spawn = { x: cs.x, y: cs.y };
+    // Aşama bitince (phaseDone) spawn kapının sağına geçer; sonra 2. aşamanın kontrol noktası
+    run.qIndex = run.targets.length - 1;
+    var want = run.assign.filter(function (a) { return a.word && a.word.en === run.targets[run.qIndex].en; })[0];
+    w.touchingBubble = function () { return want.bubble; }; step(1); delete w.touchingBubble;
+    var gx = (LEVELS[0].gateCols[0] + 2) * T + (T - CONFIG.PLAYER_W) / 2;
+    o.push("asama=" + run.phase + "/" + (Math.abs(w.spawn.x - gx) < 0.01));
+    standAt(k1.col + 1, k1, 3);
+    o.push("ikinci=" + k1.on + "/" + (Math.abs(w.spawn.x - w.checkpointSpawn(k1).x) < 0.01));
+    Game.quitToMap && Game.quitToMap();
+    log("kontrol noktasi: " + o.join(" "));
+  }
+
+  // Art arda STREAK_LIFE doğru +1 can (Game streakLife); yanlış sıfırlar; can lives0'ı aşmaz
+  function streakTests() {
+    var o = [], N = CONFIG.STREAK_LIFE;
+    Grades.set(5); Game.startLevel(15);
+    var run = Game.run, w = run.world, max = run.lives;
+    w.enemies = []; w.shots = [];
+    function expected() {
+      if (run.phase === 0) return run.targets[run.qIndex].en;
+      if (run.phase === 1) return run.fillQs[run.fIndex].a;
+      return run.sentences[run.sIndex].tokens[run.built];
+    }
+    function val(a) { return run.phase === 2 ? a.token : (a.word && a.word.en); }
+    function hit(right) {
+      var e = expected();
+      var a = run.assign.filter(function (x) {
+        return x.bubble.state === "idle" && run.resolved.indexOf(x.bubble) < 0 && (right ? val(x) === e : val(x) !== e);
+      })[0];
+      w.touchingBubble = function () { return a.bubble; };
+      w.player.invuln = 5;
+      step(1);
+      delete w.touchingBubble;
+      if (!right) step(100); // yanlış balonun beklemesi (WRONG_COOLDOWN) geçsin: sıradaki hedef o olabilir
+      run.timeLeft = run.timeLimit;
+    }
+    var i;
+    run.lives = max - 3;
+    for (i = 0; i < N - 1; i++) hit(true);
+    var a1 = run.lives - (max - 3);
+    hit(false);
+    var a2 = run.lives - (max - 3);
+    for (i = 0; i < N - 1; i++) hit(true);
+    var a3 = run.lives - (max - 3);
+    hit(true);
+    var a4 = run.lives - (max - 3);
+    var pop = w.popups.some(function (x) { return /\+1/.test(x.text); });
+    o.push("dort=" + a1 + " yanlis=" + a2 + " sifirdan" + (N - 1) + "=" + a3 + " bes=" + a4 + " yazi=" + pop);
+    run.lives = max;
+    for (i = 0; i < N; i++) hit(true);
+    o.push("tavan=" + run.lives + "/" + max + " seri=" + (run.streak || 0) + " asama=" + run.phase);
+    Game.quitToMap && Game.quitToMap();
+    log("can kazanma: " + o.join(" "));
+  }
+
+  // Yanlış kelimeleri tekrar (kayıttaki yanlis) ve bölüm başına düşme (falls): kayıt, sonraki bölüm, birleştirme, rapor.
+  // Öğrenci adı yazılmaz; yalnız sayılar ve doğru/yanlış.
+  function reviewTests() {
+    var o = [], B = Birlestir, name = STUDENTS[0], H = Game._test.handleBubble;
+    function low(s) { return String(s).toLocaleLowerCase("tr-TR"); }
+    Grades.set(5);
+    SaveData.resetUser(name, 5); SaveData.setUser(name, 5);
+    var th3 = THEMES.filter(function (t) { return t.id === LEVELS[2].themeId; })[0];
+    function clash(w) { return th3.words.some(function (x) { return low(x.en) === low(w.en) || low(x.tr) === low(w.tr); }); }
+    // B1: hedeflerden biri yanlış, aynı denemede doğru bilinse de listede kalır
+    Game.startLevel(0);
+    var run = Game.run, tg = run.targets.filter(function (w) { return !clash(w); })[0];
+    run.qIndex = run.targets.indexOf(tg);
+    var bad = run.assign.filter(function (a) { return a.word && a.word.en !== tg.en; })[0];
+    var good = run.assign.filter(function (a) { return a.word && a.word.en === tg.en; })[0];
+    H(bad.bubble);
+    var y = SaveData.load().yanlis[tg.en];
+    o.push("kayit=" + (y ? y.n + "/" + y.k + "/" + y.lv : "yok"));
+    H(good.bubble);
+    o.push("ayni denemede=" + SaveData.load().yanlis[tg.en].k);
+    // B3 (başka tema): tekrar kelimesi hedeflerde, hedef sayısı aynı, tr ve emoji kelimenin kendisinden
+    Game.startLevel(2);
+    run = Game.run; run.world.enemies = []; run.world.shots = [];
+    var rv = run.targets.filter(function (w) { return w.review; }), r = rv[0];
+    var wc = Math.min(LEVELS[2].wordCount, run.phaseBubbles[0].length);
+    o.push("tekrar=" + rv.length + "/" + !!(r && r.en === tg.en && r.tr === tg.tr && (r.emoji || "") === (tg.emoji || "")) +
+      " hedef=" + run.targets.length + "/" + wc + " balonda=" + run.assign.some(function (a) { return a.word === r; }));
+    if (r) {
+      run.qIndex = run.targets.indexOf(r); run.dir = "tr2en"; step(2);
+      o.push("hud=" + /Tekrar/.test(document.getElementById("hud-target").textContent));
+      H(run.assign.filter(function (a) { return a.word === r; })[0].bubble);
+      y = SaveData.load().yanlis[tg.en];
+      o.push("dogru=" + y.k + "/" + y.n);
+    }
+    Game.startLevel(4);
+    o.push("sonra=" + Game.run.targets.filter(function (w) { return w.review; }).length);
+    // Düşme: iki kez çukura düşer, ikincisinde can biter; deneme kaydına bölüm başına yazılır
+    Game.startLevel(0);
+    run = Game.run; run.world.enemies = []; run.world.shots = [];
+    var p = run.world.player;
+    p.y = run.world.pixelHeight + 200; step(2);
+    run.lives = 1; p.invuln = 0;
+    p.y = run.world.pixelHeight + 200; step(2);
+    o.push("dusme=" + run.falls + "/" + (SaveData.load().falls["1"] || 0) + " durum=" + Game.state);
+    // Rapor: düşme işaretli satırda B1 hücresi ↓2, zorlandığı kelimelerde "kelime (1)", Düşme sütunu
+    SaveData.setUser(null);
+    Game._test.showReport();
+    document.getElementById("report-tab5").click();
+    var row = [].filter.call(document.querySelectorAll("#report-table tbody tr"), function (tr) { return tr.querySelector(".lv-fall"); })[0];
+    o.push("rapor=" + (row ? row.querySelector(".lv-fall").textContent + "/" + (row.querySelector(".r-words").textContent.indexOf(tg.en + " (1)") >= 0) +
+      "/" + row.querySelector(".r-falls").textContent : "yok"));
+    document.getElementById("report-back").click();
+    // Eski kayıt (alan yok): okunur, tekrar yok, bölüm kurulur
+    try { localStorage.setItem("kelimeKosusu.v2.ogrenci." + name, JSON.stringify({ unlocked: 3, stars: { 1: 3 }, plays: 2, mistakes: 1 })); } catch (e) { /* yok */ }
+    SaveData.setUser(name, 5);
+    var old = SaveData.load();
+    Game.startLevel(2);
+    o.push("eski=" + JSON.stringify(old.yanlis) + "/" + JSON.stringify(old.falls) + "/" + SaveData.reviewWords(3).length + "/" + (Game.run.targets.length === wc));
+    Game.quitToMap && Game.quitToMap();
+    SaveData.resetUser(name, 5); SaveData.setUser(null);
+    log("yanlis kelime: " + o.join(" "));
+    // Birleştirme: kelime başına toplam yanlışın büyüğü, durum sonraki tarihten; düşme cihaz başına büyüğü, cihazlar toplanır
+    var T1 = "2026-12-01T10:00:00.000Z", T2 = "2026-12-02T10:00:00.000Z";
+    var a = { yanlis: { cat: { n: 2, k: 1, lv: 1, t: T1 } }, dev: { d1: { plays: 1, falls: { 1: 2 } } } };
+    var b = { yanlis: { cat: { n: 1, k: 0, lv: 1, t: T2 }, dog: { n: 1, k: 1, lv: 2, t: T1 } },
+              dev: { d1: { plays: 1, falls: { 1: 1 } }, d2: { plays: 1, falls: { 1: 3, 2: 1 } } } };
+    var m1 = B.merge(a, b), m2 = B.merge(b, a), m3 = B.merge(a, { unlocked: 2, plays: 1 }, "d9"), many = { yanlis: {} };
+    for (var i = 0; i < 40; i++) many.yanlis["w" + i] = { n: 1, k: i % 2, lv: 1, t: T1 };
+    var cap = B.sanitize(many).yanlis;
+    log("yanlis birlestir: cat=" + m1.yanlis.cat.n + "/" + m1.yanlis.cat.k + " dog=" + !!m1.yanlis.dog + " dusme=" + m1.falls["1"] + "/" + m1.falls["2"] +
+      " ters=" + (JSON.stringify(m1.yanlis) === JSON.stringify(m2.yanlis) && JSON.stringify(m1.falls) === JSON.stringify(m2.falls)) +
+      " eskiyle=" + m3.yanlis.cat.k + "/" + m3.falls["1"] + " sinir=" + Object.keys(cap).length + "/" +
+      Object.keys(cap).filter(function (k) { return cap[k].k; }).length +
+      " bozuk=" + Object.keys(B.sanitize({ yanlis: { "<x>": { n: 1, t: T1 }, ok: { n: 1 } } }).yanlis).length);
+  }
+
+
   function finish() {
     log("konsol hatalari: " + errs.length + " " + errs.slice(0, 5).join(" || "));
     var pre = document.createElement("pre");
@@ -1487,9 +1745,9 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); livesTests(); respawnTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
       catch (e) { log("ISTISNA " + e.stack); }
-      speechTests().then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(readTests).then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
@@ -1505,7 +1763,8 @@
     if (sc === "report") {
       UI.showReport([5, 4].map(function (g) {
         return { grade: g, label: Grades.get(g).label, levels: Grades.get(g).levels, rows: [{ name: "ÖĞRENCİ " + g, listed: g === 5,
-          data: { unlocked: 3, stars: { 1: 3, 2: 1 }, best: { 1: 900 }, plays: 4, wins: 2, mistakes: 3 } }] };
+          data: { unlocked: 3, stars: { 1: 3, 2: 1 }, best: { 1: 900 }, plays: 4, wins: 2, mistakes: 3, falls: { 1: 2, 2: 1 },
+          yanlis: { apple: { n: 3, k: 1, lv: 1, t: "2026-12-01T10:00:00.000Z" }, ruler: { n: 1, k: 0, lv: 2, t: "2026-12-01T10:00:00.000Z" } } } }] };
       }));
       if (m[0] === "shot4") document.getElementById("report-tab4").click();
       window.__r(Engine.ctx);
@@ -1620,6 +1879,12 @@
       };
     }
     if (sc === "avatar5oyun") { p.avatar = AVATARS_5[Object.keys(AVATARS_5)[6]]; p.vx = 150; }
+    // checkpoint: 1. aşamanın kontrol noktası; checkpoint2: geçilmiş (açık) hâli
+    if (sc === "checkpoint" || sc === "checkpoint2") {
+      var ck = w.checkpoints[0];
+      w.enemies = []; w.shots = [];
+      p.x = ck.x + (sc === "checkpoint" ? -T * 4 : T * 3); p.y = ck.footY - p.h; p.facing = 1; w.snapCamera(); step(60);
+    }
     if (sc === "sky" || sc === "tower" || sc === "brick") {
       var best = null;
       for (var r = 0; r < w.rows; r++) for (var c = 0; c < w.cols; c++) {

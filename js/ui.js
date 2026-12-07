@@ -154,6 +154,13 @@
     });
     bind('teacher-close', 'onTeacherClose');
     bind('speech-hear', 'onSpeechHear');
+    bind('speech-slow', 'onSpeechSlow');
+    // HUD hedef kutusuna dokununca hedef sesli okunur (yalnız say alanı olan hedefte; ses kapalıysa sessiz)
+    var ht = $('hud-target');
+    if (ht) ht.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (hudTarget && hudTarget.say) snd('speak', hudTarget.say, hudTarget.sayLang || 'en-US');
+    });
     bind('speech-mic', 'onSpeechMic');
     bind('speech-nomic', 'onSpeechFallback');
     bind('speech-map', 'onToMap');
@@ -360,19 +367,29 @@
 
   function countSay(say, v) { return Object.keys(say || {}).filter(function (k) { return say[k] === v; }).length; }
 
+  // En çok yanlış yapılan kelimeler: "word (3)"; tekrar bekleyen 🔁 işaretli
+  function hardWords(y, n) {
+    y = y || {};
+    return Object.keys(y).sort(function (a, b) { return (y[b].n - y[a].n) || (y[b].k - y[a].k) || a.localeCompare(b); })
+      .slice(0, n).map(function (w) { return w + ' (' + y[w].n + ')' + (y[w].k ? ' 🔁' : ''); });
+  }
+
   function summarize(r, levels) {
     var s = r.data || {};
     var stars = s.stars || {};
-    var done = 0, totalStars = 0, totalBest = 0;
+    var falls = s.falls || {};
+    var done = 0, totalStars = 0, totalBest = 0, totalFalls = 0;
     levels.forEach(function (lv) {
       var st = stars[lv.id] || stars[String(lv.id)] || 0;
       if (st > 0) done++;
       totalStars += st;
+      totalFalls += falls[String(lv.id)] || 0;
       totalBest += (s.best && (s.best[lv.id] || s.best[String(lv.id)])) || 0;
     });
     return { done: done, stars: totalStars, score: totalBest, plays: s.plays || 0, wins: s.wins || 0, mistakes: s.mistakes || 0,
              lastPlayed: s.lastPlayed, lastLogin: s.lastLogin, starMap: stars, unlocked: s.unlocked || 1,
-             said: countSay(s.say, 2), heard: countSay(s.say, 1) };
+             said: countSay(s.say, 2), heard: countSay(s.say, 1),
+             falls: totalFalls, fallMap: falls, hard: hardWords(s.yanlis, 5) };
   }
 
   // groups: [{ grade, label, levels, rows: [{ name, data: SaveData kaydı, listed }] }]
@@ -476,8 +493,8 @@
       table.innerHTML = '';
       var thead = el('thead');
       var hr = el('tr');
-      var heads = ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Son oynama', 'Cihaz'];
-      if (group.speech) heads.splice(6, 0, 'Telaffuz');
+      var heads = ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Düşme', 'Zorlandığı kelimeler', 'Son oynama', 'Cihaz'];
+      if (group.speech) heads.splice(8, 0, 'Telaffuz');
       heads.forEach(function (h) {
         hr.appendChild(el('th', null, h));
       });
@@ -510,6 +527,10 @@
         tr.appendChild(el('td', null, m.score));
         tr.appendChild(el('td', null, m.plays ? (m.plays + ' (' + m.wins + ' başarılı)') : '—'));
         tr.appendChild(el('td', null, m.plays ? m.mistakes : '—'));
+        tr.appendChild(el('td', 'r-falls', m.plays ? m.falls : '—'));
+        var hw = el('td', 'r-words', m.hard.length ? m.hard.join(', ') : '—');
+        hw.title = 'Kelime (toplam yanlış); 🔁 sonraki bölümlerde yeniden sorulacak';
+        tr.appendChild(hw);
         if (group.speech) tr.appendChild(el('td', null, m.said + m.heard ? '🎤 ' + m.said + (m.heard ? ' · 🎧 ' + m.heard : '') : '—'));
         tr.appendChild(el('td', 'r-date', m.plays ? fmtDate(m.lastPlayed) : (m.lastLogin ? 'Giriş: ' + fmtDate(m.lastLogin) : 'Henüz oynamadı')));
         tr.appendChild(deviceCell(r));
@@ -518,6 +539,11 @@
           var open = lv.id <= m.unlocked;
           var td = el('td', 'lv-cell s' + st + (open ? '' : ' locked'), st ? String(st) : (open ? '·' : ''));
           td.title = 'Bölüm ' + lv.id + ': ' + (st ? st + ' yıldız' : (open ? 'açık, bitirilmedi' : 'kilitli'));
+          var fl = m.fallMap[String(lv.id)] || 0; // çukura düşme
+          if (fl) {
+            td.appendChild(el('span', 'lv-fall', '↓' + fl));
+            td.title += ', ' + fl + ' kez düştü';
+          }
           tr.appendChild(td);
         });
         var act = el('td');
@@ -532,7 +558,7 @@
       });
       if (!rows.length) {
         var etr = el('tr'), etd = el('td', null, 'Bu cihazda henüz ' + group.label + ' öğrencisi giriş yapmadı.');
-        etd.colSpan = levels.length + 10;
+        etd.colSpan = levels.length + 12;
         etr.appendChild(etd);
         tbody.appendChild(etr);
       }
@@ -552,13 +578,15 @@
     // İki sınıf tek dosyada; bölüm sütunu sayısı en çok bölümü olan sınıfa göredir
     var levels = [];
     lastReport.forEach(function (g) { if (g.levels.length > levels.length) levels = g.levels; });
-    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Telaffuz (söyledi)', 'Telaffuz (dinledi)', 'Son oynama', 'Son giriş'];
+    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Düşme', 'Zorlandığı kelimeler', 'Telaffuz (söyledi)', 'Telaffuz (dinledi)', 'Son oynama', 'Son giriş'];
     levels.forEach(function (lv) { head.push('B' + lv.id + ' yıldız'); });
+    levels.forEach(function (lv) { head.push('B' + lv.id + ' düşme'); });
     var lines = [head];
     lastReport.forEach(function (g) { g.rows.forEach(function (r) {
       var m = summarize(r, g.levels);
-      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.said, m.heard, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
+      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.falls, m.hard.join(', '), m.said, m.heard, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
       levels.forEach(function (lv, i) { row.push(i < g.levels.length ? (m.starMap[lv.id] || m.starMap[String(lv.id)] || 0) : ''); });
+      levels.forEach(function (lv, i) { row.push(i < g.levels.length ? (m.fallMap[String(lv.id)] || 0) : ''); });
       lines.push(row);
     }); });
     // Türkçe Excel için ; ayraç + UTF-8 BOM
@@ -714,11 +742,14 @@
     if (e) e.textContent = text;
   }
 
+  var hudTarget = null; // son çizilen hedef; dokununca okunur
   function renderTarget(t) {
     var box = $('hud-target');
     if (!box) return;
+    hudTarget = t || null;
     box.innerHTML = '';
-    box.classList.remove('hint', 'flag', 'ask', 'pop', 'long', 'xlong');
+    box.classList.remove('hint', 'flag', 'ask', 'pop', 'long', 'xlong', 'speakable');
+    box.removeAttribute('title');
     if (!t) return;
     box.classList.add(t.kind || 'ask');
     var len = String(t.word || t.text || '').length + String(t.label || '').length;
@@ -729,6 +760,11 @@
       if (t.emoji) box.appendChild(el('span', 't-emoji', t.emoji));
       box.appendChild(el('span', 't-word', t.word || ''));
       if (t.sub) box.appendChild(el('span', 't-sub', t.sub));
+      if (t.say && window.Sound && typeof window.Sound.canSpeak === 'function' && window.Sound.canSpeak()) {
+        box.classList.add('speakable');
+        box.title = 'Dokun, dinle';
+        box.appendChild(el('span', 't-speak', '🔊'));
+      }
     } else {
       box.appendChild(el('span', 't-word', t.text || ''));
     }
@@ -884,11 +920,13 @@
     show('speech-mic', !listen);
     var mic = $('speech-mic');
     if (mic) {
-      mic.disabled = !!d.busy;
-      mic.textContent = d.busy ? '🔴 Dinliyorum…' : '🎤 Söyle';
+      mic.disabled = !!d.busy || !!d.micWait;
+      mic.textContent = d.busy ? '🔴 Dinliyorum…' : d.micWait ? '⏳ Hoca okuyor…' : '🎤 Söyle';
     }
-    var hear = $('speech-hear');
-    if (hear) hear.disabled = !!d.busy;
+    ['speech-hear', 'speech-slow'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.disabled = !!d.busy;
+    });
     show('speech-offer', !listen && !!d.offer && !d.busy);
     text('speech-offer-text', d.offer || '');
     show('speech-options', listen);

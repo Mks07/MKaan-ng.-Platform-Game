@@ -112,6 +112,8 @@
     return exact || local || any || null;
   }
 
+  var speakSeqNo = 0; // son okuma; kesilen okumanın bitişi müziği erken açmasın
+
   var initialSound = true;
   try {
     if (window.SaveData) initialSound = window.SaveData.load().sound !== false;
@@ -136,28 +138,55 @@
       refreshVoices();
     },
 
-    speak: function (text, lang, rate) {
-      if (!Sound.enabled || !text) return;
+    // Sesli okuma açık ve tarayıcıda var mı (kapalıysa okuma sessizce atlanır)
+    canSpeak: function () {
+      try { return !!(Sound.enabled && window.speechSynthesis && window.SpeechSynthesisUtterance); } catch (e) { return false; }
+    },
+
+    // onDone: okuma bitince (ya da kesilince, okunamazsa hemen) bir kez çağrılır
+    speak: function (text, lang, rate, onDone) {
+      Sound.speakSeq([{ text: text, lang: lang, rate: rate }], onDone);
+    },
+
+    // Art arda okuma: parts = [{ text, lang, rate }]. Önceki okumayı keser.
+    // Bitiş olayı gelmezse tahmini süre sonunda onDone yine çağrılır (mikrofon takılı kalmasın).
+    speakSeq: function (parts, onDone) {
+      var called = false;
+      function finish() {
+        if (called) return;
+        called = true;
+        if (typeof onDone === "function") { try { onDone(); } catch (e) { /* yok say */ } }
+      }
+      var seq = ++speakSeqNo;
+      parts = (parts || []).filter(function (p) { return p && p.text; });
+      if (!Sound.canSpeak() || !parts.length) { finish(); return; }
       try {
         var ss = window.speechSynthesis;
         var Utt = window.SpeechSynthesisUtterance;
-        if (!ss || !Utt) return;
         ss.cancel();
-        var u = new Utt(String(text));
-        u.lang = lang || "en-US";
-        u.rate = rate || 0.9;
-        u.pitch = 1;
-        var v = pickVoice(u.lang);
-        if (v) u.voice = v;
-        if (window.Music) {
-          // Müzik konuşma boyunca kısılır; bitiş olayı gelmezse süre kendiliğinden dolar
-          window.Music.duck(1200 + String(text).length * 110);
-          var done = function () { if (!ss.speaking && window.Music) window.Music.duck(0); };
-          u.onend = done;
-          u.onerror = done;
-        }
-        ss.speak(u);
-      } catch (e) { /* konuşma desteklenmiyor */ }
+        var est = 0, timer = null;
+        var end = function () {
+          if (called) return;
+          clearTimeout(timer);
+          if (window.Music && seq === speakSeqNo && !ss.speaking) window.Music.duck(0);
+          finish();
+        };
+        parts.forEach(function (p, i) {
+          var u = new Utt(String(p.text));
+          u.lang = p.lang || "en-US";
+          u.rate = p.rate || 0.9;
+          u.pitch = 1;
+          var v = pickVoice(u.lang);
+          if (v) u.voice = v;
+          est += 900 + String(p.text).length * 110 / u.rate;
+          u.onerror = end;
+          if (i === parts.length - 1) u.onend = end;
+          ss.speak(u);
+        });
+        // Müzik konuşma boyunca kısılır; bitiş olayı gelmezse süre kendiliğinden dolar
+        if (window.Music) window.Music.duck(est + 300);
+        timer = setTimeout(end, est + 1500);
+      } catch (e) { finish(); /* konuşma desteklenmiyor */ }
     },
 
     jump: function () {

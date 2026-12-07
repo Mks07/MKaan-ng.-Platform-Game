@@ -44,6 +44,8 @@ if ($mode eq 'test') {
   need($all =~ /^eski numara raporda: 0 /m && $all =~ /^eski numara kaydi: 0 \(0\) adli: (\d+) \(\1\)/m, "eski numaralar");
   need($all =~ /^toplu sifirlama: sifresiz=401 vazgecince=2\/9 kayit=true kirli=0 cihaz=1 ekran=report eski cihaz=1\s*$/m, "toplu sıfırlama");
   need($all =~ m{^gunluk birlestir: 900/600/0 }m, "günlük süre birleştirme");
+  need($all =~ m{^yanlis kelime: kayit=1/1/1 ayni denemede=1 tekrar=1/true hedef=(\d+)/\1 balonda=true hud=true dogru=0/1 sonra=0 dusme=2/2 durum=gameOver rapor=↓2/true/2 eski=\{\}/\{\}/0/true\s*$}m, "yanlış kelime tekrarı ve düşme sayısı");
+  need($all =~ m{^yanlis birlestir: cat=2/0 dog=true dusme=5/1 ters=true eskiyle=1/2 sinir=30/20 bozuk=0\s*$}m, "yanlış kelime ve düşme birleştirme");
   need($all =~ m{^hoca sunucu: hoca yanlis=401 hoca=200 ogretmen sifresiyle=401 listedisi=404 bos=400 oneri=200 raporda=1/3\s*$}m, "Müzeyyen Hoca ve öneri sunucusu");
   need($all =~ m{^yenilikler: veri=\d+/true/true harita=map/true bolumde=news/news/[1-4] sure durdu=true tamam=playing/null/true tekrar=playing baska=news yeni=news/1/true\s*$}m, "Yenilikler kartı (bölüme girince)");
   need($all =~ m{^hoca istemci: 5\. sinifta=false/student/true sifre satiri=true yanlis=student/true giris=map/true kilitli=0/20 yenilik=news/[1-4] sinif=4 can=30/true oneri ekrani=feedback/feedback/true alti cumle=feedback/true gonderince=playing/true sunucuda=2/0 rapor sekmesi=2/Müzeyyen Hoca/true\s*$}m, "Müzeyyen Hoca girişi ve öneri sekmesi");
@@ -54,6 +56,7 @@ if ($mode eq 'test') {
   need($all =~ m{^eslesme: true,true,true,true,true,true,true / false,false,false,false,false,false,false\s*$}m, "telaffuz karşılaştırma");
   need($all =~ m{^telaffuz akis: speech/speech sure=true kilitli=true kelime=2 yanlis=0/1 can=true hata=0 duyulan=true sessiz=1 teklif=false teklifsiz gecilemez=true dogru=1 puan=100 dortte ayni=true beste degisti=true bitti=playing/true/true\s*$}m, "telaffuz akışı");
   need($all =~ m{^telaffuz kayit: son=levelEnd kayit=2 ileri bolumde kelime=3 izinsiz teklif=true dinleme=listen/4 gizli=true yanlis secim=0 can=true gecti=true/true kayit=1 dinlerken=true haritaya cikis=true 5\. sinif=false/true\s*$}m, "telaffuz yedek yolu ve kaydı");
+  need($all =~ m{^okuma destegi: once=true okurken mikrofon=0/true okuma bitince=1/true dugmeler=true yavas/normal=W.0\.6,W.0\.9 hedef=true/true dokunma=auto/none tik=true bosluk=true ipucu=false/0 ses kapali=0/false ses kapali telaffuz=0/1 yok=false/0\s*$}m, "okuma desteği");
   my $ib = () = $all =~ /^icerik bolumler: ok/mg;
   need($ib == 2, "bölümlerde yeterli soru yok");
   # 4. sınıf: LIVES_LATE_FROM. bölümden başlayarak LIVES_LATE can
@@ -67,6 +70,8 @@ if ($mode eq 'test') {
   need($oy4 == 20, "4. sınıf baştan sona oynama: $oy4/20");
   need($all =~ m{^can sinifa gore: 4B10=$lives/true 4B11=$late/true 4B20=$late/true 5B11=$lives/true 5B16=$lives/true\s*$}m, "4. sınıf 11+ bölümde $late can, 5. sınıfta $lives");
   need($all =~ m{^dusunce donus: sutun=1[2-6] can=-1 geri=10\.\d yerinde=true spawn=false kirik=-1/true/true canavar=true eskisi yok=true kapi=-1/true/true\s*$}m, "çukura düşünce güvenli yerden dönüş");
+  need($all =~ m{^kontrol noktasi: sinif5=16/16 gok=0 zayif=0 diken=0 kenar=0 disarda=0 sinif4=20/20 gok=0 zayif=0 diken=0 kenar=0 disarda=0 gecince=false/true spawn=true dusus=-1/true ileri=true asama=1/true ikinci=true/true\s*$}m, "kontrol noktası");
+  need($all =~ m{^can kazanma: dort=0 yanlis=-1 sifirdan4=-1 bes=0 yazi=true tavan=(\d+)/\1 seri=0 asama=\d\s*$}m, "art arda doğru cevapla can kazanma");
   need($all =~ /^sifre: oyunda=false dosyadan=admin\/true bos=admin/m, "öğretmen şifresi");
   need($all =~ m{^durakta cikis: playing paused/pause menu/menu kullanici=\S* kayit=true hud=false duraklat=false}m, "duraklat ekranında çıkış");
   need($all =~ /^giris basliklari: true true/m, "giriş başlıkları");

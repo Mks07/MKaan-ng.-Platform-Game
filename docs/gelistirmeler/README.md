@@ -61,3 +61,5 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0041](0041-hoca-yenilikler.md) | 2026-12-05 | Müzeyyen Hoca'ya da yenilikler kartı | Tamamlandı |
 | [0042](0042-4-sinif-cesitlilik-ates-zorluk.md) | 2026-12-06 | 4. sınıfta bölüm manzarası ve müziği, ateş atan canavar, zorluk eğrisi, 5 dakika | Tamamlandı |
 | [0043](0043-can-dusus-muzik-stilleri.md) | 2026-12-07 | 4. sınıfta 11+ bölüm 15 can, çukurdan 10 sn önceye dönüş, 4. sınıf müzik stilleri, yoğunluk ve kademeli hız | Tamamlandı |
+| [0044](0044-yanlis-kelime-tekrar-dusme-raporu.md) | 2026-12-07 | Yanlış kelimeleri sonraki bölümlerde tekrar sorma; raporda düşme sayısı ve zorlanılan kelimeler | Tamamlandı |
+| [0045](0045-kontrol-noktasi-can-kazanma-okuma.md) | 2026-12-07 | Kontrol noktası bayrağı, art arda 5 doğruya +1 can, hedefi sesli dinleme ve telaffuzda yavaş okuma | Tamamlandı |

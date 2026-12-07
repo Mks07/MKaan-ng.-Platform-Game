@@ -57,7 +57,9 @@ Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün c
 ## Birleştirme kuralları (`Birlestir.merge`)
 
 - Yıldız, puan, açılan bölüm: büyük olan. Tarih: sonraki olan.
-- Deneme, başarı, yanlış: cihaz başına sayaç (`dev`); aynı kayıt iki kez gelse de şişmez, cihazlar toplanır.
+- Deneme, başarı, yanlış, bölüm başına düşme (`falls`): cihaz başına sayaç (`dev`); aynı kayıt iki kez gelse de şişmez, cihazlar toplanır.
+- Yanlış kelimeler (`yanlis`, `mergeWords`): kelimelerin birleşimi; aynı kelimede toplam yanlışın büyüğü, tekrar durumu (`k`) ve
+  bölüm sonraki tarihli (`t`) kayıttan. Sonra 30 kelime sınırı uygulanır. Alanı olmayan eski kayıt öbürünün listesini bozmaz.
 - Sıfırlama `epoch` artırır; büyük epoch küçüğü geçersiz kılar (eski cihaz kaydı geri gelmez).
   Epoch'u yalnız öğretmen artırabilir (`limitEpoch`).
 

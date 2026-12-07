@@ -13,7 +13,8 @@ Tek dosya: `style.css`. Dış yazı tipi ve kaynak yok. Ekranların ne zaman aç
 
 - `.hidden` `display: none !important` verir; göster/gizle bu sınıfla yapılır.
   İstisna: okula giriş sahnesinde `#touch-controls` satır içi `visibility` ile gizlenir (`showTouchButtons`).
-- `#hud` ve `#touch-controls` `pointer-events: none`; `.touch-btn` kendisi `auto` verir.
+- `#hud` ve `#touch-controls` `pointer-events: none`; `.touch-btn` kendisi `auto` verir. HUD'da yalnız `.hud-target.speakable`
+  (dokununca okunan hedef) `auto` alır.
 - Canvas boyutu ve konumu CSS'ten değil `Engine` içindeki `applySize` fonksiyonundan satır içi gelir.
 
 ## Değişkenler

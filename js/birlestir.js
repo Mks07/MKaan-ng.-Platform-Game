@@ -2,6 +2,7 @@
 // Birleştirme yalnız ilerletir: yıldız, puan ve açılan bölümde büyük olan kalır. Sıfırlama "epoch" artırır;
 // büyük epoch'lu kayıt küçüğü tümüyle geçersiz kılar.
 // Sayaçlar cihaz başına tutulur (dev); aynı kayıt iki kez gelse de sayı şişmez.
+// Yanlış kelimeler (yanlis) kelime başına birleşir: tekrar durumu sonraki tarihli kayıttan gelir.
 (function (root, factory) {
   "use strict";
   var api = factory();
@@ -11,6 +12,7 @@
   "use strict";
 
   var MAX_LEVEL = 40, MAX_DEV = 40, MAX_COUNT = 100000, MAX_SCORE = 1000000, MAX_DAY = 86400;
+  var MAX_WORDS = 30; // yanlış kelime listesinin en çok kaydı
 
   function toInt(v, lo, hi) {
     var n = Math.floor(Number(v));
@@ -60,11 +62,43 @@
     return Object.keys(g.dev).reduce(function (s, id) { return s + (+g.dev[id] || 0); }, 0);
   }
 
+  // Yanlış yapılan kelimeler: { "<en>": { n: toplam yanlış, k: 1 tekrar bekliyor / 0 doğru bildi, lv: bölüm, t: ISO } }
+  function wordKey(w) { return typeof w === "string" && /^[^<>"\\]{1,30}$/.test(w) && w.trim() === w; }
+  function words(src) {
+    var list = [];
+    if (src && typeof src === "object") {
+      Object.keys(src).forEach(function (w) {
+        var e = src[w], t = e && typeof e === "object" ? iso(e.t) : null;
+        if (!wordKey(w) || !t) return;
+        list.push({ w: w, n: toInt(e.n, 1, 999), k: e.k ? 1 : 0, lv: toInt(e.lv, 1, MAX_LEVEL), t: t });
+      });
+    }
+    // Sınır aşılınca önce tekrar bekleyenler, sonra yeni tarihli olanlar kalır
+    list.sort(function (a, b) { return (b.k - a.k) || (a.t < b.t ? 1 : (a.t > b.t ? -1 : 0)); });
+    var out = {};
+    list.slice(0, MAX_WORDS).forEach(function (e) { out[e.w] = { n: e.n, k: e.k, lv: e.lv, t: e.t }; });
+    return out;
+  }
+  // Kelime başına: toplam yanlışın büyüğü; tekrar durumu ve bölüm sonraki tarihli kayıttan
+  function mergeWords(a, b) {
+    var out = {}, k;
+    for (k in a) if (own(a, k)) out[k] = a[k];
+    for (k in b) {
+      if (!own(b, k)) continue;
+      var x = out[k], y = b[k];
+      if (!x) { out[k] = y; continue; }
+      var z = y.t > x.t ? y : x;
+      out[k] = { n: Math.max(x.n, y.n), k: z.k, lv: z.lv, t: z.t };
+    }
+    return words(out);
+  }
+
   function counters(c) {
     c = c || {};
     return {
       plays: toInt(c.plays, 0, MAX_COUNT), wins: toInt(c.wins, 0, MAX_COUNT),
-      mistakes: toInt(c.mistakes, 0, MAX_COUNT), tries: map(c.tries, MAX_COUNT)
+      mistakes: toInt(c.mistakes, 0, MAX_COUNT), tries: map(c.tries, MAX_COUNT),
+      falls: map(c.falls, MAX_COUNT) // bölüm -> çukura düşme
     };
   }
 
@@ -72,12 +106,14 @@
   function total(d) {
     d.plays = d.wins = d.mistakes = 0;
     d.tries = {};
+    d.falls = {};
     Object.keys(d.dev).forEach(function (id) {
       var c = d.dev[id];
       d.plays += c.plays;
       d.wins += c.wins;
       d.mistakes += c.mistakes;
       Object.keys(c.tries).forEach(function (k) { d.tries[k] = (d.tries[k] || 0) + c.tries[k]; });
+      Object.keys(c.falls).forEach(function (k) { d.falls[k] = (d.falls[k] || 0) + c.falls[k]; });
     });
     return d;
   }
@@ -86,11 +122,12 @@
     return {
       unlocked: 1, stars: {}, best: {},
       say: {},                                   // telaffuz: bölüm -> 2 söyledi, 1 dinleyerek geçti
-      tries: {}, plays: 0, wins: 0, mistakes: 0, // dev'den hesaplanır
+      tries: {}, falls: {}, plays: 0, wins: 0, mistakes: 0, // dev'den hesaplanır
+      yanlis: {},                                // yanlış yapılan kelimeler (words)
       lastPlayed: null, lastLogin: null,         // ISO tarih
       epoch: 0,                                  // her sıfırlamada artar
       gun: { tarih: null, dev: {} },             // günlük oyun süresi (cihaz -> saniye)
-      dev: {}                                    // cihaz -> { plays, wins, mistakes, tries }
+      dev: {}                                    // cihaz -> { plays, wins, mistakes, tries, falls }
     };
   }
 
@@ -106,6 +143,7 @@
     d.lastLogin = iso(obj.lastLogin);
     d.epoch = toInt(obj.epoch, 0, MAX_COUNT);
     d.gun = day(obj.gun);
+    d.yanlis = words(obj.yanlis);
     if (obj.dev && typeof obj.dev === "object") {
       Object.keys(obj.dev).filter(function (id) { return /^[a-z0-9]{1,16}$/.test(id); }).slice(0, MAX_DEV)
         .forEach(function (id) { d.dev[id] = counters(obj.dev[id]); });
@@ -128,12 +166,14 @@
     d.lastPlayed = later(a.lastPlayed, b.lastPlayed);
     d.lastLogin = later(a.lastLogin, b.lastLogin);
     d.gun = mergeDay(a.gun, b.gun);
+    d.yanlis = mergeWords(a.yanlis, b.yanlis);
     [a, b].forEach(function (src) {
       Object.keys(src.dev).forEach(function (id) {
         var x = d.dev[id], y = src.dev[id];
         d.dev[id] = !x ? counters(y) : {
           plays: Math.max(x.plays, y.plays), wins: Math.max(x.wins, y.wins),
-          mistakes: Math.max(x.mistakes, y.mistakes), tries: maxMap(x.tries, y.tries)
+          mistakes: Math.max(x.mistakes, y.mistakes), tries: maxMap(x.tries, y.tries),
+          falls: maxMap(x.falls, y.falls)
         };
       });
     });

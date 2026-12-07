@@ -18,6 +18,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `STUDENTS_4`, `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` | `data/students4.js` |
 | `YENILIKLER` | `data/yenilikler.js` |
 | `LEVELS` | `js/levels.js` (sonra `js/stages.js`, `js/sky.js` değiştirir) |
+| `Stages` | `js/stages.js` (`findCheckpoints(level) -> [{ region, col, row }]`; `row` oyuncunun durduğu satır) |
 | `Grades` | `js/grades.js` (`THEMES`, `SENTENCES`, `LEVELS` globallerini değiştirir) |
 | `Birlestir` | `js/birlestir.js` (sunucuda `require`) |
 | `SaveData` | `js/storage.js` |
@@ -89,12 +90,15 @@ set(5|4)
 
 ```
 setUser(ad|null, sinif = 5)  getUser()  load()  save(kayit)  deviceId() -> "a-z0-9" (6-16, bu tarayıcı)
-setLevelResult(levelId, stars, score)      recordAttempt(levelId, kazandi, yanlis)
+setLevelResult(levelId, stars, score)      recordAttempt(levelId, kazandi, yanlis, dusme = 0)
+wrongWord(levelId, en)  rightWord(en)  reviewWords(levelId) -> [{ en, n, lv, t }]   // tekrar bekleyen, levelId bölümününkiler hariç
 markLogin()  setSound(bool)  reset()       loadUser(ad, sinif)  resetUser(ad, sinif)
 addPlayTime(saniye, "YYYY-AA-GG")  playedToday("YYYY-AA-GG", ad?, sinif?) -> saniye   // ad yoksa giriş yapan
 removeUser(ad, sinif)  listUsers(sinif) -> [ad]  mergeUser(ad, sinif, kayit)
-kayit = { unlocked, stars, best, sound, tries, plays, wins, mistakes, lastPlayed, lastLogin,
-          epoch, dev: { cihaz: { plays, wins, mistakes, tries } }, gun: { tarih, dev: { cihaz: saniye } } }   // plays, wins, mistakes, tries: dev toplamı
+kayit = { unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin,
+          epoch, dev: { cihaz: { plays, wins, mistakes, tries, falls } }, gun: { tarih, dev: { cihaz: saniye } },
+          yanlis: { en: { n: toplam yanlış, k: 1 tekrar bekliyor | 0, lv: bölüm id, t: ISO } } }   // en çok 30 kelime
+// plays, wins, mistakes, tries, falls (bölüm -> çukura düşme): dev toplamı
 ```
 
 `localStorage` erişimleri korumalıdır; yoksa bellekte çalışır. Anahtarlar: `docs/ICERIK-VE-KAYIT.md`.
@@ -140,7 +144,11 @@ SaveData.setSpeech(levelId, 2|1)   kayit.say = { bölüm: 2 söyledi | 1 dinledi
 ## Sound
 
 ```
-enabled  setEnabled(bool)  unlock()  speak(metin, dil = "en-US", hiz = 0.9)
+enabled  setEnabled(bool)  unlock()  canSpeak() -> bool   // ses açık ve speechSynthesis var
+speak(metin, dil = "en-US", hiz = 0.9, onDone?)
+// onDone okuma bitince, kesilince ya da okunamazsa (ses kapalı, speechSynthesis yok: hemen) bir kez çağrılır;
+// bitiş olayı gelmezse tahmini süre + 1,5 sn sonra
+speakSeq([{ text, lang, rate }], onDone?)   // art arda okur; önceki okumayı keser
 output(create) -> { ctx, master } | null
 jump() land() brick() stomp() crumble() correct() wrong() hurt() fall() gate() school()
 grow() shrink() collect() flag() win() star(i) lose() tick() click() shoot()
@@ -223,6 +231,10 @@ safe  safeT  groundFor           // güvenli yer kayıtları [{ t, cx, footY }] 
 recordSafe(dt)                    // update çağırır
 safePos(kayit) -> { x, y }|null   // kayıt şimdi güvenli mi (oyuncunun bugünkü boyuyla)
 safeSpot(geri) -> { x, y, t }|null  // geri sn önceki güvenli yer; yoksa null
+checkpoints     // [{ region, col, row, x, footY, on, k }] (fromLevel, Stages.findCheckpoints); k açılış animasyonu 0-1
+checkpointHit   // bu karede açılan kontrol noktası | null (Game ses çalar, null yapar)
+updateCheckpoints(dt)             // update çağırır; geçilince on, spawn ileri
+checkpointSpawn(k) -> { x, y }    drawCheckpoints(ctx)
 tileAt(c, r)  isFullSolid(c, r)  isOneWayTile(c, r)  isSolid(c, r)
 breakBrick(c, r) -> bool          openGate(i)
 touchingBubble() -> balon|null    // alttan kafa vurulan
@@ -238,24 +250,26 @@ snapCamera()  updateCamera(dt)  cameraTarget()  cameraTargetY()  maxCameraY()
 init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive()
 showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count })  showLoginError(tur, metin)
 showMap(kayit, ad, sinifAdi, not?, { fight }?)  showNews({ items: [metin], color })  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not, [{ date, name, grade, level, text }])
-showSpeech({ index, total, word, tr, emoji, mode, busy, msg, kind, offer, options, color })
+showSpeech({ index, total, word, tr, emoji, mode, busy, msg, kind, offer, options, color, micWait })
 showReportNote(metin)  setLoginBusy(bool, "admin"|"student")  showFeedback({ color })  showFeedbackError(metin)
 showTeacher({ title, unit, hint, tip: { en, ceviri, tr }|null, color })
 showSettings({ sound, music, touch })  updateSettings({ sound, music, touch })  showSettingsMessage(metin)
 showHUD(acik, renk)
 updateHUD({ lives, maxLives, score, time|null, progress, stage, target })
-   target = { key, kind: "ask"|"hint"|"flag", label, word, sub, emoji, text } | null
+   target = { key, kind: "ask"|"hint"|"flag", label, word, sub, emoji, text, say, sayLang } | null
+   // say varsa (yalnız "ask") kutu 🔊 gösterir, dokununca Sound.speak(say, sayLang) okur
 showPause()
 showLevelEnd({ title?, stars, score, timeBonus, best, words, hasNext, color })
 showGameOver({ reason: "lives"|"time", color })
 setTouchEnabled(bool)  setPlaying(bool)
 ```
 
-`handlers`: `onFeedbackSend(metin)`, `onFeedbackSkip`, `onStudentLogin(ad, sifre)`, `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onNewsClose`, `onSpeechHear`, `onSpeechMic`, `onSpeechFallback`, `onSpeechPick(i)`, `onAdminLoginOpen`, `onLoginBack`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
+`handlers`: `onFeedbackSend(metin)`, `onFeedbackSkip`, `onStudentLogin(ad, sifre)`, `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onNewsClose`, `onSpeechHear`, `onSpeechSlow`, `onSpeechMic`, `onSpeechFallback`, `onSpeechPick(i)`, `onAdminLoginOpen`, `onLoginBack`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
 `onResetStudent(ad, sinif)`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
 `onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
 
 ## Game
 
 `boot()`, `startLevel(index)`, `pause()`, `resume()`, `closeTeacher()`, `closeNews()`, `closeFeedback()`, `removeOldNumbers()`, salt okunur `state` ve `run`.
+`run.streak` (art arda doğru; `streakLife`), `run.lifeGained` (bu denemede seriyle kazanılan can).
 Zorunlu API listesi `js/game.js` içinde `REQUIRED`; `boot` sırasında `checkContract` denetler.

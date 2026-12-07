@@ -210,4 +210,63 @@
   });
 
   LEVELS.__staged = true;
+
+  // Kontrol noktaları: her aşamanın ortasına en yakın sağlam yer. Bölüm haritası bütün dönüşümlerden
+  // (sky.js, grades.js, vine.js) sonra hazır olduğu için World.fromLevel çağırır; sütunlar o anki haritaya göredir.
+  // Yer: zemin "#" ya da "S" (kırılır "=", çöken blok, hamburger değil), üstü 3 satır boş, iki yanında aynı yükseklikte
+  // düz zemin (çukur kenarı değil); yakınında diken, çöken blok, hareketli platform, kapı, sarmaşık, hamburger,
+  // öğretmen bulutu, başlangıç ve bayrak yok. Gökyüzü satırlarına (skyRows) bakılmaz.
+  // Döndürür: [{ region, col, row }]; row oyuncunun durduğu satır (zeminin bir üstü). Yer bulunamayan aşama atlanır.
+  function findCheckpoints(lv) {
+    var map = (lv && lv.map) || [];
+    var R = map.length, W = width(map), base = (lv && lv.skyRows) || 0;
+    var regions = (lv && lv.regions) || [{ start: 0, end: W - 1 }];
+    function at(c, r) { return (r >= 0 && r < R && c >= 0 && c < W && map[r].charAt(c)) || "."; }
+    var bad = {}, c, r;                          // sütun -> true: kontrol noktası konmaz
+    function mark(c0, c1) { for (var x = c0; x <= c1; x++) bad[x] = true; }
+    for (r = 0; r < R; r++) for (c = 0; c < W; c++) {
+      var ch = at(c, r);
+      if (ch === "H") mark(c - 2, c + 9);        // 3 karo + 4 karo yol
+      else if (ch === "V") mark(c - 2, c + 4);
+      else if (ch === "^" || ch === "C") mark(c - 3, c + 3);
+      else if (ch === "G" || ch === "Y" || ch === "M" || ch === "P") mark(c - 3, c + 3);
+      else if (ch === "F") mark(c - 6, c + 14);  // bayrak ve okul
+    }
+    ((lv && lv.teacherSpots) || []).forEach(function (s) { mark(s.col - 5, s.col + 5); });
+    // Sütunun zemini: asıl haritada yukarıdan ilk dolu karo "#" / "S" ise o satır, değilse -1
+    function ground(col) {
+      for (var y = base; y < R; y++) {
+        var t = at(col, y);
+        if (t === "." || t === "W" || t === "*" || t === "e" || t === "E") continue;
+        return (t === "#" || t === "S") ? y : -1;
+      }
+      return -1;
+    }
+    function ok(col, flat) {
+      if (bad[col]) return -1;
+      var g = ground(col), q;
+      if (g < base + 3) return -1;
+      for (q = 1; q <= 3; q++) { var t = at(col, g - q); if (t !== "." && t !== "e" && t !== "E") return -1; }
+      for (q = -flat; q <= flat; q++) if (ground(col + q) !== g) return -1;
+      return g;
+    }
+    var out = [];
+    regions.forEach(function (reg, ri) {
+      var mid = Math.round((reg.start + reg.end) / 2), half = Math.ceil((reg.end - reg.start) / 2), found = null;
+      [3, 2].forEach(function (flat) {                 // önce 7 karo düz zemin, olmazsa 5
+        for (var d = 0; d <= half && !found; d++) {
+          for (var s = 0; s < 2 && !found; s++) {
+            var col = s ? mid - d : mid + d;
+            if (col < reg.start + 4 || col > reg.end - 4) continue;
+            var g = ok(col, flat);
+            if (g >= 0) found = { region: ri, col: col, row: g - 1 };
+          }
+        }
+      });
+      if (found) out.push(found);
+    });
+    return out;
+  }
+
+  window.Stages = { findCheckpoints: findCheckpoints };
 })();

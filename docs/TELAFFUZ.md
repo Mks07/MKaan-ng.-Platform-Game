@@ -11,6 +11,9 @@ Kod: `js/telaffuz.js` (tanıma ve karşılaştırma), `js/game.js` (kurallar), `
 Cümle kurma bitince `openFlag` -> `startSpeech`: 1,2 sn sonra, oyuncu yere basınca `speech` durumu ve kart açılır.
 Süre durur. Bütün kelimeler doğru söylenince `unlockSchool` okulu açar.
 
+- Kart açılınca ve sıradaki kelimede hoca kelimeyi önce normal (0,9), sonra yavaş (0,6) okur (`speechSay`, `Sound.speakSeq`).
+  🔊 Dinle normal, 🐢 Yavaş dinle yavaş okur. Okuma bitmeden mikrofon açılmaz: okurken 🎤'ye basılırsa düğme
+  "⏳ Hoca okuyor…" olur (`micWait`), okuma bitince dinleme kendiliğinden başlar. Ses kapalıysa okuma yoktur, 🎤 hemen dinler.
 - Kelime sayısı: 1-10. bölüm 2, sonrası 3. Önce o bölümde sorulan kelimeler, sonra ünitenin öbür kelimeleri.
 - `eligible`: kısa, özel ad ya da sık karışan kelimeler (`CONFUSING`) sorulmaz. Her ünitede en az 4 uygun kelime kalmalıdır.
 - Yanlışta can, puan, yıldız değişmez; hoca yavaşça tekrar okur, duyulan metin gösterilir. 5 yanlışta kelime değişir.
@@ -35,4 +38,4 @@ ve yazım farkları (color / colour) yok sayılır. Hedeften 4 kelimeden uzun ko
 
 ## Test
 
-`speechTests` sahte tanıyıcı kullanır. Gerçek mikrofon ve gerçek tanıma yalnız elle denenir.
+`speechTests` sahte tanıyıcı ve sahte `speechSynthesis` kullanır; `readTests` okuma desteğini sınar (`okuma destegi` satırı). Gerçek mikrofon ve gerçek tanıma yalnız elle denenir.

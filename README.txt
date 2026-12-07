@@ -72,6 +72,11 @@ Girişi ve Öğretmen Girişi.
 - Rapor ekranında 5. Sınıf ve 4. Sınıf sekmeleri vardır. Her öğrenci için şunlar görünür: bitirdiği bölüm sayısı,
   toplam yıldız, toplam puan, deneme sayısı, yanlış cevap sayısı, son oynama
   tarihi ve her bölümde aldığı yıldız (1–16 numaralı sütunlar).
+- "Düşme" sütunu çukura kaç kez düştüğünü gösterir; bölüm sütununda düştüyse
+  yıldızın altında kırmızı "↓2" gibi bölümdeki düşme sayısı yazar.
+- "Zorlandığı kelimeler" sütunu en çok yanlış yaptığı 5 kelimeyi (parantezde
+  kaç kez) gösterir. 🔁 işaretli kelime henüz doğru bilinmedi: oyun onu sonraki
+  bölümlerin Kelime Eşleştirme aşamasında yeniden sorar; doğru bilince işaret kalkar.
 - "⬇ Excel (CSV)" butonu iki sınıfın raporunu Excel'de açılabilen tek dosya olarak indirir.
 - Satırdaki "Sıfırla" butonu o öğrencinin ilerlemesini siler (onay sorulur).
   Listede olmayan 4. sınıf öğrencisinde "Sil" adı da rapordan kaldırır.
@@ -174,10 +179,18 @@ Aşamalarda:
 - İleri bölümlerde soru ters yönde de gelebilir:
   "Find: apple → Türkçesi?" Bu durumda balonlarda Türkçe kelimeler yazar.
 - Doğru balonda kelime ya da cümle sesli okunur ve puan kazanılır.
+- Üstteki soru kutusunda 🔊 varsa kutuya dokununca soru sesli okunur (cevabı
+  söylemez: "Bul" sorularında Türkçe kelime, cümle kurmada Türkçesi okunur).
 - Yanlış balonda bir can gider ve doğru cevap birkaç saniye üstte gösterilir.
 - Dikenler, canavarlar ve çukurlar da can kaybettirir. Çukura düşen öğrenci
   bir can kaybeder ve yaklaşık 10 saniye önce bulunduğu güvenli yerden devam
   eder (bölümün başına dönmez).
+- Her aşamanın ortasında küçük bir kontrol noktası (fenerli, yeşil flamalı
+  direk) vardır. Öğrenci yanından geçince flama kalkar ve fener yanar; bundan
+  sonra düşerse en geriye bu noktaya döner.
+- Art arda 5 doğru balon 1 can kazandırır ("+1 ❤️" yazısı çıkar). Can
+  bölümün başlangıç canını aşmaz. Yanlış balon seriyi sıfırlar. Kelime
+  Canavarı dövüşünde ve bonus/sarmaşık sorularında bu kural yoktur.
 - Can sayısı: 5. sınıf 10; 4. sınıfta 1-10. bölümler 10, 11-20. bölümler 15
   can. Müzeyyen Hoca girişi 30, Kelime Canavarı dövüşü 5 can.
 - Canlar bitse ya da süre dolsa bile ceza yoktur; "Tekrar dene" ile bölüm
@@ -208,7 +221,8 @@ Dokunmatik butonlar Ayarlar > "Dokunmatik butonları göster" ile gizlenebilir
 Telefon: Oyun hep yatay görünür. Telefon dik tutulursa görüntü yan döner; telefonu
   yan çevirin. Yalnız ad ve şifre yazılan ekranlar dik kalır (klavye için).
 
-Telaffuz (4. sınıf): Bölüm sonunda öğrenci kelimeyi dinler, mikrofona söyler; doğru
+Telaffuz (4. sınıf): Bölüm sonunda öğrenci kelimeyi dinler (önce normal, sonra yavaş;
+  🔊 Dinle ve 🐢 Yavaş dinle ile tekrar), mikrofona söyler; doğru
   anlaşılmadan okul açılmaz. Mikrofonu çalışmayan dinleyip seçerek geçer; raporda
   🎤 söyleyerek, 🎧 dinleyerek geçilen bölüm sayısıdır. js/config.js içindeki
   SPEECH_STAGE ile açılır; kapalıyken site adresine ?telaffuz=1 ekleyip deneyin.

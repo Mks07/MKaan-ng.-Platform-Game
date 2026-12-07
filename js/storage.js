@@ -115,17 +115,45 @@
     },
 
     // Her bölüm denemesinin sonunda (kazansa da kaybetse de) çağrılır
-    recordAttempt: function (levelId, won, mistakes) {
+    // falls: bu denemede çukura düşme sayısı (bölüm başına, cihaz sayacına eklenir)
+    recordAttempt: function (levelId, won, mistakes, falls) {
       var d = SaveData.load();
       var k = String(toInt(levelId, 0));
       var id = deviceId();
-      var c = d.dev[id] || (d.dev[id] = { plays: 0, wins: 0, mistakes: 0, tries: {} });
+      var c = d.dev[id] || (d.dev[id] = { plays: 0, wins: 0, mistakes: 0, tries: {}, falls: {} });
       c.tries[k] = (c.tries[k] || 0) + 1;
       c.plays += 1;
       if (won) c.wins += 1;
       c.mistakes += Math.max(0, toInt(mistakes, 0));
+      var f = Math.max(0, toInt(falls, 0));
+      if (f) c.falls[k] = (c.falls[k] || 0) + f;
       d.lastPlayed = new Date().toISOString();
       return SaveData.save(d);
+    },
+
+    // Yanlış kelime: toplam yanlış +1, sonraki bölümlerde tekrar sorulmak üzere işaretlenir
+    wrongWord: function (levelId, en) {
+      if (!en) return null;
+      var d = SaveData.load(), w = String(en), e = d.yanlis[w];
+      d.yanlis[w] = { n: (e ? e.n : 0) + 1, k: 1, lv: toInt(levelId, 1), t: new Date().toISOString() };
+      return SaveData.save(d);
+    },
+
+    // Doğru bilindi: tekrar listesinden düşer (toplam yanlış raporda kalır)
+    rightWord: function (en) {
+      var d = SaveData.load(), e = d.yanlis[String(en)];
+      if (!e || !e.k) return null;
+      e.k = 0;
+      e.t = new Date().toISOString();
+      return SaveData.save(d);
+    },
+
+    // Tekrar bekleyen kelimeler (levelId bölümündekiler hariç); çok yanlış yapılan ve eski olan önce
+    reviewWords: function (levelId) {
+      var y = SaveData.load().yanlis, id = toInt(levelId, 0);
+      return Object.keys(y).filter(function (w) { return y[w].k && y[w].lv !== id; })
+        .map(function (w) { return { en: w, n: y[w].n, lv: y[w].lv, t: y[w].t }; })
+        .sort(function (a, b) { return (b.n - a.n) || (a.t < b.t ? -1 : (a.t > b.t ? 1 : 0)); });
     },
 
     // Günlük oyun süresi; tarih "YYYY-AA-GG" (yerel gün). Gün değişince sayaç sıfırdan başlar.

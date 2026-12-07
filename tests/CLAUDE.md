@@ -26,7 +26,11 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `oyna4`: 4. sınıfın 20 bölümü; `can=` 1-10. bölümde `LIVES`, `can gec` satırındaki bölümden başlayarak `LIVES_LATE`.
 - `can sinifa gore`: 4. sınıf B10/B11/B20 ve 5. sınıf B11/B16 başlangıç canı ve HUD (`livesTests`).
 - `dusunce donus`: çukura düşünce `RESPAWN_BACK` sn önceki yer (`geri=10.x`), can -1; ayak altı kırılınca, yakında canavar
-  varken başka kayıt; kapı geride kalınca spawn (`respawnTests`).
+  varken başka kayıt; kapı geride kalınca spawn (`respawnTests`; bu testte kontrol noktaları kaldırılır).
+- `kontrol noktasi`: iki sınıfın her bölümünde her aşamada bir tane; gökte, zayıf zeminde, diken yanında, kenarda, bölge dışında 0;
+  geçince açılır ve spawn ilerler, düşünce (gerideki kayıt geçmez) ona dönülür, spawn geri alınmaz, aşama bitince kapıya, sonra 2. aşamanınkine (`checkpointTests`).
+  Görüntü: `shot-1-checkpoint` (kapalı), `shot-1-checkpoint2` (açık).
+- `can kazanma`: 4 doğru 0, yanlış -1, sonra 4 doğru yine -1, 5. doğru +1 ve "+1" yazısı; can doluyken 5 doğru tavanı aşmaz, seri 0 (`streakTests`).
 - `sifre`, `giris`, `rapor`, `ogretmen`, `ekran` satırları parantezdekine uyar.
 - `icerik` satırları: 8 + 10 temanın ve bölümlerin hepsi `ok` (words, sentences, levels uyumu). Tek doğru cevap elle denetlenir.
 - `yukseklik[4: 3: 2:]`: balonların zemine uzaklığı (satır). Çoğu 4 olmalı.
@@ -64,11 +68,15 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   sunucuya giden adımlarda `wait(200)` kullanılır.
 - `newsTests`: yenilikler kartı (`yenilikler` satırı): haritada yok, bölüme girince `news` durumu ve süre durur, Tamam öğrenci başına saklar,
   başka öğrenciye ve daha yeni yenilikte yine açılır, `sinif` süzgeci. `step` açık kartı kapatır. Görüntü: `shot-1-news`.
+- `readTests`: okuma desteği (`okuma destegi` satırı), sahte `speechSynthesis` ile (`fakeSpeech`, okunanlar `metin@hız`, `endSpeech` bitirir):
+  telaffuz öncesi normal + yavaş, okurken mikrofon açılmaz, 🔊 / 🐢 düğmeleri, HUD hedef kutusuna tıklama, ses kapalı ve speechSynthesis yokken sessizlik.
 - `fightTests`: Kelime Canavarı (`kelime canavari` satırı). Görüntü sahneleri: `shot4-1-fight`, `fightsel`, `fightmap`.
 - `fireTests`: 1. bölüm dünyasında elle konan ateşçi (`Ates.makeShooter`) ile `world.update`; duvar için küçük harita (`ates` satırı).
 - `difficultyTests`: `Grades.get(4).levels` alanları bölümden bölüme (`zorluk` satırı).
 - `hocaTests`: Müzeyyen Hoca girişi ve 30 can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
   (`gunluk birlestir`, `hoca sunucu`, `hoca istemci`, `gunluk sure` satırları; parantezdeki ya da `degerlendir.pl`deki değerler).
+- `reviewTests`: yanlış kelime kaydı ve tekrarı, düşme sayısı, rapor sütunları, eski kayıt (`yanlis kelime` satırı: `hedef=n/n`
+  hedef sayısı değişmedi), birleştirme ve 30 kelime sınırı (`yanlis birlestir`). Değerler `degerlendir.pl`dedir.
 - `playLevel`: her bölümü uçtan uca oynar, okula girer.
 
 ## Sınamadıkları
