@@ -108,7 +108,8 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 
 ## Can, puan, yıldız
 
-- Can kaybı: yanlış balon; canavar, diken ya da canavar ateşi (4. sınıf; `takeHit`, sonra `INVULN`); çukur (`fellOut`, sonra `respawnPlayer`).
+- Can kaybı: yanlış balon; canavar, diken ya da canavar ateşi (4. sınıf; `takeHit`, sonra `INVULN`); çukur (`fellOut`, sonra `respawnPlayer(world.safeSpot(RESPAWN_BACK))`).
+- Çukura düşen oyuncu yaklaşık `RESPAWN_BACK` oyun saniyesi önceki güvenli yerden devam eder (iki sınıf; kurallar `docs/HARITA-VE-FIZIK.md`, "Düşünce dönüş"). Uygun yer yoksa başlangıçtan ya da son açılan kapının sağından.
   Ateş: `docs/ARKAPLAN-VE-ATES.md`; okula girerken ve duraklatmada zarar vermez.
 - Süre bölümün tamamı içindir (üç aşama birlikte): 5. sınıf `LEVEL_TIME`, 4. sınıf `LEVEL_TIME_4` (`run.timeLimit`,
   değerler `docs/HARITA-VE-FIZIK.md`). Müzeyyen Hoca'da süre yoktur.
@@ -158,7 +159,7 @@ sahne bitince ve `startLevel`'da geri açılır.
 - Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher, speech, feedback.
   `UI.showScreen(null)` hepsini kapatır.
 - `pushHUD` oyun sürerken her adımda `UI.updateHUD` çağırır. Hedef şeridi önceliği: okula gir > ipucu > bildirim > soru.
-- Can: `LIVES`, Müzeyyen Hoca girişinde `HOCA_LIVES` (`lives0`). Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
+- Can: `LIVES`; 4. sınıfta `LIVES_LATE_FROM`. bölümden başlayarak `LIVES_LATE` (`level.lives`, `buildLevels4`); Müzeyyen Hoca girişinde `HOCA_LIVES` (`lives0(level)`). Kelime Canavarı dövüşü `FIGHT_LIVES`. Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
 - `target.key` değişmedikçe şerit yeniden çizilmez (`hudCache`). Metin 26 karakteri geçince `long`, 46'yı geçince `xlong`.
 - Süre yalnız süreli bölümde görünür; son 10 saniyede uyarı rengi.
 - Bölüm sonu listesinde `learned` (kelimeler ve cümleler) sesli okuma butonuyla gösterilir.

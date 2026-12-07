@@ -288,7 +288,7 @@
     if (this.vine) this.vine.update(dt, this);
   };
   var baseRespawn = W.respawnPlayer;
-  W.respawnPlayer = function () { this.player.climbing = false; baseRespawn.call(this); };
+  W.respawnPlayer = function () { this.player.climbing = false; return baseRespawn.apply(this, arguments); };
 
   var baseTiles = W.drawTiles;
   W.drawTiles = function (ctx) {

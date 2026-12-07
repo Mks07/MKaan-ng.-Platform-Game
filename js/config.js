@@ -20,6 +20,9 @@ window.CONFIG = {
   PLAYER_H: 30,
   INVULN: 1.5,           // hasar sonrası dokunulmazlık (s)
   LIVES: 10,
+  LIVES_LATE: 15,        // 4. sınıfta LIVES_LATE_FROM. bölümden başlayarak can
+  LIVES_LATE_FROM: 11,
+  RESPAWN_BACK: 10,      // çukura düşünce bu kadar oyun saniyesi önceki güvenli yerden devam (s)
   HOCA_LIVES: 30,        // Müzeyyen Hoca girişinde can
   FIGHT_LIVES: 5,        // Kelime Canavarı dövüşünde öğrencinin canı
   DAILY_LIMIT: 5400,     // öğrencinin günlük oyun süresi (s), 1,5 saat

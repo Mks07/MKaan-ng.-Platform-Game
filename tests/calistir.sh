@@ -16,9 +16,9 @@ perl -0pe 's#<head>#<head><base href="$ENV{ROOT_URL}"><script src="tests/sunucu.
 URL="file:///$(cygpath -m "$OUT")/test.html"
 OPT=(--headless=new --disable-gpu --no-first-run --disable-extensions --disable-sync --disable-background-networking "--user-data-dir=$(cygpath -w "$OUT")\temizprofil")
 if [ "$1" = ses ]; then
-  # Gerçek zaman gerekir (ses saati): sonuç konsol günlüğünden okunur, tarayıcı ~45 sn sonra kapatılır
+  # Gerçek zaman gerekir (ses saati): sonuç konsol günlüğünden okunur, tarayıcı ~60 sn sonra kapatılır
   rm -f "$OUT/ses.log"
-  timeout 45 "$EDGE" "${OPT[@]}" --autoplay-policy=no-user-gesture-required --mute-audio --enable-logging --log-file="$(cygpath -w "$OUT")\ses.log" --remote-debugging-port=0 "$URL" >/dev/null 2>&1
+  timeout 60 "$EDGE" "${OPT[@]}" --autoplay-policy=no-user-gesture-required --mute-audio --enable-logging --log-file="$(cygpath -w "$OUT")\ses.log" --remote-debugging-port=0 "$URL" >/dev/null 2>&1
   grep -aoE 'SES\| .*' "$OUT/ses.log" | sed -E 's/^SES\| //; s/", source:.*//' | tee "$OUT/sonuc.txt"
   [ -s "$OUT/sonuc.txt" ] || { echo "SONUÇ YOK: $OUT/ses.log dosyasına bakın"; exit 1; }
   perl "$DIR/degerlendir.pl" ses "$OUT/sonuc.txt"; exit $?

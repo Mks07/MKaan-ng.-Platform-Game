@@ -67,6 +67,7 @@ skyRows
 // js/grades.js ekler (4. sınıf; buildLevels4)
 teacherSpots: [{ col, row }]   // row: bulut satırı
 timeLimit                       // CONFIG.LEVEL_TIME_4
+lives                           // yalnız id >= CONFIG.LIVES_LATE_FROM: CONFIG.LIVES_LATE (yoksa CONFIG.LIVES)
 bg: "orman"|"sehir"|"bulut"|"deniz"|"col"|"kar"|"gunbatimi"|"gece"   // Arkaplan sahnesi
 music: "lvl0".."lvl19"          // Music parçası
 fire: { share, cooldown }       // ateşçi canavar oranı (0-1), iki ateş arası sn
@@ -148,9 +149,15 @@ grow() shrink() collect() flag() win() star(i) lose() tick() click() shoot()
 ## Music
 
 ```
-enabled  setEnabled(bool)  play(ad | null, hiz = 1)  stop()  duck(ms)  trackFor(temaSirasi)  tracks  renderTo(ctx, hedef, ad)
+enabled  setEnabled(bool)  play(ad | null, hiz = 1, yogunluk = 0)  stop()  duck(ms)  trackFor(temaSirasi)  tracks
+renderTo(ctx, hedef, ad, yogunluk = 0) -> döngü süresi (sn, 1 kat hızda)
 has(ad) -> bool   // bu adda parça var mı
+info(ad) -> { stil, bpm, dizi, kok, sure } | null   // stil yalnız lvl* parçalarında, öbürlerinde null
+durum() -> { ad, yogunluk, adim, hiz, baslatma }    // test için; baslatma yalnız yeni parça başlayınca artar
 ```
+
+`yogunluk` 0-3 yalnız `lvl*` parçalarında etkilidir (ölçü başında, kesmeden geçilir); `menu` ve `theme*` yok sayar.
+`hiz` her adımda hedefe yaklaşır (yumuşak).
 
 ## Arkaplan, Ates
 
@@ -211,7 +218,11 @@ shots       // js/ates.js: uçan ateşler (Ates.Shot); yoksa tanımsız
 entering    // null | { phase, t, k }
 selectable  // vurgulu balon | null
 
-update(dt)  draw(ctx, renk)  respawnPlayer()
+update(dt)  draw(ctx, renk)  respawnPlayer(konum?)   // konum { x, y } yoksa spawn
+safe  safeT  groundFor           // güvenli yer kayıtları [{ t, cx, footY }] (recordSafe)
+recordSafe(dt)                    // update çağırır
+safePos(kayit) -> { x, y }|null   // kayıt şimdi güvenli mi (oyuncunun bugünkü boyuyla)
+safeSpot(geri) -> { x, y, t }|null  // geri sn önceki güvenli yer; yoksa null
 tileAt(c, r)  isFullSolid(c, r)  isOneWayTile(c, r)  isSolid(c, r)
 breakBrick(c, r) -> bool          openGate(i)
 touchingBubble() -> balon|null    // alttan kafa vurulan

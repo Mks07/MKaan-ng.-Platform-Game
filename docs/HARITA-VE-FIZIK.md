@@ -110,6 +110,7 @@ Canavar sayısı değişmez (ad listesi; aşağıda "Canavar yerleşimi").
 | `COYOTE` | 0,1 sn | `JUMP_BUFFER` | 0,12 sn |
 | `STOMP_BOUNCE` | -480 | `PLAYER_W` x `PLAYER_H` | 24 x 30 |
 | `INVULN` | 1,5 sn | `LIVES` | 10 |
+| `LIVES_LATE` / `LIVES_LATE_FROM` | 15 can / 11. bölüm (yalnız 4. sınıf) | `RESPAWN_BACK` | 10 sn (düşünce dönülen geçmiş) |
 | `ENEMY_SLOW` / `ENEMY_FAST` | 50 / 110 | `MOVING_PLATFORM_SPEED` | 60 |
 | `CRUMBLE_DELAY` | 0,5 sn | `CRUMBLE_RESPAWN` | 3 sn |
 | `WRONG_COOLDOWN` | 1,5 sn | `POINTS_CORRECT` | 100 |
@@ -127,6 +128,16 @@ Canavar sayısı değişmez (ad listesi; aşağıda "Canavar yerleşimi").
 - `isOneWayTile`: yalnız `-`. Canavarlar `-` karosunu görmez, içinden geçer.
 - Üstten basılan nesneler `world.oneWay` listesindedir (platformlar, çöken bloklar).
 - `pixelHeight + 100` altına inen oyuncu `fellOut` olur.
+
+## Düşünce dönüş (güvenli yer)
+
+- `recordSafe` (`World.update`, oyuncu ve canavar çarpışmasından sonra): oyuncu karo zeminde (`ground === "tile"`; hareketli platform ve
+  çöken blok değil), tırmanmıyor, hasarsız ve en az 0,5 sn kesintisiz yerdeyken 0,25 sn'de bir `{ t, cx, footY }` kaydeder; en çok 60 kayıt.
+- `safeSpot(geri)`: `t <= time - geri` olan en yeni kayıttan başlar, uygun değilse daha eskiye, sonra daha yeniye bakar.
+- `safePos` şunları ister: ayak ortasının altındaki karo hâlâ katı ya da `-` (kırılmış `=` ve çöken blok olmaz), gövde katı karoya
+  girmez, yatayda 2,5 karo içinde diken, 3 karo içinde düşman (dost olmayan, ezilmemiş) yok, öğretmen bulutu değil,
+  kaydın x'i `spawn.x`'ten küçük değil (açılmış kapının gerisine dönülmez). Konum oyuncunun o anki boyuna göre: `x = cx - w/2`, `y = footY - h`.
+- Uygun kayıt yoksa `null`; `respawnPlayer` spawn'a koyar. `js/vine.js` ve `js/ates.js` sarmalayıcıları konumu geçirir.
 
 ## Varlıklar (`js/entities.js`)
 

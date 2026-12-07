@@ -34,7 +34,10 @@ Girişi ve Öğretmen Girişi.
   Türkçesi yazar (data/words4.js, "tips" içinde "ceviri").
   Kart açıkken süre durur, can ve puan değişmez. Altından geçmek kartı açmaz.
 - Her 4. sınıf bölümünün kendi manzarası (orman, şehir, bulutlar, deniz, çöl,
-  kar, gün batımı, gece) ve kendi müziği vardır.
+  kar, gün batımı, gece) ve kendi müziği vardır. Müzikler farklı tarzdadır (marş,
+  vals, 8-bit, reggae, polka, swing, Latin, rock, blues, disko). Aşama ilerledikçe
+  müziğe davul ve ikinci ses eklenir; okul açılınca en canlı hâline gelir. Süre
+  azaldıkça müzik kademeli hızlanır (yarısı kalınca, dörtte biri kalınca, son 30 sn).
 - 4. sınıfta bazı canavarlar ateş atar: sırtlarında mor bir tüp vardır; atmadan
   hemen önce turuncu parlarlar. Ateşe değmek 1 can götürür (yıldızı düşürmez).
   Ateşten zıplayarak kaçılır. 1. bölümde ateşçi az ve yavaştır, bölüm
@@ -136,8 +139,8 @@ Cihaz sınırı (internetteki sitede):
 2) OYUN NASIL OYNANIR
 ---------------------
 YENİ: Her bölüm 3 aşamadan oluşur. Aşamalar arasında kilitli bir kapı vardır;
-aşama bitince kapı açılır ve öğrenci sağa ilerler (düşerse kapının önünden
-devam eder):
+aşama bitince kapı açılır ve öğrenci sağa ilerler (düşerse açılan kapının
+gerisine dönmez):
   Aşama 1 - Kelime Eşleştirme : Türkçe/İngilizce kelimenin karşılığını seç.
   Aşama 2 - Boşluk Doldurma   : Cümledeki boşluğa gelen kelimeyi seç.
   Aşama 3 - Cümle Kurma       : Cümlenin kelimelerini doğru sırayla seç.
@@ -172,7 +175,11 @@ Aşamalarda:
   "Find: apple → Türkçesi?" Bu durumda balonlarda Türkçe kelimeler yazar.
 - Doğru balonda kelime ya da cümle sesli okunur ve puan kazanılır.
 - Yanlış balonda bir can gider ve doğru cevap birkaç saniye üstte gösterilir.
-- Dikenler, canavarlar ve çukurlar da can kaybettirir.
+- Dikenler, canavarlar ve çukurlar da can kaybettirir. Çukura düşen öğrenci
+  bir can kaybeder ve yaklaşık 10 saniye önce bulunduğu güvenli yerden devam
+  eder (bölümün başına dönmez).
+- Can sayısı: 5. sınıf 10; 4. sınıfta 1-10. bölümler 10, 11-20. bölümler 15
+  can. Müzeyyen Hoca girişi 30, Kelime Canavarı dövüşü 5 can.
 - Canlar bitse ya da süre dolsa bile ceza yoktur; "Tekrar dene" ile bölüm
   yeniden başlar.
 

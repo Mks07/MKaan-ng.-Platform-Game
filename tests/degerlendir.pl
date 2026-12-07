@@ -56,8 +56,17 @@ if ($mode eq 'test') {
   need($all =~ m{^telaffuz kayit: son=levelEnd kayit=2 ileri bolumde kelime=3 izinsiz teklif=true dinleme=listen/4 gizli=true yanlis secim=0 can=true gecti=true/true kayit=1 dinlerken=true haritaya cikis=true 5\. sinif=false/true\s*$}m, "telaffuz yedek yolu ve kaydı");
   my $ib = () = $all =~ /^icerik bolumler: ok/mg;
   need($ib == 2, "bölümlerde yeterli soru yok");
-  my $oy4 = () = $all =~ /^oyna4 B\d+: son=levelEnd yanlis=0 kafaVurulamayan=0 .*zaman durdu=true can=$lives\s*$/mg;
+  # 4. sınıf: LIVES_LATE_FROM. bölümden başlayarak LIVES_LATE can
+  my ($late, $from) = $all =~ /^can gec: (\d+) (\d+)/m;
+  need(defined $late, "can gec satırı yok");
+  $late = -1 unless defined $late; $from = 99 unless defined $from;
+  my $oy4 = 0;
+  while ($all =~ /^oyna4 B(\d+): son=levelEnd yanlis=0 kafaVurulamayan=0 .*zaman durdu=true can=(\d+)\s*$/mg) {
+    $oy4++ if $2 == ($1 >= $from ? $late : $lives);
+  }
   need($oy4 == 20, "4. sınıf baştan sona oynama: $oy4/20");
+  need($all =~ m{^can sinifa gore: 4B10=$lives/true 4B11=$late/true 4B20=$late/true 5B11=$lives/true 5B16=$lives/true\s*$}m, "4. sınıf 11+ bölümde $late can, 5. sınıfta $lives");
+  need($all =~ m{^dusunce donus: sutun=1[2-6] can=-1 geri=10\.\d yerinde=true spawn=false kirik=-1/true/true canavar=true eskisi yok=true kapi=-1/true/true\s*$}m, "çukura düşünce güvenli yerden dönüş");
   need($all =~ /^sifre: oyunda=false dosyadan=admin\/true bos=admin/m, "öğretmen şifresi");
   need($all =~ m{^durakta cikis: playing paused/pause menu/menu kullanici=\S* kayit=true hud=false duraklat=false}m, "duraklat ekranında çıkış");
   need($all =~ /^giris basliklari: true true/m, "giriş başlıkları");
@@ -93,6 +102,20 @@ if ($mode eq 'test') {
   need($p4 == 20, "4. sınıf bölüm parçası: $p4/20");
   # 9 genel + 20 bölüm (4. sınıf) parçası; hepsinin imzası farklı olmalı
   need($all =~ /^farkli parca: (\d+)\/\1\b/m && $1 >= 29, "parçalar farklı değil ya da 29'dan az");
+  # 5. sınıf ve menü parçaları değişmemeli: süre ve imza, stilli 4. sınıf parçalarından önceki ölçümle aynı
+  my %eski = (menu => '40.0 0.07470', theme0 => '33.1 0.07567', theme1 => '34.3 0.07768', theme2 => '32.0 0.07699',
+    theme3 => '35.6 0.07670', theme4 => '32.5 0.07604', theme5 => '31.5 0.07533', theme6 => '36.9 0.07665', theme7 => '38.4 0.07600');
+  for my $t (sort keys %eski) {
+    my ($s, $r) = split / /, $eski{$t};
+    need($all =~ /^ok $t sure=\Q$s\E tepe=\S+ rms=\Q$r\E /m, "5. sınıf parçası değişti: $t");
+  }
+  # 4. sınıf: her ok satırı 4 yoğunluğun birbirinden farklı olduğunu da denetler; bütün düzeyler ayrıca farklı
+  need($all =~ m{^farkli yogunluk: 80/80\s*$}m, "yoğunluk düzeyleri farklı değil");
+  need($all =~ /^stil sayisi: (\d+) komsu ayni stil=0 dizi=0 yakin tempo=0\s*$/m && $1 >= 8, "stil çeşidi ya da komşu bölümler");
+  need($all =~ m{^4\. sinif yogunluk: lvl4\@1/0 lvl4\@1/1 lvl4\@1/2 lvl4\@1/3\s*$}m, "yoğunluk aşamaya göre değil");
+  need($all =~ m{^4\. sinif hiz: 1 1\.08 1\.15 1\.25 sure=300\s*$}m, "4. sınıf kademeli hız");
+  need($all =~ m{^yogunluk gecisi: ad=lvl4 yogunluk=0>3 kesilmedi=true davul=true }m, "yoğunluk geçişi (kesilmeden)");
+  need($all =~ m{^hiz gecisi: ara=true son=1\.25 kesilmedi=true\s*$}m, "yumuşak hız geçişi");
   need($all =~ /^baglam: running/m, "ses bağlamı çalışmıyor");
   my $n = 0;
   while ($all =~ /^(.+) \((>0|0)\): (\d+)\s*$/mg) {

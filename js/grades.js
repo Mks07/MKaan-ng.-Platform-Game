@@ -212,6 +212,8 @@
         // Zorluk eğrisi: x = 0 (1. bölüm) .. 1 (20. bölüm)
         var x = total > 1 ? i / (total - 1) : 0;
         lv.timeLimit = (window.CONFIG && window.CONFIG.LEVEL_TIME_4) || lv.timeLimit;
+        var CF = window.CONFIG || {};
+        if (CF.LIVES_LATE && lv.id >= (CF.LIVES_LATE_FROM || 11)) lv.lives = CF.LIVES_LATE;
         lv.bg = BGS[i % BGS.length];
         lv.music = "lvl" + i;
         lv.fire = { share: lerp(0.15, 0.40, x, 2), cooldown: lerp(4, 2.2, x, 1) };

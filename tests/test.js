@@ -201,6 +201,7 @@
     });
     log((lb.length ? "HATA icerik bolumler: " + lb.join(" | ") : "icerik bolumler: ok"));
     log("can sabiti: " + CONFIG.LIVES);
+    log("can gec: " + CONFIG.LIVES_LATE + " " + CONFIG.LIVES_LATE_FROM);
   }
 
   function brickTests() {
@@ -408,7 +409,7 @@
     // Düşme
     fresh(); onStep(); hit(); step(200); under(); climb(600); step(60);
     p.x = v.x + 2.9 * T + 18; step(200);
-    o.push("dusunce=" + v.state + "/" + r.vine.over + " can=" + (r.lives - CONFIG.LIVES));
+    o.push("dusunce=" + v.state + "/" + r.vine.over + " can=" + (r.lives - (r.level.lives || CONFIG.LIVES)));
     step(150); under(); climb(400); o.push("tekrar=" + v.state + "/" + (p.y > v.groundY - 200));
     fresh(); onStep(); hit(); step(200); under(); I.jump = true; step(60); p.takeHit(null); o.push("hasar=" + !p.climbing); I.reset(); step(60);
     fresh(); o.push("yeniden=" + v.state + "/" + r.vine.i);
@@ -1205,7 +1206,7 @@
       w0 = run.speech.words[0].en;
       return mic(["bambaska bir sey"]);
     });
-    then(function () { o.push("yanlis=" + run.speech.i + "/" + run.speech.wrong + " can=" + (run.lives === CONFIG.LIVES) + " hata=" + run.errors + " duyulan=" + /bambaska/.test($("speech-msg").textContent)); return mic("nospeech"); });
+    then(function () { o.push("yanlis=" + run.speech.i + "/" + run.speech.wrong + " can=" + (run.lives === (run.level.lives || CONFIG.LIVES)) + " hata=" + run.errors + " duyulan=" + /bambaska/.test($("speech-msg").textContent)); return mic("nospeech"); });
     then(function () { o.push("sessiz=" + run.speech.wrong + " teklif=" + !$("speech-offer").classList.contains("hidden")); $("speech-nomic").click(); o.push("teklifsiz gecilemez=" + (run.speech.mode === "mic")); return mic(["the " + w0]); });
     then(function () { o.push("dogru=" + run.speech.i + " puan=" + (run.score - sc)); w0 = run.speech.words[1].en; return mic(["x"]); });
     [1, 2, 3].forEach(function () { then(function () { return mic(["x"]); }); });
@@ -1225,7 +1226,7 @@
     then(function () {
       var bad = run.speech.options.findIndex(function (x) { return x !== run.speech.words[0]; });
       document.querySelectorAll("[data-pick]")[bad].click();
-      o.push("yanlis secim=" + run.speech.i + " can=" + (run.lives === CONFIG.LIVES));
+      o.push("yanlis secim=" + run.speech.i + " can=" + (run.lives === (run.level.lives || CONFIG.LIVES)));
       for (var k = 0; k < 3; k++) document.querySelectorAll("[data-pick]")[run.speech.options.indexOf(run.speech.words[run.speech.i])].click();
       o.push("gecti=" + run.allFound + "/" + run.speech.skipped);
       var pl = run.world.player; pl.x = run.world.flag.x - T * 4; pl.y = run.world.flag.baseY - pl.h;
@@ -1415,6 +1416,65 @@
       " sure=" + last.timeLimit + " sahne=" + Object.keys(bgs).length + " parca=" + Object.keys(mus).length + " 5. sinif=" + ok5 + "/" + L5.length);
   }
 
+  // Bölüm başı can: 4. sınıf 11. bölümden başlayarak LIVES_LATE (level.lives), 5. sınıf hep LIVES
+  function livesTests() {
+    var o = [];
+    function at(g, i) {
+      Grades.set(g); Game.startLevel(i);
+      var h = document.getElementById("hud-lives").textContent;
+      o.push(g + "B" + (i + 1) + "=" + Game.run.lives + "/" + (h.indexOf(String(Game.run.lives)) >= 0));
+    }
+    at(4, 9); at(4, 10); at(4, 19); at(5, 10); at(5, 15);
+    Game.quitToMap && Game.quitToMap();
+    Grades.set(5);
+    log("can sinifa gore: " + o.join(" "));
+  }
+
+  // Çukura düşünce ~RESPAWN_BACK sn önceki güvenli yerden devam (World.safeSpot)
+  function respawnTests() {
+    var o = [], back = CONFIG.RESPAWN_BACK;
+    Grades.set(5); Game.startLevel(0);
+    var run = Game.run, w = run.world, p = w.player, i;
+    w.enemies = []; w.shots = []; w.spikes = [];
+    var fr = Math.round((w.spawn.y + p.h) / T), sc = Math.floor((w.spawn.x + p.w / 2) / T), cols = [];
+    for (i = sc; i < w.cols && cols.length < 16; i++) {
+      if (w.isFullSolid(i, fr) && !w.crumbleAt[i + "," + fr] && !w.isSolid(i, fr - 1) && !w.isSolid(i, fr - 2)) cols.push(i);
+    }
+    function stand(c, n) { p.x = c * T + (T - p.w) / 2; p.y = fr * T - p.h; p.vx = p.vy = 0; I.reset(); step(n); run.timeLeft = run.timeLimit; }
+    cols.forEach(function (c) { stand(c, 60); }); // her sütunda 1 sn
+    function fall() {
+      var L0 = run.lives, t0 = w.time, spot = w.safeSpot(back);
+      p.y = w.pixelHeight + 200; step(2);
+      return { can: run.lives - L0, spot: spot, geri: spot ? (t0 - spot.t).toFixed(1) : "-",
+        yer: spot ? Math.abs(p.x - spot.x) < 0.01 && Math.abs(p.y - spot.y) < 3 : Math.abs(p.x - w.spawn.x) < 0.01 };
+    }
+    var a = fall();
+    o.push("sutun=" + cols.length + " can=" + a.can + " geri=" + a.geri + " yerinde=" + a.yer + " spawn=" + (Math.abs(p.x - w.spawn.x) < 1));
+    // Ayak altındaki karo kırılınca (tuğla) o kayıt geçmez: daha eski kayda döner
+    stand(cols[cols.length - 1], 30);
+    var s1 = w.safeSpot(back), c1 = Math.floor((s1.x + p.w / 2) / T), keep = w.tiles[fr][c1];
+    w.tiles[fr][c1] = ".";
+    var b = fall();
+    w.tiles[fr][c1] = keep;
+    o.push("kirik=" + b.can + "/" + (b.spot ? b.spot.t < s1.t && Math.floor((b.spot.x + p.w / 2) / T) !== c1 : "spawn") + "/" + b.yer);
+    // Yakında canavar varsa o kayıt geçmez
+    var s2 = w.safeSpot(back);
+    w.enemies = [{ alive: true, x: s2.x, y: s2.y, w: 30, h: 30 }];
+    var s3 = w.safeSpot(back);
+    w.enemies = [];
+    o.push("canavar=" + !!(s3 && Math.abs(s3.x - s2.x) > 2 * T));
+    // Yeterince eski kayıt yoksa daha yenisi
+    o.push("eskisi yok=" + !!w.safeSpot(1e6));
+    // Kapı açılınca spawn ilerler: gerideki kayıtlara dönülmez, spawn'a dönülür
+    var sp0 = w.spawn;
+    w.spawn = { x: (cols[cols.length - 1] + 1) * T + (T - p.w) / 2, y: fr * T - p.h };
+    var c = fall();
+    w.spawn = sp0;
+    o.push("kapi=" + c.can + "/" + (c.spot === null) + "/" + c.yer);
+    Game.quitToMap && Game.quitToMap();
+    log("dusunce donus: " + o.join(" "));
+  }
+
   function finish() {
     log("konsol hatalari: " + errs.length + " " + errs.slice(0, 5).join(" || "));
     var pre = document.createElement("pre");
@@ -1427,7 +1487,7 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); livesTests(); respawnTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
       catch (e) { log("ISTISNA " + e.stack); }
       speechTests().then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;

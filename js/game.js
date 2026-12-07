@@ -173,7 +173,8 @@
   var loginGrade = 5;        // açık olan öğrenci girişinin sınıfı
   var isHoca = false;        // Müzeyyen Hoca girişi: 30 can, süre sınırı yok
 
-  function lives0() { return isHoca ? (C.HOCA_LIVES || 30) : (C.LIVES || 3); }
+  // Bölümün başlangıç canı: Hoca 30; 4. sınıfın geç bölümleri level.lives (15); yoksa CONFIG.LIVES
+  function lives0(level) { return isHoca ? (C.HOCA_LIVES || 30) : ((level && level.lives) || C.LIVES || 3); }
 
   // ---------- Günlük oyun süresi ----------
   // Öğrenci günde en çok DAILY_LIMIT saniye oynar. Sayılan: bölüm sürerken (oyun, ipucu kartı, telaffuz, öneri).
@@ -505,7 +506,7 @@
       // Aşama 3
       sentences: [], sIndex: 0, built: 0,
       learned: [],
-      lives: lives0(),
+      lives: lives0(level),
       score: 0,
       errors: 0,
       timeLimit: Math.max(0, +level.timeLimit || 0),
@@ -1375,7 +1376,7 @@
     }
     UI.updateHUD({
       lives: run.lives,
-      maxLives: lives0(),
+      maxLives: lives0(run.level),
       score: run.score,
       time: run.timeLimit > 0 ? run.timeLeft : null,
       progress: progress,
@@ -1571,7 +1572,8 @@
       if (p.fellOut) {
         p.fellOut = false;
         if (!loseLife('fall')) { pushHUD(); return; }
-        world.respawnPlayer();
+        // ~RESPAWN_BACK oyun saniyesi önceki güvenli yerden devam; uygun kayıt yoksa spawn
+        world.respawnPlayer(hasFn(world, 'safeSpot') ? world.safeSpot(C.RESPAWN_BACK || 10) : null);
       }
     }
 
@@ -1642,7 +1644,15 @@
       var hurry = run.timeLimit > 0 && run.timeLeft <= 30;
       var own = run.level && run.level.music;
       var hasOwn = own && (typeof M.has === 'function' ? M.has(own) : (M.tracks || []).indexOf(own) >= 0);
-      M.play(hasOwn ? own : M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
+      if (hasOwn) {
+        // 4. sınıf: yoğunluk aşamayla artar (okula koşarken 3); hız kalan süreyle kademeli artar
+        var dens = run.allFound ? 3 : Math.max(0, Math.min(2, run.phase || 0));
+        var sp = 1, lim = run.timeLimit, left = run.timeLeft;
+        if (lim > 0) sp = left <= 30 ? 1.25 : left / lim <= 0.25 ? 1.15 : left / lim <= 0.5 ? 1.08 : 1;
+        M.play(own, sp, dens);
+      } else {
+        M.play(M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
+      }
     } else if (state === 'paused' || state === 'speech' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
       M.play(null);
     } else {

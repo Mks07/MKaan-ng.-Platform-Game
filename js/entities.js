@@ -886,6 +886,9 @@
     this.teachers = [];       // yardımcı öğretmen (js/teacher.js; yalnız 4. sınıf)
     this.time = 0;
     this.level = null;
+    this.safe = [];           // çukura düşünce dönülecek güvenli yerler: { t, cx, footY } (recordSafe)
+    this.safeT = -1;          // son kayıt zamanı
+    this.groundFor = 0;       // oyuncunun karo zeminde kesintisiz durduğu süre (s)
   }
 
   World.fromLevel = function (level) {
@@ -1203,10 +1206,11 @@
     return !!(cb && cb.isSurface());
   };
 
-  World.prototype.respawnPlayer = function () {
+  // pos: { x, y } (safeSpot) ya da yok: başlangıç / son açılan kapının sağı (spawn)
+  World.prototype.respawnPlayer = function (pos) {
     var p = this.player;
-    p.x = this.spawn.x;
-    p.y = this.spawn.y;
+    p.x = pos ? pos.x : this.spawn.x;
+    p.y = pos ? pos.y : this.spawn.y;
     p.vx = 0;
     p.vy = 0;
     p.onGround = false;
@@ -1216,7 +1220,69 @@
     p.canCut = false;
     p.invuln = C.INVULN;
     p._outReported = false;
+    this.groundFor = 0;
     this.snapCamera();
+  };
+
+  // --- Güvenli yer (çukura düşünce geri dönülecek konum) ---
+  var SAFE_EVERY = 0.25, SAFE_MAX = 60, SAFE_HOLD = 0.5;
+
+  // World.update her karede çağırır: oyuncu karo zeminde en az SAFE_HOLD sn durduysa SAFE_EVERY sn'de bir kaydeder.
+  // Hareketli platform, çöken blok (ground bir nesne), tırmanma, hasar ve okula giriş kaydedilmez.
+  World.prototype.recordSafe = function (dt) {
+    var p = this.player;
+    if (!p) return;
+    var ok = p.onGround && p.ground === "tile" && !p.climbing && !p.hurt && !p.fellOut && !this.entering;
+    this.groundFor = ok ? this.groundFor + dt : 0;
+    if (!ok || this.groundFor < SAFE_HOLD || this.time - this.safeT < SAFE_EVERY) return;
+    this.safeT = this.time;
+    this.safe.push({ t: this.time, cx: p.x + p.w / 2, footY: p.y + p.h });
+    if (this.safe.length > SAFE_MAX) this.safe.shift();
+  };
+
+  // Kayıt şimdi hâlâ güvenli mi? Oyuncunun bugünkü boyuna göre { x, y } ya da null.
+  World.prototype.safePos = function (s) {
+    var p = this.player, w = p.w, h = p.h;
+    var x = s.cx - w / 2, y = s.footY - h;
+    if (x < this.spawn.x - 1) return null;                       // açılmış kapının gerisi değil
+    if (x < 0 || x + w > this.pixelWidth || s.footY >= this.pixelHeight) return null;
+    var fr = Math.round(s.footY / T), cc = Math.floor(s.cx / T);
+    var self = this;
+    function under(c) {                                          // ayak altı: katı karo ya da "-" (çöken blok değil)
+      if (self.crumbleAt[c + "," + fr]) return false;
+      return self.isFullSolid(c, fr) || self.isOneWayTile(c, fr);
+    }
+    if (!under(cc)) return null;
+    var c0 = Math.floor(x / T), c1 = Math.floor((x + w - 0.001) / T);
+    for (var r = Math.floor(y / T); r <= Math.floor((s.footY - 0.001) / T); r++) {
+      for (var c = c0; c <= c1; c++) if (this.isSolid(c, r)) return null; // gövde karoya girmesin
+    }
+    var i;
+    for (i = 0; i < this.spikes.length; i++) {
+      var k = this.spikes[i];
+      if (Math.abs(k.x + k.w / 2 - s.cx) < 2.5 * T && Math.abs(k.y + k.h - s.footY) < 2 * T) return null;
+    }
+    for (i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      if (!e.alive || e.squashed || e.friendly) continue;
+      if (Math.abs(e.x + e.w / 2 - s.cx) < 3 * T && Math.abs(e.y + e.h - s.footY) < 3 * T) return null;
+    }
+    for (i = 0; i < this.teachers.length; i++) {                 // öğretmen bulutuna konmaz (kart açılmasın)
+      var tp = this.teachers[i].platform, tb = this.teachers[i].baseY;
+      if (tp && Math.abs(s.footY - tb) < 3 && s.cx + w / 2 > tp.x && s.cx - w / 2 < tp.x + tp.w) return null;
+    }
+    return { x: x, y: y };
+  };
+
+  // back sn önceki (ya da daha eski, yoksa daha yeni) güvenli yer: { x, y, t } ya da null (spawn'a dönülür)
+  World.prototype.safeSpot = function (back) {
+    var list = this.safe;
+    if (!list || !list.length || !this.player) return null;
+    var lim = this.time - (back || 0), k = -1, i, pos;
+    for (i = list.length - 1; i >= 0; i--) if (list[i].t <= lim) { k = i; break; }
+    for (i = k; i >= 0; i--) if ((pos = this.safePos(list[i]))) { pos.t = list[i].t; return pos; }
+    for (i = k + 1; i < list.length; i++) if ((pos = this.safePos(list[i]))) { pos.t = list[i].t; return pos; }
+    return null;
   };
 
   // Balon yalnızca oyuncu TAM ALTINDAN zıplayıp kafasını çarptığında seçilir:
@@ -1306,6 +1372,7 @@
     var alive = [];
     for (i = 0; i < this.enemies.length; i++) if (this.enemies[i].alive) alive.push(this.enemies[i]);
     this.enemies = alive;
+    this.recordSafe(dt);
 
     for (i = 0; i < this.teachers.length; i++) this.teachers[i].update(dt, this);
     for (i = 0; i < this.bubbles.length; i++) this.bubbles[i].update(dt, this);

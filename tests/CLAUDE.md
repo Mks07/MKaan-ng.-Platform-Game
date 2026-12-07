@@ -4,7 +4,7 @@ Gerekenler: Git Bash, perl, cygpath, Microsoft Edge. Node gerekmez. Oyun dosyala
 
 ```
 bash tests/calistir.sh test                      # bütün testler
-bash tests/calistir.sh ses                       # müzik ve efektler (~45 sn, gerçek zaman)
+bash tests/calistir.sh ses                       # müzik ve efektler (~60 sn, gerçek zaman)
 bash tests/calistir.sh shot-1-school shot-9-sky  # görüntü: shot-<bölüm>-<sahne>
 WS=740,360 bash tests/calistir.sh shot-4-sky     # başka pencere boyutu
 TEST_OUT=/yol bash tests/calistir.sh test        # başka çıktı klasörü
@@ -23,7 +23,11 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `kilitliyken okul: state=playing entering=false`; gökyüzünde canavar 0, `KAM` yok.
 - Her `oyna` satırında `son=levelEnd yanlis=0 kafaVurulamayan=0`, `zaman durdu=true`, `can=10` (`CONFIG.LIVES`).
 - `konsol hatalari: 0`.
-- `oyna4`: 4. sınıfın 20 bölümü. `sifre`, `giris`, `rapor`, `ogretmen`, `ekran` satırları parantezdekine uyar.
+- `oyna4`: 4. sınıfın 20 bölümü; `can=` 1-10. bölümde `LIVES`, `can gec` satırındaki bölümden başlayarak `LIVES_LATE`.
+- `can sinifa gore`: 4. sınıf B10/B11/B20 ve 5. sınıf B11/B16 başlangıç canı ve HUD (`livesTests`).
+- `dusunce donus`: çukura düşünce `RESPAWN_BACK` sn önceki yer (`geri=10.x`), can -1; ayak altı kırılınca, yakında canavar
+  varken başka kayıt; kapı geride kalınca spawn (`respawnTests`).
+- `sifre`, `giris`, `rapor`, `ogretmen`, `ekran` satırları parantezdekine uyar.
 - `icerik` satırları: 8 + 10 temanın ve bölümlerin hepsi `ok` (words, sentences, levels uyumu). Tek doğru cevap elle denetlenir.
 - `yukseklik[4: 3: 2:]`: balonların zemine uzaklığı (satır). Çoğu 4 olmalı.
 - `ates`: 4. sınıfın 20 bölümünde ateşçi var; parlar, atar (oyuncuya doğru, `Sound.shoot`), korumasızken `hasar=true`,
@@ -31,6 +35,11 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `zorluk`: 4. sınıfın 20 bölümünde genişlik, kelime, doldurma, cümle, çeldirici, hız, ateş payı azalmaz; bekleme artmaz;
   süre 300; `bg`/`music` tanımlı ve art arda aynı değil. 5. sınıfta `bg`/`music`/`fire` yok, süre 240.
 - `ses`: her parça `ok` (9 genel + 20 bölüm parçası `lvl0..lvl19`), `farkli parca: n/n` ve n en az 29, satır sonundaki parantez beklenendir, `ayar dugmesi: false false`.
+  `menu` / `theme*` satırlarının `sure` ve `rms` değeri `degerlendir.pl`deki eski imzaya eşit (5. sınıf müziği değişmedi).
+  `lvl` satırında `rms=a/b/c/d` 4 yoğunluk düzeyidir (16000 Hz; 0-2 yalnız ilk dörtte bir); dördü farklı olmalı,
+  `farkli yogunluk: 80/80`. `stil sayisi` en az 8, komşu bölümde aynı stil / dizi / yakın tempo 0.
+  `4. sinif yogunluk` aşamaya göre 0-3, `4. sinif hiz: 1 1.08 1.15 1.25`, `yogunluk gecisi` ve `hiz gecisi` parça kesilmeden.
+  Satırlar anında yazılır; süre aşılırsa çıktı yarıda kalır (`cizim suresi` satırına bak).
 
 ## Nasıl çalışır
 
