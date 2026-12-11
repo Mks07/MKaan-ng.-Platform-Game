@@ -20,7 +20,9 @@ window.CONFIG = {
   PLAYER_H: 30,
   INVULN: 1.5,           // hasar sonrası dokunulmazlık (s)
   LIVES: 10,
-  LIVES_LATE: 15,        // 4. sınıfta LIVES_LATE_FROM. bölümden başlayarak can
+  LIVES_MID: 15,         // 4. sınıfta LIVES_MID_FROM. bölümden başlayarak can
+  LIVES_MID_FROM: 5,
+  LIVES_LATE: 20,        // 4. sınıfta LIVES_LATE_FROM. bölümden başlayarak can
   LIVES_LATE_FROM: 11,
   RESPAWN_BACK: 10,      // çukura düşünce bu kadar oyun saniyesi önceki güvenli yerden devam (s)
   STREAK_LIFE: 5,        // art arda bu kadar doğru cevap +1 can (bölümün başlangıç canını aşmaz)
@@ -29,7 +31,10 @@ window.CONFIG = {
   DAILY_LIMIT: 5400,     // öğrencinin günlük oyun süresi (s), 1,5 saat
   DAILY_WARN: 300,       // süre bitmeden bu kadar önce uyarı (s)
   LEVEL_TIME: 240,       // her bölümün süresi (s), 5. sınıf
-  LEVEL_TIME_4: 300,     // 4. sınıf bölüm süresi (s)
+  LEVEL_TIME_4: 300,     // 4. sınıf bölüm süresi (s), LEVEL_TIME_4_FROM. bölümden önce
+  LEVEL_TIME_4_FROM: 5,  // bu bölümden başlayarak süre LEVEL_TIME_4 + LEVEL_TIME_4_EXTRA
+  LEVEL_TIME_4_EXTRA: 240, // (s) 4 dk
+  LEVEL_TIME_4_STEP: 60, // sonraki her bölümde eklenen süre (s)
   FIRE_SPEED: 150,       // canavar ateşinin yatay hızı (px/s), 4. sınıf
   FIRE_WARN: 0.5,        // ateş atmadan önce parlama (s)
   FIRE_LIFE: 3,          // ateşin en uzun ömrü (s)

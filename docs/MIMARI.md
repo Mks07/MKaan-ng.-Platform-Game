@@ -20,7 +20,7 @@
 | 5a | `data/avatars5.js` | `AVATARS_5` |
 | 5b | `data/genders.js` | `STUDENT_GENDERS` |
 | 6 | `data/sentences.js` | `SENTENCES` |
-| 6b | `data/words4.js`, `data/sentences4.js`, `data/students4.js` | `THEMES_4`, `SENTENCES_4`, `STUDENTS_4`, `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` |
+| 6b | `data/words4.js`, `data/sentences4.js`, `data/konusma4.js`, `data/students4.js` | `THEMES_4`, `SENTENCES_4`, `KONUSMA_4`, `STUDENTS_4`, `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` |
 | 7 | `js/levels.js` | `LEVELS` |
 | 8 | `js/stages.js` | LEVELS'i değiştirir (`LEVELS.__staged`) |
 | 9 | `js/sky.js` | LEVELS'i değiştirir (`LEVELS.__sky`) |
@@ -46,6 +46,7 @@
 Sıra neden önemli: `js/stages.js` ve `js/sky.js` yükleme anında çalışır ve `js/sky.js`, `js/stages.js`'in yazdığı `regions` ile
 `gateCols` alanlarını kullanır. Okul ve bayrak, `World.fromLevel` ile `Flag` çiziminde çalışma anında aranır;
 yoksa oyun onlarsız sürer (okul yoksa bayrağa değmek bölümü bitirir).
+`data/konusma4.js` (`KONUSMA_4`) `REQUIRED` içinde değildir: yoksa konuşma aşaması atlanır (`talkOn`; `docs/KONUSMA.md`).
 `js/arkaplan.js` ve `js/ates.js` yüklenirken `World` / `Entities`'i sarmalar: `js/entities.js`'ten sonra, `js/vine.js`'ten
 önce gelmelidir. Bölümde `bg` / `fire` alanı yoksa (5. sınıf) eski işleve dönerler (`docs/ARKAPLAN-VE-ATES.md`).
 

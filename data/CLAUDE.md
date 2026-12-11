@@ -22,6 +22,13 @@ Kullanıcı kararıyla depoya girerler (0008); boş hâlleri `*.ornek.js` dosyal
 - 10 ünite, 20'şer kelime; aynı kurallar geçerlidir. Her ünitede en az 3 `tips`: `en` (İngilizce cümle), `ceviri` (onun Türkçesi),
   `tr` (kısa açıklama); üçü de zorunludur (`teacherTests` denetler). Program 2018'dir; neden: 0012.
 
+## konusma4.js (4. sınıf, konuşma aşaması)
+
+- Ünite başına en az 4 soru. Biçim: `docs/ICERIK-VE-KAYIT.md`, "Konuşma soruları".
+- `ok` kalıpları küçük harf, noktalamasız, kısaltmalar açık yazılır; her `say` kalıba uymalı, `wrong` uymamalı (`talkTests` denetler).
+- `xTr`, `tr` içindeki `{x}`'e olduğu gibi konur: Türkçe ek uyumunu `xTr` taşır.
+- Burada da Türkiye ile ilgili soru ya da cevap yok.
+
 ## sentences.js
 
 - Anahtar tema id'sidir. Temada 6 `fill`, 6 `build`.

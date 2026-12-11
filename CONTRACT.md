@@ -15,6 +15,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `AVATARS_5` | `data/avatars5.js` |
 | `STUDENT_GENDERS` | `data/genders.js` |
 | `THEMES_4`, `SENTENCES_4` | `data/words4.js`, `data/sentences4.js` |
+| `KONUSMA_4` | `data/konusma4.js` |
 | `STUDENTS_4`, `STUDENT_GENDERS_4`, `ENEMY_NAMES_4` | `data/students4.js` |
 | `YENILIKLER` | `data/yenilikler.js` |
 | `LEVELS` | `js/levels.js` (sonra `js/stages.js`, `js/sky.js` değiştirir) |
@@ -47,6 +48,8 @@ STUDENTS = [ad]   ENEMY_NAMES = [ad]
 AVATARS = { ad: { skin, skinShade, hair, beard, eyes, shirt, pants, shoes } }
 AVATARS_5 = { ad: { colors: { harf: renk }, pixels: [24 satır x 18 harf; "." saydam] } }
 YENILIKLER = [{ id, tarih: "YYYY-AA-GG", metin, sinif?: [4|5] }]   // id büyük = yeni
+KONUSMA_4 = { uniteId: [{ q, tr, x?: [metin], xTr?: [metin], ok: [kalıp], xAny: bool, say: [metin], wrong: [metin] }] }
+// q, tr, ok, say, wrong içinde {x} yuvası olabilir; ok küçük harf, noktalamasız, kısaltmalar açık (docs/KONUSMA.md)
 ```
 
 Kurallar ve tema id'leri: `docs/ICERIK-VE-KAYIT.md`.
@@ -65,14 +68,22 @@ regions: [{ start, end }], gateCols: [sutun], fillCount, buildCount, buildDistra
 monsterFriendly, monsterSpeed
 // js/sky.js ekler
 skyRows
-// js/grades.js ekler (4. sınıf; buildLevels4)
+// js/grades.js ekler (4. sınıf; buildLevels4). LEVELS haritadaki sıradadır: 1, 2, Z1, 3, 4, Z2, ..., 9, 10, Z5, 11..20
+id                              // normal bölüm 1-20; ünite k'nin (1-5) zor bölümü 20 + k
+label                           // "1".."20", "Z1".."Z5" (harita, rapor, CSV)
+order                           // haritadaki sıra 1..25 (aşağıda p = order - 1)
+hard, after, unlockTo           // zor bölümde hard: true, after: 2k (kapı bölümü), unlockTo: 2k + 1
+                                // ünite 1-5'in 2. normal bölümünde unlockTo: null; öbür bölümlerde alan yok
+speechCount                     // telaffuz kelime sayısı: min(10, p + 2)
+talkCount                       // konuşma soru sayısı: p < 7: 1, p < 14: 2, sonra 3
 teacherSpots: [{ col, row }]   // row: bulut satırı
-timeLimit                       // CONFIG.LEVEL_TIME_4
-lives                           // yalnız id >= CONFIG.LIVES_LATE_FROM: CONFIG.LIVES_LATE (yoksa CONFIG.LIVES)
-bg: "orman"|"sehir"|"bulut"|"deniz"|"col"|"kar"|"gunbatimi"|"gece"   // Arkaplan sahnesi
-music: "lvl0".."lvl19"          // Music parçası
+timeLimit                       // CONFIG.LEVEL_TIME_4; n >= LEVEL_TIME_4_FROM: + LEVEL_TIME_4_EXTRA + (n - LEVEL_TIME_4_FROM) * LEVEL_TIME_4_STEP
+lives                           // n >= CONFIG.LIVES_MID_FROM: LIVES_MID; n >= LIVES_LATE_FROM: LIVES_LATE (yoksa alan yok, CONFIG.LIVES)
+                                // n: normal bölümde id, zor bölümde unlockTo (sonraki normal bölüm)
+bg: "orman"|"sehir"|"bulut"|"deniz"|"col"|"kar"|"gunbatimi"|"gece"   // Arkaplan sahnesi, BGS[p % 8]
+music: "lvl0".."lvl24"          // Music parçası, "lvl" + p
 fire: { share, cooldown }       // ateşçi canavar oranı (0-1), iki ateş arası sn
-monsterSpeed, wordCount, fillCount, buildCount, buildDistractors, mixed   // zorluk eğrisiyle yeniden yazılır
+monsterSpeed, wordCount, fillCount, buildCount, buildDistractors, mixed   // zorluk eğrisiyle (p'ye göre) yeniden yazılır
 ```
 
 5. sınıf bölümlerinde `bg`, `music`, `fire` yoktur; yoksa ya da tanınmazsa eski davranış sürer.
@@ -84,21 +95,24 @@ Karo karakterleri: `docs/HARITA-VE-FIZIK.md`.
 ```
 list  current  get(sinif?) -> { grade, label, teacher, openLogin, byNumber, themes, sentences, levels, students, genders, enemies }
 set(5|4)
+isOpen(level, kayit) -> bool   // normal: id <= unlocked; zor: unlocked > after || stars[after] >= 1
 ```
 
 ## SaveData
 
 ```
 setUser(ad|null, sinif = 5)  getUser()  load()  save(kayit)  deviceId() -> "a-z0-9" (6-16, bu tarayıcı)
-setLevelResult(levelId, stars, score)      recordAttempt(levelId, kazandi, yanlis, dusme = 0)
+setLevelResult(levelId, stars, score, unlockTo?)   // stars >= 1 iken unlocked: unlockTo undefined -> max(unlocked, id + 1); null -> değişmez; sayı -> max(unlocked, unlockTo)
+recordAttempt(levelId, kazandi, yanlis, dusme = 0)   setTalk(levelId, 2|1)   // konuşma sonucu, en iyisi kalır
 wrongWord(levelId, en)  rightWord(en)  reviewWords(levelId) -> [{ en, n, lv, t }]   // tekrar bekleyen, levelId bölümününkiler hariç
 markLogin()  setSound(bool)  reset()       loadUser(ad, sinif)  resetUser(ad, sinif)
 addPlayTime(saniye, "YYYY-AA-GG")  playedToday("YYYY-AA-GG", ad?, sinif?) -> saniye   // ad yoksa giriş yapan
 removeUser(ad, sinif)  listUsers(sinif) -> [ad]  mergeUser(ad, sinif, kayit)
-kayit = { unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin,
+kayit = { unlocked, stars, best, sound, say, konus, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin,
           epoch, dev: { cihaz: { plays, wins, mistakes, tries, falls } }, gun: { tarih, dev: { cihaz: saniye } },
           yanlis: { en: { n: toplam yanlış, k: 1 tekrar bekliyor | 0, lv: bölüm id, t: ISO } } }   // en çok 30 kelime
 // plays, wins, mistakes, tries, falls (bölüm -> çukura düşme): dev toplamı
+// say (telaffuz), konus (konuşma): { bölüm id: 2 söyleyerek / konuşarak | 1 dinleyerek }
 ```
 
 `localStorage` erişimleri korumalıdır; yoksa bellekte çalışır. Anahtarlar: `docs/ICERIK-VE-KAYIT.md`.
@@ -138,7 +152,11 @@ handlers: onFightOpen, onFightBack, onFightStart(i)
 ```
 enabled  supported  eligible(kelime)  match(hedef, [metin]) -> bool  abort()
 listen() -> Promise({ status: "ok"|"unsupported"|"denied"|"network"|"nospeech"|"error"|"aborted", heard? })
+matchSentence(soru, xDegeri, [metin]) -> bool   // KONUSMA_4 sorusu; tahminlerin ilk 5'i
+normalize(metin) -> metin                       // "It's 7 o'clock!" -> "it is seven oclock"
+fill(metin, x) -> metin                         // {x} yerine x; hemen önceki "a", sesliyle başlayan x'ten önce "an"
 SaveData.setSpeech(levelId, 2|1)   kayit.say = { bölüm: 2 söyledi | 1 dinledi }
+SaveData.setTalk(levelId, 2|1)     kayit.konus = { bölüm: 2 konuştu | 1 dinledi }
 ```
 
 ## Sound
@@ -158,10 +176,12 @@ grow() shrink() collect() flag() win() star(i) lose() tick() click() shoot()
 
 ```
 enabled  setEnabled(bool)  play(ad | null, hiz = 1, yogunluk = 0)  stop()  duck(ms)  trackFor(temaSirasi)  tracks
-renderTo(ctx, hedef, ad, yogunluk = 0) -> döngü süresi (sn, 1 kat hızda)
+renderTo(ctx, hedef, ad, yogunluk = 0, until?) -> döngü süresi (sn, 1 kat hızda)   // ortam sesi yazmaz; until sn'den sonra başlayan olay yazılmaz
 has(ad) -> bool   // bu adda parça var mı
-info(ad) -> { stil, bpm, dizi, kok, sure } | null   // stil yalnız lvl* parçalarında, öbürlerinde null
-durum() -> { ad, yogunluk, adim, hiz, baslatma }    // test için; baslatma yalnız yeni parça başlayınca artar
+info(ad) -> { stil, bpm, dizi, kok, sure, amb } | null   // stil ve amb (ortam sahnesi) yalnız lvl* parçalarında, öbürlerinde null
+durum() -> { ad, yogunluk, adim, hiz, baslatma, ortam, ortamDugum, ortamEnCok, ortamDuzey }   // test için; baslatma yalnız yeni parça başlayınca artar
+ortamTo(ctx, hedef, sahne, sure) -> { dugum, olay } | null   // test: sahnenin ortam sesini çevrimdışı yazar; tanınmayan sahne null
+sahneler -> [sahne adı]                                      // grades.js BGS ile aynı sıra
 ```
 
 `yogunluk` 0-3 yalnız `lvl*` parçalarında etkilidir (ölçü başında, kesmeden geçilir); `menu` ve `theme*` yok sayar.
@@ -176,7 +196,7 @@ Ates.inRange(world, canavar) -> bool  Ates.fireFrom(world, canavar) -> Shot  Ate
 Shot: x y w h dir vx life t alive fade trail  update(dt, world)  draw(ctx)  die()
 ```
 
-`CONFIG` ek anahtarları (değerler `docs/HARITA-VE-FIZIK.md`): `LEVEL_TIME_4`, `FIRE_SPEED`, `FIRE_WARN`, `FIRE_LIFE`, `FIRE_MAX`.
+`CONFIG` ek anahtarları (değerler `docs/HARITA-VE-FIZIK.md`): `LEVEL_TIME_4`, `LEVEL_TIME_4_FROM`, `LEVEL_TIME_4_EXTRA`, `LEVEL_TIME_4_STEP`, `LIVES_MID`, `LIVES_MID_FROM`, `LIVES_LATE`, `LIVES_LATE_FROM`, `FIRE_SPEED`, `FIRE_WARN`, `FIRE_LIFE`, `FIRE_MAX`.
 
 ## Ekran
 
@@ -251,6 +271,7 @@ init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive
 showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count })  showLoginError(tur, metin)
 showMap(kayit, ad, sinifAdi, not?, { fight }?)  showNews({ items: [metin], color })  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not, [{ date, name, grade, level, text }])
 showSpeech({ index, total, word, tr, emoji, mode, busy, msg, kind, offer, options, color, micWait })
+showTalk({ index, total, q, tr, mode: "mic"|"listen", busy, micWait, msg, kind: ""|"ok"|"bad", offer, options: [metin], mood: "idle"|"talk"|"happy"|"sad", color })
 showReportNote(metin)  setLoginBusy(bool, "admin"|"student")  showFeedback({ color })  showFeedbackError(metin)
 showTeacher({ title, unit, hint, tip: { en, ceviri, tr }|null, color })
 showSettings({ sound, music, touch })  updateSettings({ sound, music, touch })  showSettingsMessage(metin)
@@ -264,7 +285,7 @@ showGameOver({ reason: "lives"|"time", color })
 setTouchEnabled(bool)  setPlaying(bool)
 ```
 
-`handlers`: `onFeedbackSend(metin)`, `onFeedbackSkip`, `onStudentLogin(ad, sifre)`, `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onNewsClose`, `onSpeechHear`, `onSpeechSlow`, `onSpeechMic`, `onSpeechFallback`, `onSpeechPick(i)`, `onAdminLoginOpen`, `onLoginBack`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
+`handlers`: `onFeedbackSend(metin)`, `onFeedbackSkip`, `onStudentLogin(ad, sifre)`, `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onNewsClose`, `onSpeechHear`, `onSpeechSlow`, `onSpeechMic`, `onSpeechFallback`, `onSpeechPick(i)`, `onTalkHear`, `onTalkMic`, `onTalkFallback`, `onTalkPick(i)`, `onTalkSay(i)`, `onAdminLoginOpen`, `onLoginBack`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
 `onResetStudent(ad, sinif)`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
 `onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
 
@@ -272,4 +293,7 @@ setTouchEnabled(bool)  setPlaying(bool)
 
 `boot()`, `startLevel(index)`, `pause()`, `resume()`, `closeTeacher()`, `closeNews()`, `closeFeedback()`, `removeOldNumbers()`, salt okunur `state` ve `run`.
 `run.streak` (art arda doğru; `streakLife`), `run.lifeGained` (bu denemede seriyle kazanılan can).
+`run.talk` (konuşma aşaması açılınca): `items: [{ raw, x, q, tr, say, wrong }]`, `spare`, `i`, `wrong`, `silent`, `net`, `mode`, `offer`,
+`skipped`, `busy`, `msg`, `kind`, `options`, `mood`, `reading`, `readNo`, `micWait`, `next`, `finished`.
+`Game._test` içinde ayrıca `winLevel` (test).
 Zorunlu API listesi `js/game.js` içinde `REQUIRED`; `boot` sırasında `checkContract` denetler.

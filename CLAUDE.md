@@ -1,7 +1,7 @@
 # Kelime Koşusu
 
 5. ve 4. sınıf İngilizce dersi için 2D platform oyunu. Saf HTML/CSS/JS ve canvas; derleme adımı yok.
-`index.html` çift tıklanarak (`file://`) açılır. 5. sınıf: 8 tema, 16 bölüm; 4. sınıf: 10 ünite, 20 bölüm. Her bölüm 3 aşamadır
+`index.html` çift tıklanarak (`file://`) açılır. 5. sınıf: 8 tema, 16 bölüm; 4. sınıf: 10 ünite, 25 bölüm (20 + ünite 1-5'e birer zor bölüm). Her bölüm 3 aşamadır
 (Kelime Eşleştirme, Boşluk Doldurma, Cümle Kurma) ve okula girilerek biter.
 
 Bu dosya giriş kapısıdır. Sistemi anlamak için önce buradan ilgili belgeye git; kodu ancak
@@ -47,6 +47,7 @@ Toplu içerik değişikliği tek kayıttır.
 | 4. sınıf, Müzeyyen Hoca | `docs/OYUN-AKISI.md`, `docs/ICERIK-VE-KAYIT.md` | `js/grades.js`, `js/teacher.js`, `data/*4.js` |
 | Ortak kayıt, veritabanı, sunucu | `docs/ORTAK-KAYIT.md` | `api/kayit.js`, `js/birlestir.js`, `js/bulut.js` |
 | Telaffuz aşaması, mikrofon | `docs/TELAFFUZ.md` | `js/telaffuz.js`, `js/game.js` |
+| Konuşma aşaması, canavar soru-cevap | `docs/KONUSMA.md` | `js/game.js`, `js/telaffuz.js`, `data/konusma4.js` |
 | Sarmaşık | `docs/SARMASIK.md` | `js/vine.js`, `js/game.js` |
 | Kelime Canavarı dövüşü (4. sınıf) | `docs/KELIME-CANAVARI.md` | `js/fight.js`, `js/game.js` |
 | Arka plan sahnesi, ateş atan canavar (4. sınıf) | `docs/ARKAPLAN-VE-ATES.md` | `js/arkaplan.js`, `js/ates.js`, `js/grades.js` |
@@ -85,6 +86,7 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/game.js` | Durum makinesi ve oyun kuralları (`Game`) |
 | `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |
 | `data/words4.js`, `data/sentences4.js` | 4. sınıf içeriği ve ipuçları |
+| `data/konusma4.js` | 4. sınıf konuşma aşamasının soruları (`KONUSMA_4`) |
 | `data/yenilikler.js` | Öğrencilere bölüme girince gösterilen yenilikler (`YENILIKLER`) |
 | `data/students.js`, `data/students4.js`, `data/names.js`, `data/avatars.js`, `data/avatars5.js`, `data/genders.js` | **Gizli**: gerçek öğrenci adları |
 | `tests/calistir.sh`, `tests/test.js`, `tests/sunucu.js`, `tests/ses.js`, `tests/degerlendir.pl` | Başsız Edge testi ve ekran görüntüsü |

@@ -95,7 +95,8 @@
       return d;
     },
 
-    setLevelResult: function (levelId, stars, score) {
+    // unlockTo: undefined ise id + 1 açılır; null ise unlocked artmaz; sayı ise unlocked = max(unlocked, unlockTo)
+    setLevelResult: function (levelId, stars, score, unlockTo) {
       var d = SaveData.load();
       var id = toInt(levelId, 0);
       var k = String(id);
@@ -103,7 +104,7 @@
       var sc = Math.max(0, toInt(score, 0));
       d.stars[k] = Math.max(d.stars[k] || 0, s);
       d.best[k] = Math.max(d.best[k] || 0, sc);
-      if (s >= 1) d.unlocked = Math.max(d.unlocked, id + 1);
+      if (s >= 1 && unlockTo !== null) d.unlocked = Math.max(d.unlocked, unlockTo === undefined ? id + 1 : toInt(unlockTo, 1));
       return SaveData.save(d);
     },
 
@@ -111,6 +112,13 @@
     setSpeech: function (levelId, value) {
       var d = SaveData.load(), k = String(toInt(levelId, 0));
       d.say[k] = Math.max(d.say[k] || 0, toInt(value, 0));
+      return SaveData.save(d);
+    },
+
+    // Konuşma aşaması (4. sınıf): 2 konuşarak, 1 dinleyerek geçti (en iyisi kalır)
+    setTalk: function (levelId, value) {
+      var d = SaveData.load(), k = String(toInt(levelId, 0));
+      d.konus[k] = Math.max(d.konus[k] || 0, Math.max(0, Math.min(2, toInt(value, 0))));
       return SaveData.save(d);
     },
 

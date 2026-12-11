@@ -119,7 +119,7 @@
         if (nb !== 3) bad.push("bonus balonu bolge " + (ri + 1) + ": " + nb);
       });
       if (cnt("*") < 6) bad.push("yildiz az " + cnt("*"));
-      if (lv.timeLimit !== (Grades.current === 4 ? CONFIG.LEVEL_TIME_4 : 240)) bad.push("sure " + lv.timeLimit);
+      if (lv.timeLimit !== (Grades.current === 4 ? time4lv(lv) : 240)) bad.push("sure " + lv.timeLimit);
       if (maxCol(eb.seen) < fc + 8) bad.push("okula varilamiyor (tuglali) " + maxCol(eb.seen) + "/" + fc);
       // sarmaşık alanına zıplayarak çıkılamaz
       [e2, eb].forEach(function (e) { for (var y = 0; y < off; y++) for (var x = 0; x < W; x++) if (e.seen[x + "," + y] && lv.map[y][x] === "-") bad.push("sarmasiksiz cikiliyor " + x + "," + y); });
@@ -201,7 +201,7 @@
     });
     log((lb.length ? "HATA icerik bolumler: " + lb.join(" | ") : "icerik bolumler: ok"));
     log("can sabiti: " + CONFIG.LIVES);
-    log("can gec: " + CONFIG.LIVES_LATE + " " + CONFIG.LIVES_LATE_FROM);
+    log("can gec: " + CONFIG.LIVES_LATE + " " + CONFIG.LIVES_LATE_FROM + " orta: " + CONFIG.LIVES_MID + " " + CONFIG.LIVES_MID_FROM);
   }
 
   function brickTests() {
@@ -507,7 +507,7 @@
       if (w.entering && entered < 0) { entered = f; t0 = run.timeLeft; }
     }
     I.reset();
-    log("oyna" + (Grades.current === 4 ? "4" : "") + " B" + (i + 1) + ": son=" + Game.state + " yanlis=" + errors + " kafaVurulamayan=" + jumpFail + " giris@" + entered + " sure=" + (f - entered) + " kare, zaman durdu=" + (run.timeLeft === t0) + " can=" + run.lives);
+    log("oyna" + (Grades.current === 4 ? "4" : "") + " B" + (Grades.current === 4 ? LEVELS[i].label : i + 1) + ": son=" + Game.state + " yanlis=" + errors + " kafaVurulamayan=" + jumpFail + " giris@" + entered + " sure=" + (f - entered) + " kare, zaman durdu=" + (run.timeLeft === t0) + " can=" + run.lives);
   }
   function lockedTest() {
     Game.startLevel(0);
@@ -573,7 +573,7 @@
     var r4 = document.querySelectorAll("#report-table tbody tr").length, h4 = document.querySelectorAll(".lv-head").length;
     $("report-tab5").click();
     var r5 = document.querySelectorAll("#report-table tbody tr").length, h5 = document.querySelectorAll(".lv-head").length;
-    log("rapor: 4=" + r4 + "/" + h4 + " (" + STUDENTS_4.length + "/20) 5=" + (r5 === STUDENTS.length) + "/" + h5 + " (true/16)");
+    log("rapor: 4=" + r4 + "/" + h4 + " (" + STUDENTS_4.length + "/" + Grades.get(4).levels.length + ") 5=" + (r5 === STUDENTS.length) + "/" + h5 + " (true/16)");
     $("report-back").click();
     SaveData.setUser("7", 4); SaveData.markLogin(); SaveData.setUser(null);
     report(); $("report-tab4").click();
@@ -1236,6 +1236,17 @@
     });
   }
 
+  // Konuşma kartında dinleyerek seçip bitirir (mikrofon yoksa)
+  function talkByPick() {
+    for (var k = 0; k < 10 && Game.state === "talk"; k++) {
+      var t = Game.run.talk;
+      if (t.mode !== "listen") document.getElementById("talk-nomic").click();
+      var it = t.items[t.i], j = t.options.findIndex(function (x) { return it.say.indexOf(x) >= 0; });
+      if (j >= 0) document.querySelectorAll("#talk-options [data-pick]")[j].click();
+      step(90);
+    }
+  }
+
   // Telaffuz: kelime seçimi, karşılaştırma, sahte tanıyıcıyla bütün akış
   function speechTests() {
     var o = [], bad = [], few = 99;
@@ -1272,6 +1283,13 @@
     Telaffuz._force(true, Fake);
     function $(id) { return document.getElementById(id); }
     function mic(r) { next = [r]; $("speech-mic").click(); endSpeech(); return wait(12); }
+    // Konuşma aşaması (telaffuzdan sonra): doğru cevaplarla bitirir (talkTests ayrıca sınar)
+    function talkByMic() {
+      if (Game.state !== "talk") return Promise.resolve();
+      var t = Game.run.talk, it = t.items[t.i];
+      next = [[it.say[0]]]; $("talk-mic").click(); endSpeech();
+      return wait(12).then(function () { step(90); return talkByMic(); });
+    }
     function begin(i) {
       Game.startLevel(i);
       var run = Game.run; run.world.enemies = []; run.world.shots = [];
@@ -1297,19 +1315,25 @@
     then(function () {
       o.push("bitti=" + Game.state + "/" + run.allFound + "/" + run.world.flag.open);
       log("telaffuz akis: " + o.join(" ")); o = [];
+      return talkByMic();
+    });
+    then(function () {
+      o.push("konusmadan sonra=" + Game.state + "/" + run.allFound + "/" + run.world.flag.open);
       var pl = run.world.player; pl.x = run.world.flag.x - T * 4; pl.y = run.world.flag.baseY - pl.h;
       for (var f = 0; f < 700 && Game.state === "playing"; f++) { I.right = !run.world.entering; step(1); }
       I.reset();
       o.push("son=" + Game.state + " kayit=" + SaveData.load().say["1"]);
-      run = begin(11); o.push("ileri bolumde kelime=" + run.speech.words.length);
+      // 12. bölüm: kelime sayısı level.speechCount (haritadaki sıraya göre), havuz yetmezse havuz kadar
+      run = begin(idx4(12)); o.push("ileri bolumde kelime=" + run.speech.words.length + "/" + Math.min(run.level.speechCount, run.speech.words.length + run.speech.spare.length));
       return mic("not-allowed");
     });
-    then(function () { o.push("izinsiz teklif=" + !$("speech-offer").classList.contains("hidden")); $("speech-nomic").click(); o.push("dinleme=" + run.speech.mode + "/" + document.querySelectorAll("[data-pick]").length + " gizli=" + ($("speech-word").textContent.indexOf(run.speech.words[0].en) < 0)); });
+    then(function () { o.push("izinsiz teklif=" + !$("speech-offer").classList.contains("hidden")); $("speech-nomic").click(); o.push("dinleme=" + run.speech.mode + "/" + document.querySelectorAll("#speech-options [data-pick]").length + " gizli=" + ($("speech-word").textContent.indexOf(run.speech.words[0].en) < 0)); });
     then(function () {
       var bad = run.speech.options.findIndex(function (x) { return x !== run.speech.words[0]; });
-      document.querySelectorAll("[data-pick]")[bad].click();
+      document.querySelectorAll("#speech-options [data-pick]")[bad].click();
       o.push("yanlis secim=" + run.speech.i + " can=" + (run.lives === (run.level.lives || CONFIG.LIVES)));
-      for (var k = 0; k < 3; k++) document.querySelectorAll("[data-pick]")[run.speech.options.indexOf(run.speech.words[run.speech.i])].click();
+      for (var k = 0; k < 20 && Game.state === "speech"; k++) document.querySelectorAll("#speech-options [data-pick]")[run.speech.options.indexOf(run.speech.words[run.speech.i])].click();
+      talkByPick();
       o.push("gecti=" + run.allFound + "/" + run.speech.skipped);
       var pl = run.world.player; pl.x = run.world.flag.x - T * 4; pl.y = run.world.flag.baseY - pl.h;
       for (var f = 0; f < 700 && Game.state === "playing"; f++) { I.right = !run.world.entering; step(1); }
@@ -1331,6 +1355,189 @@
       SaveData.reset();
     });
     return p;
+  }
+
+  // Konuşma aşaması (4. sınıf, data/konusma4.js): içerik tutarlılığı, cümle karşılaştırma,
+  // sahte tanıyıcı ve sahte speechSynthesis ile akış, dinleyerek seçme, kayıt ve birleştirme
+  function talkTests() {
+    function $(id) { return document.getElementById(id); }
+    var K = window.KONUSMA_4 || {}, TF = Telaffuz, MS = TF.matchSentence, bad = [], nq = 0, few = 99;
+    Grades.set(4);
+    THEMES.forEach(function (t) { few = Math.min(few, (K[t.id] || []).length); });
+    Object.keys(K).forEach(function (id) {
+      if (!THEMES.some(function (t) { return t.id === id; })) bad.push("fazla unite " + id);
+      K[id].forEach(function (q, qi) {
+        var at = id + "#" + (qi + 1) + " ", xs = q.x && q.x.length ? q.x : [null];
+        nq++;
+        var slot = [q.q].concat(q.say, q.ok).some(function (a) { return a.indexOf("{x}") >= 0; });
+        if (slot && xs[0] === null) bad.push(at + "x yok");
+        if (q.tr.indexOf("{x}") >= 0 && (!q.xTr || q.xTr.length !== xs.length)) bad.push(at + "xTr");
+        if (!q.wrong || q.wrong.length < 3) bad.push(at + "celdirici az");
+        q.ok.forEach(function (p) { if (/[^a-z ]/.test(p.split("{x}").join(""))) bad.push(at + "kalip bicimi: " + p); });
+        xs.forEach(function (x) {
+          q.say.forEach(function (a) { if (!MS(q, x, [TF.fill(a, x)])) bad.push(at + "cevap tutmadi: " + TF.fill(a, x)); });
+          q.wrong.forEach(function (a) { if (MS(q, x, [TF.fill(a, x)])) bad.push(at + "celdirici tuttu: " + a + " / " + x); });
+          q.ok.forEach(function (p) { if (!MS(q, x, [TF.fill(p, x)])) bad.push(at + "kalip tutmadi: " + p + " / " + x); });
+          if (x && MS(q, x, [x])) bad.push(at + "tek basina x: " + x);
+          var shown = [TF.fill(q.q, x)].concat(q.say.map(function (a) { return TF.fill(a, x); })).join(" ");
+          if (/\ba [aeiou]/i.test(shown)) bad.push(at + "a/an: " + shown);
+        });
+      });
+    });
+    log(bad.length ? "HATA konusma icerik: " + bad.slice(0, 12).join(" | ") : "konusma icerik: ok unite=" + Object.keys(K).length + " soru=" + nq + " en az=" + few);
+    var A = { ok: ["yes i can", "no i cannot"], xAny: false };
+    var J = { x: ["Japan", "Germany"], ok: ["i am from {x}"], xAny: true };
+    var Y = { x: ["Japan", "Germany"], ok: ["yes i am from {x}"], xAny: false };
+    var C7 = { x: ["seven o'clock", "eight o'clock"], ok: ["it is {x}"], xAny: false };
+    var F = { ok: ["he works on a farm"], xAny: false };
+    log("konusma eslesme: " + [MS(A, null, ["Yes, I can."]), MS(A, null, ["no I can't"]), MS(A, null, ["No, I can not."]), MS(A, null, ["well yes I can swim fast"]),
+      MS(J, "Germany", ["I'm from Japan"]), MS(Y, "Japan", ["yes im from japan"]), MS(C7, "seven o'clock", ["it's 7 o'clock"]), MS(C7, "seven o'clock", ["It is 7:00."]),
+      MS(F, null, ["he work on a farm"]), MS(A, null, ["xyz", "yes i can"])].join(",") + " / " +
+      [MS(A, null, ["yes"]), MS(J, "Japan", ["Japan"]), MS(A, null, ["yes I can do it right now"]), MS(C7, "seven o'clock", ["it's 8 o'clock"]),
+      MS(A, null, ["yes I can not"]), MS(A, null, ["I can yes"]), MS(Y, "Japan", ["yes I am from Germany"]), MS(A, null, []),
+      MS(A, null, ["a", "b", "c", "d", "e", "yes i can"]), MS({ ok: ["yes i am"] }, null, ["yes I'm not"])].join(","));
+    log("konusma normal: " + [TF.normalize("It's 7 o'clock!"), TF.normalize("I can't, I'm OK"), TF.normalize("She's an actress"), TF.normalize("What's 12 o clock?")].join("|") +
+      " a/an: " + [TF.fill("She is a {x}.", "actress"), TF.fill("I have a {x}.", "cup"), TF.fill("A {x}", "orange")].join("|"));
+
+    var next = [], started = 0;
+    function Fake() {
+      var self = this;
+      this.start = function () {
+        started++;
+        var r = next.shift();
+        if (r === "wait") return;
+        Promise.resolve().then(function () {
+          if (r === "nospeech" || r === "not-allowed" || r === "network") self.onerror && self.onerror({ error: r });
+          else if (self.onresult) self.onresult({ results: [r.map(function (x) { return { transcript: x }; })] });
+        });
+      };
+      this.abort = function () { };
+    }
+    fakeSpeech(true);
+    Telaffuz._force(true, Fake);
+    function mic(id, r) { next = [r]; $(id).click(); endSpeech(); return wait(12); }
+    function begin(i) {
+      Game.startLevel(i);
+      var r = Game.run; r.world.enemies = []; r.world.shots = [];
+      r.phase = 2; r.sIndex = r.sentences.length; r.timeLeft = 100; Game._test.openFlag();
+      for (var f = 0; f < 200 && Game.state === "playing"; f++) step(1);
+      return r;
+    }
+    function speechDone() {
+      if (Game.state !== "speech") return Promise.resolve();
+      var s = Game.run.speech;
+      return mic("speech-mic", [s.words[s.i].en]).then(speechDone);
+    }
+    function toSchool() {
+      var pl = run.world.player; pl.x = run.world.flag.x - T * 4; pl.y = run.world.flag.baseY - pl.h;
+      for (var f = 0; f < 700 && Game.state === "playing"; f++) { I.right = !run.world.entering; step(1); }
+      I.reset();
+    }
+    function mood() { return ($("talk-monster").getAttribute("class") || "").replace("talk-monster mood-", ""); }
+    var run, o = [], p = Promise.resolve(), sc, lv0, t0;
+    function then(fn) { p = p.then(fn); }
+    then(function () { run = begin(0); return speechDone(); });
+    then(function () {
+      var t = run.talk;
+      o.push("durum=" + Game.state + "/" + UI.currentScreen + " kilitli=" + (!run.allFound && !run.world.flag.open) + " soru=" + (t && t.items.length) + "/" + run.level.talkCount);
+      o.push("okudu=" + (spoken.indexOf(t.items[0].q + "@0.9") >= 0) + "/" + mood());
+      sc = run.score; lv0 = run.lives; t0 = run.timeLeft;
+      started = 0; next = [["bambaska bir sey"]]; $("talk-mic").click();
+      o.push("okurken mikrofon=" + started + "/" + $("talk-mic").disabled);
+      step(30);
+      o.push("sure durdu=" + (run.timeLeft === t0));
+      endSpeech();
+      return wait(12);
+    });
+    then(function () {
+      var t = run.talk, it = t.items[0], msg = $("talk-msg").textContent;
+      o.push("dinledi=" + started + " yanlis=" + t.i + "/" + t.wrong + " can=" + (run.lives === lv0) + " hata=" + run.errors + " puan=" + (run.score - sc) +
+        " duyulan=" + /bambaska/.test(msg) + " ipucu=" + (/Şöyle diyebilirsin: /.test(msg) && it.say.some(function (a) { return spoken.indexOf(a + "@0.8") >= 0; })));
+      endSpeech();
+      o.push("uzgun=" + mood());
+      return mic("talk-mic", "nospeech");
+    });
+    then(function () {
+      o.push("sessiz=" + run.talk.wrong + "/" + run.talk.silent);
+      var it = run.talk.items[0];
+      return mic("talk-mic", ["xx", "um " + it.say[it.say.length - 1]]);
+    });
+    then(function () {
+      o.push("dogru=" + (run.score - sc) + " sevindi=" + mood() + " hemen acilmaz=" + run.allFound);
+      step(90);
+      o.push("bitti=" + Game.state + "/" + run.allFound + "/" + run.world.flag.open);
+      toSchool();
+      o.push("son=" + Game.state + " kayit=" + SaveData.load().konus[String(run.level.id)]);
+      log("konusma akis: " + o.join(" ")); o = [];
+      run = begin(20); return speechDone();
+    });
+    then(function () {
+      o.push("ileri=" + Game.state + " soru=" + run.talk.items.length + "/" + run.level.talkCount);
+      return mic("talk-mic", "not-allowed");
+    });
+    then(function () {
+      o.push("izinsiz teklif=" + !$("talk-offer").classList.contains("hidden"));
+      $("talk-nomic").click();
+      var t = run.talk, box = $("talk-options"), it = t.items[0];
+      o.push("dinleme=" + t.mode + "/" + box.querySelectorAll("[data-pick]").length + "/" + box.querySelectorAll("[data-say]").length + " mikrofon gizli=" + $("talk-mic").classList.contains("hidden"));
+      box.querySelectorAll("[data-pick]")[t.options.findIndex(function (x) { return it.say.indexOf(x) < 0; })].click();
+      o.push("yanlis secim=" + t.i + " can=" + (run.lives === (run.level.lives || CONFIG.LIVES)) + " hata=" + run.errors);
+      endSpeech(); spoken = [];
+      box.querySelectorAll("[data-say]")[1].click();
+      o.push("secenek okundu=" + (spoken[0] === t.options[1] + "@0.9"));
+      endSpeech();
+      var four = 0, acc = 0, yn = 0;
+      for (var k = 0; k < 10 && Game.state === "talk"; k++) {
+        it = t.items[t.i];
+        var good = t.options.filter(function (x) { return it.say.indexOf(x) >= 0; });
+        if (t.options.length === 4 && good.length === it.say.length) four++;
+        var pick = it.say[(k + 1) % it.say.length]; // evet/hayır sorusunda ikinci doğru cevap da kabul
+        if (it.say.length === 2) yn++;
+        box.querySelectorAll("[data-pick]")[t.options.indexOf(pick)].click();
+        if (t.mood === "happy") acc++;
+        step(90);
+      }
+      o.push("secenek=" + four + "/" + t.items.length + " kabul=" + acc + "/" + t.items.length + " evet-hayir=" + (yn > 0) + " gecti=" + run.allFound + "/" + t.skipped);
+      toSchool();
+      o.push("kayit=" + SaveData.load().konus[String(run.level.id)]);
+      SaveData.setTalk(30, 1); SaveData.setTalk(30, 2); SaveData.setTalk(30, 1);
+      o.push("en iyisi=" + SaveData.load().konus["30"]);
+      run = begin(1); return speechDone();
+    });
+    then(function () {
+      next = ["wait"]; $("talk-mic").click(); endSpeech();
+      o.push("dinlerken=" + $("talk-mic").disabled);
+      $("talk-map").click();
+      return wait(12);
+    });
+    then(function () {
+      o.push("haritaya=" + Game.state);
+      Grades.set(5); Game.startLevel(0); Game._test.openFlag();
+      o.push("5. sinif=" + !!Game.run.talk + "/" + Game.run.allFound);
+      var B = Birlestir, m = B.merge({ konus: { 1: 1, 2: 2 } }, { konus: { 1: 2, 3: 1 } });
+      o.push("birlestir=" + JSON.stringify(m.konus) + " sinir=" + JSON.stringify(B.sanitize({ konus: { 1: 7, 99: 1, x: 2, 2: -3 } }).konus) + " eski=" + JSON.stringify(B.sanitize({ unlocked: 2 }).konus));
+      Telaffuz._force(null, null);
+      fakeSpeech(false);
+      log("konusma kayit: " + o.join(" "));
+      SaveData.reset();
+    });
+    return p;
+  }
+
+  // Sunucu (api/kayit.js) konuşma kaydını korur ve sınırlar. Sonda çalışır: öbür sunucu testlerinin kayıt sayısını bozmasın.
+  function talkServerTest() {
+    var srv = window.__srv, id = Birlestir.idFor(STUDENTS_4[STUDENTS_4.length - 1], 4);
+    function call(data) {
+      return new Promise(function (ok) {
+        var res = { setHeader: function () { }, end: function (t) { ok({ status: res.statusCode, body: JSON.parse(t) }); } };
+        srv.handler({ method: "POST", headers: { "x-real-ip": "k1" }, body: { op: "sync", id: id, data: data } }, res);
+      });
+    }
+    // Önceki testler kaydı sıfırlamış olabilir: sunucudaki epoch ile gönderilir
+    return call({}).then(function (r) {
+      return call({ epoch: r.body.data.epoch, unlocked: 2, konus: { 3: 2, 4: 1, 77: 2, 5: 9 } });
+    }).then(function (r) { return call({ epoch: r.body.data.epoch, konus: { 3: 1, 4: 2 } }); })
+      .then(function (r) { log("konusma sunucu: " + r.status + " " + JSON.stringify(r.body.data && r.body.data.konus)); });
   }
 
   // Yenilikler kartı: öğrenci bölüme girince oyun içinde açılır, oyun durur; Tamam öğrenci başına saklar,
@@ -1462,9 +1669,61 @@
     log("ates: " + o.join(" "));
   }
 
-  // 4. sınıf zorluk eğrisi (js/grades.js buildLevels4): 1'den 20'ye azalmadan zorlaşır
+  // 4. sınıf zor bölümleri: kilit kuralı (Grades.isOpen), ilerleme (setLevelResult unlockTo), haritadaki sonraki bölüm, harita kartları
+  function hardLevelTests() {
+    var o = [], L, nm = "zor deneme";
+    Grades.set(4); L = LEVELS;
+    function $(id) { return document.getElementById(id); }
+    function lv(id) { return L[idx4(id)]; }
+    function open(ids, sv) { return ids.map(function (id) { return Grades.isOpen(lv(id), sv) ? 1 : 0; }).join(""); }
+    // Eski kayıt (unlocked=7): 3..7 ve kapısı geçilmiş zor bölümler açık kalır
+    var old = { unlocked: 7, stars: { 1: 3, 2: 3, 3: 2, 4: 1, 5: 1, 6: 1 } };
+    o.push("eski=" + open([21, 22, 23, 24], old) + "/" + open([3, 4, 5, 6, 7, 8], old));
+    // Sıfırdan: 1 > 2 > Z1 > 3 (haritadaki sıra, "Sonraki" düğmesiyle)
+    SaveData.setUser(nm, 4); SaveData.resetUser(nm, 4);
+    var seq = [], acilan = [];
+    Game.startLevel(idx4(1));
+    for (var k = 0; k < 3; k++) {
+      seq.push(Game.run.level.label);
+      Game._test.winLevel();
+      acilan.push(SaveData.load().unlocked);
+      if (k === 1) o.push("2 gecince=" + open([3, 21], SaveData.load()));
+      if ($("end-next").classList.contains("hidden")) break;
+      $("end-next").click();
+    }
+    seq.push(Game.run.level.label);
+    o.push("yeni=" + seq.join(">") + " acilan=" + acilan.join(","));
+    // Z1 geçilince unlocked 3 (22 değil); "Sonraki" Z1'den sonra 3'tür
+    o.push("z1 sonra=" + open([3, 4, 22], SaveData.load()));
+    // Z5: 10. bölümden sonra açılır, geçilince 11 açılır
+    SaveData.resetUser(nm, 4);
+    SaveData.setLevelResult(10, 1, 10, null);
+    var s10 = SaveData.load();
+    Game.startLevel(idx4(25)); Game._test.winLevel();
+    o.push("z5=" + s10.unlocked + "/" + open([25, 11], s10) + ">" + SaveData.load().unlocked);
+    // setLevelResult: unlockTo yok = id+1, null = artmaz, sayı = en az o
+    SaveData.resetUser(nm, 4);
+    SaveData.setLevelResult(1, 1, 1); var a = SaveData.load().unlocked;
+    SaveData.setLevelResult(2, 1, 1, null); var b = SaveData.load().unlocked;
+    SaveData.setLevelResult(21, 1, 1, 3); var c = SaveData.load().unlocked;
+    SaveData.setLevelResult(21, 0, 1, 3); var d = SaveData.load().unlocked;
+    o.push("kayit=" + [a, b, c, d].join(","));
+    // Harita kartları: 5 zor kart (⭐ rozet), yeni öğrencide 1, 2, Z1 açık
+    UI.showMap({ unlocked: 2, stars: { 1: 3, 2: 1 } }, "DENEME", Grades.get().label);
+    var cards = document.querySelectorAll(".level-card"), hc = document.querySelectorAll(".level-card.hard");
+    o.push("kart=" + cards.length + "/" + hc.length + "/" + (hc[0] && hc[0].querySelector(".lc-num").textContent) +
+      " acik=" + Array.prototype.map.call(document.querySelectorAll(".level-card:not(.locked) .lc-num"), function (e) { return e.textContent; }).join(","));
+    Game.quitToMap && Game.quitToMap();
+    SaveData.removeUser(nm, 4); SaveData.setUser(null);
+    Grades.set(5);
+    log("zor bolum: " + o.join(" "));
+  }
+
+  // 4. sınıf zorluk eğrisi (js/grades.js buildLevels4): haritadaki sırayla 25 bölüm (20 normal + ünite 1-5'e zor bölüm).
+  // Normal bölümler kendi aralarında azalmadan zorlaşır; zor bölüm kendinden sonraki normal bölümden kolay değildir
+  // (hız ve ateş payı daha yüksek, bekleme daha kısa). Sahne, müzik, telaffuz sayısı haritadaki sıraya göre.
   function difficultyTests() {
-    var L4 = Grades.get(4).levels, L5 = Grades.get(5).levels, bad = [], bgs = {}, mus = {};
+    var L4 = Grades.get(4).levels, L5 = Grades.get(5).levels, bad = [], bgs = {}, mus = {}, prevN = null;
     var keys = [
       ["genislik", function (lv) { return lv.map[0].length; }, 1],
       ["kelime", function (lv) { return lv.wordCount; }, 1],
@@ -1475,39 +1734,71 @@
       ["pay", function (lv) { return lv.fire && lv.fire.share; }, 1],
       ["bekleme", function (lv) { return lv.fire && lv.fire.cooldown; }, -1]
     ];
+    var order = [], hard = 0;
     L4.forEach(function (lv, i) {
-      var B = "B" + (i + 1) + " ";
-      if (lv.timeLimit !== 300) bad.push(B + "sure " + lv.timeLimit);
+      var B = "B" + lv.label + " ";
+      order.push(lv.label);
+      if (lv.order !== i + 1) bad.push(B + "sira " + lv.order);
+      if (lv.timeLimit !== time4lv(lv)) bad.push(B + "sure " + lv.timeLimit);
       if (Arkaplan.sahneler.indexOf(lv.bg) < 0) bad.push(B + "sahne yok " + lv.bg);
       if (!Music.has(lv.music)) bad.push(B + "parca yok " + lv.music);
+      if (lv.music !== "lvl" + i) bad.push(B + "parca sirasi " + lv.music);
+      if (lv.speechCount !== Math.min(10, i + 2)) bad.push(B + "telaffuz " + lv.speechCount);
+      if (lv.talkCount !== (i < 7 ? 1 : i < 14 ? 2 : 3)) bad.push(B + "konusma " + lv.talkCount);
+      if (lv.mixed !== (i >= 13)) bad.push(B + "karisik " + lv.mixed);
       bgs[lv.bg] = 1; mus[lv.music] = 1;
       keys.forEach(function (k) { if (typeof k[1](lv) !== "number") bad.push(B + k[0] + " yok"); });
-      if (!i) return;
-      var pv = L4[i - 1];
-      if (lv.bg === pv.bg) bad.push(B + "sahne ayni");
-      if (lv.music === pv.music) bad.push(B + "parca ayni");
-      keys.forEach(function (k) { if ((k[1](lv) - k[1](pv)) * k[2] < 0) bad.push(B + k[0] + " " + k[1](pv) + ">" + k[1](lv)); });
+      if (i) {
+        var pv = L4[i - 1];
+        if (lv.bg === pv.bg) bad.push(B + "sahne ayni");
+        if (lv.music === pv.music) bad.push(B + "parca ayni");
+      }
+      if (lv.hard) {
+        hard++;
+        var nx = L4[i + 1];
+        if (!nx || nx.hard || nx.id !== lv.unlockTo || L4[i - 1].id !== lv.after || lv.label !== "Z" + (lv.id - 20)) { bad.push(B + "yer"); return; }
+        if (lv.themeId !== L4[i - 1].themeId) bad.push(B + "tema");
+        keys.forEach(function (k) { if ((k[1](lv) - k[1](nx)) * k[2] < 0) bad.push(B + k[0] + " " + k[1](lv) + "<" + k[1](nx)); });
+        ["hiz", "pay", "bekleme"].forEach(function (n) {
+          var k = keys.filter(function (x) { return x[0] === n; })[0];
+          if ((k[1](lv) - k[1](nx)) * k[2] <= 0) bad.push(B + n + " zor degil");
+        });
+        return;
+      }
+      if (lv.label !== String(lv.id)) bad.push(B + "etiket");
+      if (prevN) keys.forEach(function (k) { if ((k[1](lv) - k[1](prevN)) * k[2] < 0) bad.push(B + k[0] + " " + k[1](prevN) + ">" + k[1](lv)); });
+      prevN = lv;
     });
     var ok5 = 0;
     L5.forEach(function (lv) {
-      if (lv.bg || lv.music || lv.fire) bad.push("5. sinif B" + lv.id + " bg/music/fire var");
+      if (lv.bg || lv.music || lv.fire || lv.hard || lv.speechCount) bad.push("5. sinif B" + lv.id + " bg/music/fire/hard var");
       if (lv.timeLimit === 240) ok5++;
     });
     var last = L4[L4.length - 1];
-    log((bad.length ? "HATA zorluk: " + bad.join(" | ") + " | " : "zorluk: ") + "bolum=" + L4.length + " " +
+    log((bad.length ? "HATA zorluk: " + bad.join(" | ") + " | " : "zorluk: ") + "bolum=" + L4.length + " zor=" + hard + " sira=" + order.join(",") + " " +
       keys.map(function (k) { return k[0] + "=" + k[1](L4[0]) + ".." + k[1](last); }).join(" ") +
-      " sure=" + last.timeLimit + " sahne=" + Object.keys(bgs).length + " parca=" + Object.keys(mus).length + " 5. sinif=" + ok5 + "/" + L5.length);
+      " sure=" + L4.map(function (lv) { return lv.timeLimit / 60; }).join(",") +
+      " telaffuz=" + L4.map(function (lv) { return lv.speechCount; }).join(",") +
+      " konusma=" + L4.map(function (lv) { return lv.talkCount; }).join(",") +
+      " sahne=" + Object.keys(bgs).length + " parca=" + Object.keys(mus).length + " 5. sinif=" + ok5 + "/" + L5.length);
   }
 
-  // Bölüm başı can: 4. sınıf 11. bölümden başlayarak LIVES_LATE (level.lives), 5. sınıf hep LIVES
+  // 4. sınıf bölüm süresi (sn), sabitlerden bağımsız yazılmış beklenen değer: 1-4. bölüm 5 dk, 5. bölüm 9 dk, sonra her bölüm +1 dk
+  function time4(id) { return id < 5 ? 300 : 540 + (id - 5) * 60; }
+  // Zor bölüm (lv.hard) haritada kendinden sonraki normal bölümün (lv.unlockTo) süresini alır
+  function time4lv(lv) { return time4(lv.hard ? lv.unlockTo : lv.id); }
+  // 4. sınıfta id'si verilen bölümün LEVELS dizisindeki yeri
+  function idx4(id) { var L = Grades.get(4).levels; for (var i = 0; i < L.length; i++) if (L[i].id === id) return i; return -1; }
+
+  // Bölüm başı can: 4. sınıf 5. bölümden LIVES_MID, 11. bölümden LIVES_LATE (level.lives), 5. sınıf hep LIVES
   function livesTests() {
     var o = [];
-    function at(g, i) {
+    function at(g, i, name) {
       Grades.set(g); Game.startLevel(i);
       var h = document.getElementById("hud-lives").textContent;
-      o.push(g + "B" + (i + 1) + "=" + Game.run.lives + "/" + (h.indexOf(String(Game.run.lives)) >= 0));
+      o.push(g + "B" + (name || i + 1) + "=" + Game.run.lives + "/" + (h.indexOf(String(Game.run.lives)) >= 0));
     }
-    at(4, 9); at(4, 10); at(4, 19); at(5, 10); at(5, 15);
+    at(4, idx4(4), 4); at(4, idx4(5), 5); at(4, idx4(10), 10); at(4, idx4(11), 11); at(4, idx4(20), 20); at(4, idx4(22), "Z2"); at(4, idx4(25), "Z5"); at(5, 10); at(5, 15);
     Game.quitToMap && Game.quitToMap();
     Grades.set(5);
     log("can sinifa gore: " + o.join(" "));
@@ -1745,9 +2036,9 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
       catch (e) { log("ISTISNA " + e.stack); }
-      speechTests().then(readTests).then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
@@ -1811,6 +2102,16 @@
       Telaffuz._force(true, function () { });
       w.enemies = []; w.shots = []; run.phase = 2; run.sIndex = run.sentences.length; Game._test.openFlag(); step(150);
       if (sc === "speechlisten") { run.speech.offer = "x"; document.getElementById("speech-nomic").click(); }
+    }
+    if (sc === "talk" || sc === "talklisten") { // Konuşma kartı: telaffuz dinleyerek geçilir
+      Telaffuz._force(true, function () { });
+      w.enemies = []; w.shots = []; run.phase = 2; run.sIndex = run.sentences.length; Game._test.openFlag(); step(150);
+      run.speech.offer = "x"; document.getElementById("speech-nomic").click();
+      for (var k = 0; k < 20 && Game.state === "speech"; k++) document.querySelectorAll("#speech-options [data-pick]")[run.speech.options.indexOf(run.speech.words[run.speech.i])].click();
+      run.talk.offer = "Mikrofon izni yok.";
+      if (sc === "talklisten") document.getElementById("talk-nomic").click();
+      else UI.showTalk({ index: 1, total: run.talk.items.length, q: run.talk.items[0].q, tr: run.talk.items[0].tr, mode: "mic", offer: run.talk.offer,
+        msg: 'Duyduğum: "yes". Şöyle diyebilirsin: ' + run.talk.items[0].say[0], kind: "bad", mood: "talk", color: run.color });
     }
     if (sc === "teacher" || sc === "card") {
       var tt = w.teachers[0];

@@ -254,6 +254,9 @@ button {
 .lc-stars .on { color: #ffd93b; text-shadow: 0 2px 0 #b98a00; }
 .lc-stars .off { color: rgba(255, 255, 255, 0.45); text-shadow: none; }
 .lc-lock { font-size: 26px; line-height: 1; text-shadow: none; }
+/* Zor bölüm (4. sınıf, ünite 1-5): numara yerine yıldız rozeti, altın çerçeve */
+.level-card.hard { box-shadow: inset 0 0 0 4px #ffd93b, 0 6px 0 rgba(0, 0, 0, 0.25), 0 10px 16px rgba(0, 0, 0, 0.15); }
+.level-card.hard .lc-num { background: #ffd93b; color: #7a5300; font-size: 22px; }
 
 /* ---------- Ayarlar ---------- */
 .setting-row {
@@ -531,6 +534,7 @@ html.h-520, :where(html.h-520) body { font-size: 15px; }
 .r-done .bar span { display: block; height: 100%; background: #3cbf5c; }
 .r-done .bar-txt { font-weight: 700; }
 .lv-head { font-size: 13px; min-width: 26px; }
+.lv-head.lv-hard { color: #9a6b00; }
 .lv-cell { font-weight: 800; font-size: 13px; min-width: 26px; padding: 4px !important; }
 .lv-cell.s0 { color: #b7bfd6; }
 .lv-cell.s1 { background: #fff4cc; color: #9a6b00; }
@@ -645,3 +649,43 @@ html.h-520 .teacher-part .speak-btn { min-width: 38px; min-height: 32px; font-si
 html.h-520 .map-fight-row { margin-bottom: 6px; }
 html.h-520 .map-fight-row .btn { min-height: 40px; padding: 4px 14px; font-size: 16px; }
 html.h-520 .fight-howto { font-size: 14px; margin-bottom: 6px; }
+
+/* ---------- Konuşma (4. sınıf; UI.showTalk) ---------- */
+/* Kart .panel-teacher ve telaffuzun .speech-msg / .speech-offer / .speech-note kurallarını kullanır */
+.talk-body { display: flex; gap: 16px; align-items: center; text-align: left; }
+.talk-monster { flex: 0 0 auto; width: 150px; height: 175px; }
+.talk-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.talk-svg * { transform-box: fill-box; transform-origin: center; }
+.talk-monster .tm-mouth, .talk-monster .tm-brow { display: none; }
+.talk-monster.mood-idle .tm-m-idle, .talk-monster.mood-talk .tm-m-talk,
+.talk-monster.mood-happy .tm-m-happy, .talk-monster.mood-sad .tm-m-sad, .talk-monster.mood-sad .tm-brow { display: inline; }
+.talk-monster .tm-eyes { animation: tm-blink 4s infinite; }
+.talk-monster.mood-talk .tm-m-talk { animation: tm-talk 0.32s ease-in-out infinite alternate; }
+.talk-monster.mood-talk .tm-all { animation: tm-bob 0.64s ease-in-out infinite alternate; }
+.talk-monster.mood-happy .tm-all { animation: tm-jump 0.45s ease-in-out infinite alternate; }
+.talk-monster.mood-happy .tm-arm-l { transform: rotate(35deg) translateY(-10px); }
+.talk-monster.mood-happy .tm-arm-r { transform: rotate(-35deg) translateY(-10px); }
+.talk-monster.mood-sad .tm-all { transform: translateY(4px); }
+@keyframes tm-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes tm-talk { from { transform: scaleY(0.35); } to { transform: scaleY(1.1); } }
+@keyframes tm-bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes tm-jump { from { transform: translateY(0); } to { transform: translateY(-9px); } }
+.talk-bubble { position: relative; margin: 4px 0 8px 10px; padding: 8px 14px; border: 3px solid #9a7ae6; border-radius: 18px; background: #fff; }
+.talk-bubble::before { content: ""; position: absolute; left: -14px; top: 18px; border: 9px solid transparent; border-right: 12px solid #9a7ae6; border-left: 0; }
+.talk-q { margin: 0; font-size: clamp(24px, calc(3.2 * var(--vw)), 38px); font-weight: 900; color: #1d2050; line-height: 1.15; }
+.talk-tr { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: #3c4a8a; }
+.talk-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 8px; }
+.talk-opt { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
+.talk-opt .talk-say { flex: 0 0 auto; min-width: 44px; padding: 0 8px; font-size: 18px; }
+.talk-opt .talk-pick { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 4px 12px; font-size: 18px; text-align: left; white-space: normal; line-height: 1.2; }
+html.h-520 .talk-monster { width: 92px; height: 108px; }
+html.h-520 .talk-body { gap: 10px; }
+html.h-520 .talk-bubble { margin: 2px 0 4px 8px; padding: 4px 10px; border-width: 2px; }
+html.h-520 .talk-bubble::before { left: -11px; top: 10px; }
+html.h-520 .talk-q { font-size: 22px; }
+html.h-520 .talk-tr { font-size: 14px; }
+html.h-520 .talk-options { gap: 4px 8px; margin-top: 4px; }
+html.h-520 .talk-opt .talk-say { min-width: 36px; font-size: 15px; }
+html.h-520 .talk-opt .talk-pick { min-height: 34px; padding: 2px 8px; font-size: 15px; }
+html.w-600 .talk-monster { width: 70px; height: 82px; }
+html.w-600 .talk-q { font-size: 19px; }

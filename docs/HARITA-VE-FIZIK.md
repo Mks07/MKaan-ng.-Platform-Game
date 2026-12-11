@@ -87,13 +87,32 @@ iki yanı aynı yükseklikte, hareketli platformdan ve bayraktan uzak. Gökyüz�
 olan sütun çoğaltılır (tahta uzar, boşluk genişlemez). Balon, yıldız, canavar çoğaltılmaz; `regions` ve `gateCols` kayar.
 Böylece hiçbir aşama bir önceki bölümünkinden kısa değildir.
 
-**Zorluk eğrisi (`buildLevels4`):** x = 0 (1. bölüm) .. 1 (20. bölüm), `lerp` ile doğrusal; azalmaz.
+**Zor bölümler (ünite 1-5):** ünite k'nin 2. bölümünden (id 2k) sonra haritaya "⭐ Zor" bölüm girer. Haritası bir sonraki
+ünitenin 2. haritasıdır (`L5[2k + 1]`, 5. sınıf haritası); `stretchLevel` her aşamaya 8 sütun ekler, sonra `addTeacherSpots`.
+LEVELS haritadaki sıradadır: 1, 2, Z1, 3, 4, Z2, 5, 6, Z3, 7, 8, Z4, 9, 10, Z5, 11..20 (25 bölüm).
 
-| Alan | 1. bölüm -> 20. bölüm |
+| Alan | Normal bölüm | Zor bölüm (ünite k) |
+|---|---|---|
+| `id` | 1-20 | 20 + k (21-25) |
+| `label` | "1".."20" | "Z1".."Z5" |
+| `name` | ünite adı + 1 / 2 | ünite adı + " ⭐ Zor" |
+| `order` | haritadaki sıra 1..25 (p = `order` - 1) | aynı |
+| `hard`, `after`, `unlockTo` | yok; ünite 1-5'in 2. bölümünde `unlockTo: null` | `true`, 2k, 2k + 1 |
+| `speechCount` | `min(10, p + 2)` (telaffuz kelimesi) | aynı |
+| `talkCount` | p < 7: 1; p < 14: 2; sonra 3 (konuşma sorusu) | aynı |
+
+Kilit kuralı: `docs/OYUN-AKISI.md`, "Harita ve kilit".
+
+**Zorluk eğrisi (`buildLevels4`):** normal bölümlerde x = p / 24 (haritadaki ilk bölüm 0, son bölüm 1), `lerp` ile doğrusal; azalmaz.
+Zor bölüm, kendinden sonraki normal bölümün (`unlockTo`) değerlerinden biraz zordur: `monsterSpeed` +0,1, `fire.share` +0,05,
+`fire.cooldown` -0,3 (en az 1 sn); kelime ve soru sayıları `docs/ICERIK-VE-KAYIT.md`.
+
+| Alan | ilk bölüm -> son bölüm |
 |---|---|
-| `timeLimit` | hep `LEVEL_TIME_4` |
-| `bg` | `orman`, `sehir`, `bulut`, `deniz`, `col`, `kar`, `gunbatimi`, `gece` sırayla döner (`BGS`; `docs/ARKAPLAN-VE-ATES.md`) |
-| `music` | `lvl0` .. `lvl19` (`docs/SES-VE-MUZIK.md`) |
+| `timeLimit` | bölüm numarasına (id) göre: `LEVEL_TIME_4`; `LEVEL_TIME_4_FROM`. bölümden `+ LEVEL_TIME_4_EXTRA`, sonra her bölüm `+ LEVEL_TIME_4_STEP`. Zor bölüm sonraki normal bölümün (`unlockTo`) süresini alır |
+| `lives` | bölüm numarasına göre (`LIVES_MID`, `LIVES_LATE`; tablo aşağıda); zor bölüm sonraki normal bölümün canını alır |
+| `bg` | sıraya göre: `orman`, `sehir`, `bulut`, `deniz`, `col`, `kar`, `gunbatimi`, `gece` döner (`BGS[p % 8]`; `docs/ARKAPLAN-VE-ATES.md`) |
+| `music` | `lvl0` .. `lvl24`, `"lvl" + p`; stil sahneden gelir (`docs/SES-VE-MUZIK.md`) |
 | `fire.share` | 0,15 -> 0,40 (ateşçi olabilen canavarların oranı, en az 1) |
 | `fire.cooldown` | 4 -> 2,2 sn |
 | `monsterSpeed` | 0,5 -> 1,1 |
@@ -112,12 +131,13 @@ Canavar sayısı değişmez (ad listesi; aşağıda "Canavar yerleşimi").
 | `COYOTE` | 0,1 sn | `JUMP_BUFFER` | 0,12 sn |
 | `STOMP_BOUNCE` | -480 | `PLAYER_W` x `PLAYER_H` | 24 x 30 |
 | `INVULN` | 1,5 sn | `LIVES` | 10 |
-| `LIVES_LATE` / `LIVES_LATE_FROM` | 15 can / 11. bölüm (yalnız 4. sınıf) | `RESPAWN_BACK` | 10 sn (düşünce dönülen geçmiş) |
+| `LIVES_MID` / `LIVES_MID_FROM`, `LIVES_LATE` / `LIVES_LATE_FROM` | 15 can / 5. bölüm, 20 can / 11. bölüm (yalnız 4. sınıf; Z2 15, Z5 20) | `RESPAWN_BACK` | 10 sn (düşünce dönülen geçmiş) |
 | `ENEMY_SLOW` / `ENEMY_FAST` | 50 / 110 | `MOVING_PLATFORM_SPEED` | 60 |
 | `CRUMBLE_DELAY` | 0,5 sn | `CRUMBLE_RESPAWN` | 3 sn |
 | `WRONG_COOLDOWN` | 1,5 sn | `POINTS_CORRECT` | 100 |
 | `BUBBLE_MAX_VX` | 110 px/s (`RUN_SPEED`'in yarısı) | | |
-| `POINTS_PER_SECOND` | 5 | `LEVEL_TIME` / `LEVEL_TIME_4` | 240 sn (5. sınıf) / 300 sn (4. sınıf) |
+| `POINTS_PER_SECOND` | 5 | `LEVEL_TIME` / `LEVEL_TIME_4` | 240 sn (5. sınıf) / 300 sn (4. sınıf, 1-4. bölüm) |
+| `LEVEL_TIME_4_FROM` / `LEVEL_TIME_4_EXTRA` / `LEVEL_TIME_4_STEP` | 5. bölüm / +240 sn / her bölüm +60 sn (5. bölüm 9 dk ... 20. bölüm 24 dk; Z1 5, Z2 9, Z3 11, Z4 13, Z5 15 dk) | | |
 | `FIRE_SPEED` | 150 px/s (ateşin yatay hızı) | `FIRE_WARN` | 0,5 sn (atmadan önce uyarı) |
 | `FIRE_LIFE` | 3 sn (ateşin en uzun ömrü) | `FIRE_MAX` | 8 (aynı anda en çok ateş) |
 | `BIG_W` x `BIG_H` | 28 x 35 | `POINTS_BONUS` / `POINTS_STAR` / `POINTS_VINE` | 200 / 10 / 100 |
@@ -145,7 +165,7 @@ Canavar sayısı değişmez (ad listesi; aşağıda "Canavar yerleşimi").
 ## Kontrol noktası (iki sınıf)
 
 - Her aşamada bir tane, aşamanın ortasına en yakın uygun sütunda (`Stages.findCheckpoints`). Yer bulunamayan aşama atlanır
-  (bugün 16 + 20 bölümün hepsinde her aşamada var; test denetler).
+  (bugün 16 + 25 bölümün hepsinde her aşamada var; test denetler).
 - Uygun sütun: asıl haritada (gökyüzü satırları değil) yukarıdan ilk dolu karo `#` ya da `S` (kırılır `=`, çöken blok, hamburger değil);
   üstündeki 3 satır boş; iki yanda 3'er sütun aynı yükseklikte zemin (olmazsa 2'şer). Yakınında olmaz: diken, çöken blok, kapı, sarmaşık,
   hamburger, başlangıç (3 sütun), hareketli platform yolu, öğretmen bulutu (5 sütun), bayrak ve okul alanı. Bölgenin ilk ve son 4 sütununa konmaz.

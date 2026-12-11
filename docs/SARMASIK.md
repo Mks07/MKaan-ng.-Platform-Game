@@ -1,7 +1,7 @@
 # Sarmaşık
 
 İsteğe bağlı bonus. Kod: `js/vine.js` (harita, fizik, çizim), `js/game.js` (`setupVine`, `handleVine`, `vineEvents`, `vineActive`).
-5. sınıfın 16, 4. sınıfın 20 bölümünde, 1. aşamada bir tane.
+5. sınıfın 16, 4. sınıfın 25 bölümünde (zor bölümler dahil), 1. aşamada bir tane.
 
 ## Akış (`world.vine.state`)
 

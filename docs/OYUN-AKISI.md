@@ -4,7 +4,7 @@ Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-
 
 ## Durumlar
 
-`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `news`, `speech`, `feedback`, `levelEnd`, `gameOver`;
+`boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `news`, `speech`, `talk`, `feedback`, `levelEnd`, `gameOver`;
 Kelime Canavarı (4. sınıf): `fightSelect`, `fight`, `fightEnd` (`docs/KELIME-CANAVARI.md`). Duraklatınca `pausedFrom` nereye dönüleceğini tutar.
 Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
 
@@ -12,6 +12,7 @@ Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur
 menu -> login -> map (öğrenci) | report (öğretmen)      menu <-> settings
 map -> startLevel -> playing <-> paused      playing <-> teacher (ipucu kartı)
 startLevel -> news (yenilikler kartı, görülmemiş yenilik varsa) -> playing
+playing -> speech (telaffuz) -> talk (konuşma) -> playing (okul açık)     // yalnız 4. sınıf
 playing -> levelEnd | gameOver -> tekrar / sonraki / map
 ```
 
@@ -19,6 +20,23 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
   (ana menü; yarıda kalan bölüm deneme sayılmaz, kayıt değişmez).
 - Ayarlar kapanınca her zaman menüye dönülür.
 - Kilitli bölüm `onSelectLevel` içinde de reddedilir.
+
+## Harita ve kilit
+
+- Bölüm açık mı: `Grades.isOpen(level, kayit)`; `js/game.js` (`isOpen`) ve `js/ui.js` (`levelOpen`: harita kartı, rapor hücresi)
+  bunu çağırır. Normal bölüm `id <= unlocked` ise açıktır.
+- En az 1 yıldız sonraki bölümü açar: `winLevel` `SaveData.setLevelResult(id, yıldız, puan, level.unlockTo)` çağırır.
+  `unlockTo` yoksa `id + 1`, `null` ise `unlocked` artmaz, sayıysa en az o bölüm açılır.
+- **Zor bölümler (4. sınıf, ünite 1-5):** her ünitenin 2. bölümünden sonra haritada bir "⭐ Zor" bölüm gelir
+  (sıra 1, 2, Z1, 3, 4, Z2, ..., 9, 10, Z5, 11..20; 25 kart). Zorunludur: ünitenin 2. bölümü (`unlockTo: null`) sonraki
+  üniteyi açmaz; yıldızla zor bölümü açar (`stars[after] >= 1`). Zor bölüm geçilince `unlockTo` (sonraki ünitenin 1. bölümü) açılır.
+  Kayıtta zaten ilerde olan öğrencide (`unlocked > after`) zor bölüm açıktır ve açık bölümleri kapanmaz.
+  Alanlar (`id` 21-25, `label` "Z1".."Z5", `after`, `unlockTo`) ve zorluk: `docs/HARITA-VE-FIZIK.md`.
+- Harita kartında zor bölümün numarası yerine ⭐ rozet ve altın çerçeve vardır (`.level-card.hard`).
+- Bölüm sonundaki "Sonraki" haritadaki sıradaki bölümü açar (`levels[run.index + 1]`); kilitliyse düğme gizlenir (`hasNext`),
+  `onNext` de kilidi yeniden denetler ve kilitliyse haritaya döner.
+- Bölümün kendi id'si kayıtta (`stars`, `best`, `falls`, `say`, `konus`), yanlış kelimede (`yanlis.lv`) ve öneride (`Bulut.feedback`)
+  kullanılır; zor bölüm orada 21-25 olarak görünür.
 
 ## Giriş
 
@@ -51,7 +69,7 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
 ## Günlük süre sınırı
 
 - Öğrenci günde en çok `DAILY_LIMIT` saniye oynar. `trackPlayTime` yalnız bölüm sürerken sayar (`playing`, `teacher`, `speech`,
-  `feedback`); 10 saniyede bir `SaveData.addPlayTime` ile kayda (`gun`) yazar. Gün cihazın yerel tarihidir (`today`).
+  `talk`, `feedback`); 10 saniyede bir `SaveData.addPlayTime` ile kayda (`gun`) yazar. Gün cihazın yerel tarihidir (`today`).
 - Cihazlar eşitlemede toplanır (`docs/ORTAK-KAYIT.md`). Haritada kalan süre yazar; `DAILY_WARN` kala bildirim çıkar.
 - Süre doluysa giriş reddedilir; bölüm sırasında dolarsa `timeUp`: kayıt yazılır, çıkış yapılır, öğrenci girişi hata
   metniyle açılır. Yarıda kalan bölüm deneme sayılmaz.
@@ -96,7 +114,8 @@ aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sent
 
 **Aşama bitince (`phaseDone`):** `openGate(k)`; kontrol noktası kapının 2 sütun sağı (en alttaki iki satırın zemin
 olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `openFlag`: 4. sınıfta telaffuz açıksa önce o aşama
-(`docs/TELAFFUZ.md`), sonra `unlockSchool` (`allFound`, `flag.open`).
+(`docs/TELAFFUZ.md`), ardından konuşma aşaması (`docs/KONUSMA.md`; `talkOn` ise), sonra `closeCardAndUnlock` -> `unlockSchool`
+(`allFound`, `flag.open`). HUD aşama yazısı telaffuzda "Aşama 4/5 · Telaffuz", konuşmada "Aşama 5/5 · Konuşma" olur.
 `unlockSchool` ardından öneri sekmesini açar (aşağıda).
 
 ## Balon seçimi
@@ -119,10 +138,10 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 - Çukura düşen oyuncu yaklaşık `RESPAWN_BACK` oyun saniyesi önceki güvenli yerden devam eder (iki sınıf; kurallar `docs/HARITA-VE-FIZIK.md`, "Düşünce dönüş"). Uygun yer yoksa başlangıçtan, son geçilen kontrol noktasından ya da son açılan kapının sağından (hangisi en ilerideyse; "Kontrol noktası" aynı belgede).
 - Can kazanma (`streakLife`, iki sınıf ve Müzeyyen Hoca): bölüm içinde art arda `STREAK_LIFE` doğru balon (`markRight`; eşleştirme, boşluk,
   cümlenin her kelimesi) +1 can verir; can `lives0(level)` değerini aşmaz. Her ödülde seri sıfırlanır, can doluysa can verilmez ama seri yine
-  sıfırlanır. Yanlış balon seriyi sıfırlar; canavar, diken, çukur sıfırlamaz. Gökyüzü bonusu, sarmaşık ve telaffuz seriye girmez; Kelime Canavarı
+  sıfırlanır. Yanlış balon seriyi sıfırlar; canavar, diken, çukur sıfırlamaz. Gökyüzü bonusu, sarmaşık, telaffuz ve konuşma seriye girmez; Kelime Canavarı
   dövüşünde yoktur. Kazanınca `Sound.grow` ve oyuncunun üstünde "+1 ❤️" yazısı (`addPopup`); HUD canı hemen gösterir.
   Ateş: `docs/ARKAPLAN-VE-ATES.md`; okula girerken ve duraklatmada zarar vermez.
-- Süre bölümün tamamı içindir (üç aşama birlikte): 5. sınıf `LEVEL_TIME`, 4. sınıf `LEVEL_TIME_4` (`run.timeLimit`,
+- Süre bölümün tamamı içindir (üç aşama birlikte): 5. sınıf `LEVEL_TIME`, 4. sınıf `LEVEL_TIME_4`, 5. bölümden başlayarak bölüm bölüm artar (`level.timeLimit`, `buildLevels4`; `run.timeLimit`,
   değerler `docs/HARITA-VE-FIZIK.md`). Müzeyyen Hoca'da süre yoktur.
 - Can ya da süre biterse `gameOver` ("Süre bitti" / canlar bitti); puan ve yıldız kaydedilmez, deneme kaydedilir.
 - Canavar ezmek ve tuğla kırmak puan vermez.
@@ -130,7 +149,7 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 - Gökyüzü yıldızı `POINTS_STAR`, bonus sorusu `POINTS_BONUS`; `run.bonusPoints` içinde toplanır.
 - `winLevel`: süre bonusu = yukarı yuvarlanan kalan saniye x `POINTS_PER_SECOND` (yalnız süreli bölümde).
 - Yıldız: 0 yanlış 3; 1 yanlış 2; fazlası 1. Yıldızı **yalnız yanlış balon** düşürür.
-- En az 1 yıldız sonraki bölümü açar.
+- En az 1 yıldız sonraki bölümü açar (4. sınıfın zor bölüm kuralı: yukarıda "Harita ve kilit").
 
 ## Gökyüzü bonusu (isteğe bağlı)
 
@@ -143,7 +162,8 @@ Sarmaşık bonusu: `docs/SARMASIK.md`.
 ## Müzeyyen Hoca (yalnız 4. sınıf)
 
 Her aşama bölgesinde, yerden 2 satır yukarıdaki kendi bulutunda bir öğretmen bekler (`docs/HARITA-VE-FIZIK.md`).
-- Müzeyyen Hoca girişinde bütün bölümler açıktır: `loadSave` `isHoca` iken `unlocked` değerini bölüm sayısına çıkarır; bu yalnız bellektedir, kayda yazılmaz.
+- Müzeyyen Hoca girişinde bütün bölümler açıktır: `loadSave` `isHoca` iken `unlocked` değerini en büyük bölüm id'sinin bir fazlasına (26) çıkarır; böylece zor bölümler de açıktır
+(`unlocked > after`). Bu yalnız bellektedir, kayda yazılmaz.
 - Oyuncu buluta çıkıp 0,3 sn durunca `openTeacher` kartı açar: ipucu (ilk harf, harf sayısı) ve ünite bilgisi
   (`tips`, sırayla): İngilizce cümle (sesli okunur), hemen altında Türkçesi (`ceviri`), sonra açıklama (`tr`). Yere inip yeniden çıkınca yine açılır.
 - Altından geçmek, önünden zıplamak ya da bulutta koşmak kartı açmaz.
@@ -167,10 +187,10 @@ sahne bitince ve `startLevel`'da geri açılır.
 
 ## Ekranlar ve HUD
 
-- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher, speech, feedback.
+- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher, speech, talk, feedback, fightsel.
   `UI.showScreen(null)` hepsini kapatır.
 - `pushHUD` oyun sürerken her adımda `UI.updateHUD` çağırır. Hedef şeridi önceliği: okula gir > ipucu > bildirim > soru.
-- Can: `LIVES`; 4. sınıfta `LIVES_LATE_FROM`. bölümden başlayarak `LIVES_LATE` (`level.lives`, `buildLevels4`); Müzeyyen Hoca girişinde `HOCA_LIVES` (`lives0(level)`). Kelime Canavarı dövüşü `FIGHT_LIVES`. Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
+- Can: `LIVES`; 4. sınıfta `LIVES_MID_FROM`. bölümden `LIVES_MID`, `LIVES_LATE_FROM`. bölümden `LIVES_LATE` (`level.lives`, `buildLevels4`); Müzeyyen Hoca girişinde `HOCA_LIVES` (`lives0(level)`). Kelime Canavarı dövüşü `FIGHT_LIVES`. Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
 - `target.key` değişmedikçe şerit yeniden çizilmez (`hudCache`). Metin 26 karakteri geçince `long`, 46'yı geçince `xlong`.
 - Süre yalnız süreli bölümde görünür; son 10 saniyede uyarı rengi.
 - **Hedefi dinleme**: soru kutusu (`kind: "ask"`) 🔊 gösterir; dokununca / tıklanınca `say` okunur (`renderTarget`).

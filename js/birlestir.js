@@ -122,6 +122,7 @@
     return {
       unlocked: 1, stars: {}, best: {},
       say: {},                                   // telaffuz: bölüm -> 2 söyledi, 1 dinleyerek geçti
+      konus: {},                                 // konuşma: bölüm -> 2 konuşarak, 1 dinleyerek geçti
       tries: {}, falls: {}, plays: 0, wins: 0, mistakes: 0, // dev'den hesaplanır
       yanlis: {},                                // yanlış yapılan kelimeler (words)
       lastPlayed: null, lastLogin: null,         // ISO tarih
@@ -139,6 +140,7 @@
     d.stars = map(obj.stars, 3);
     d.best = map(obj.best, MAX_SCORE);
     d.say = map(obj.say, 2);
+    d.konus = map(obj.konus, 2);
     d.lastPlayed = iso(obj.lastPlayed);
     d.lastLogin = iso(obj.lastLogin);
     d.epoch = toInt(obj.epoch, 0, MAX_COUNT);
@@ -163,6 +165,7 @@
     d.stars = maxMap(a.stars, b.stars);
     d.best = maxMap(a.best, b.best);
     d.say = maxMap(a.say, b.say);
+    d.konus = maxMap(a.konus, b.konus);
     d.lastPlayed = later(a.lastPlayed, b.lastPlayed);
     d.lastLogin = later(a.lastLogin, b.lastLogin);
     d.gun = mergeDay(a.gun, b.gun);

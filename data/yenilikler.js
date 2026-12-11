@@ -4,9 +4,12 @@
 // sinif: isteğe bağlı, ör. [4]; yoksa iki sınıfa da gösterilir.
 // Ayrıntı: docs/OYUN-AKISI.md ("Yenilikler kutusu").
 window.YENILIKLER = [
+  { id: 12, tarih: "2026-12-11", sinif: [4], metin: "🗣 Yeni: Telaffuzdan sonra küçük mor canavar sana soru soruyor; dinle ve cümleyle cevap ver!" },
+  { id: 11, tarih: "2026-12-11", sinif: [4], metin: "⭐ 1-5. ünitelere zor bölümler geldi; sonraki üniteye geçmek için zor bölümü bitir. 🎵 Her manzaranın kendi müziği ve sesleri var!" },
+  { id: 10, tarih: "2026-12-11", sinif: [4], metin: "⏱ 5. bölümden itibaren daha çok süren ve canın var: süre her bölümde 1 dakika artıyor, can 5. bölümden 15, 11. bölümden 20!" },
   { id: 9, tarih: "2026-12-07", metin: "🔊 Üstteki soru kutusuna dokun, sesli dinle; telaffuzda 🐢 Yavaş dinle düğmesi var." },
   { id: 8, tarih: "2026-12-07", metin: "❤️ Art arda 5 doğru cevap 1 can kazandırır; 🔁 yanlış yaptığın kelimeler sonraki bölümlerde yeniden sorulur." },
-  { id: 7, tarih: "2026-12-07", sinif: [4], metin: "❤️ 11. bölümden sonra 15 canın var; her bölümün müziği farklı ve süre azalınca hızlanıyor." },
+  { id: 7, tarih: "2026-12-07", sinif: [4], metin: "🎵 Her bölümün müziği farklı ve süre azalınca hızlanıyor." },
   { id: 6, tarih: "2026-12-07", metin: "🚩 Her aşamada kontrol noktası var; çukura düşersen baştan değil, biraz geriden devam edersin." },
   { id: 5, tarih: "2026-12-06", sinif: [4], metin: "🔥 Bazı canavarlar artık ateş atıyor, üstünden atla; her bölümün kendi müziği ve manzarası var, süre 5 dakika." },
   { id: 4, tarih: "2026-12-05", metin: "Cümle Kurma'da kelime balonları artık birbirine daha yakın." },

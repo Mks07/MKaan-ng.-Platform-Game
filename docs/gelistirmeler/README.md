@@ -63,3 +63,7 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0043](0043-can-dusus-muzik-stilleri.md) | 2026-12-07 | 4. sınıfta 11+ bölüm 15 can, çukurdan 10 sn önceye dönüş, 4. sınıf müzik stilleri, yoğunluk ve kademeli hız | Tamamlandı |
 | [0044](0044-yanlis-kelime-tekrar-dusme-raporu.md) | 2026-12-07 | Yanlış kelimeleri sonraki bölümlerde tekrar sorma; raporda düşme sayısı ve zorlanılan kelimeler | Tamamlandı |
 | [0045](0045-kontrol-noktasi-can-kazanma-okuma.md) | 2026-12-07 | Kontrol noktası bayrağı, art arda 5 doğruya +1 can, hedefi sesli dinleme ve telaffuzda yavaş okuma | Tamamlandı |
+| [0046](0046-4-sinif-sure-ve-can-artisi.md) | 2026-12-11 | 4. sınıfta 5. bölümden süre 9 dk ve her bölüm +1 dk; can 5. bölümden 15, 11. bölümden 20 | Tamamlandı |
+| [0047](0047-4-sinif-zor-bolumler.md) | 2026-12-11 | 4. sınıfta ünite 1-5'e zorunlu "⭐ Zor" bölüm (25 bölüm); telaffuzda bölüm bölüm artan kelime (2..10) | Tamamlandı |
+| [0048](0048-konusma-asamasi.md) | 2026-12-11 | 4. sınıfta Konuşma aşaması: canavar sorar, öğrenci cümleyle cevap verir; raporda Konuşma sütunu | Tamamlandı |
+| [0049](0049-sahne-muzigi-ortam-sesi.md) | 2026-12-11 | 4. sınıf müziği sahneye bağlı (western, dalga, macera, funk ...) ve ortam sesi | Tamamlandı |

@@ -57,6 +57,10 @@ Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün c
 ## Birleştirme kuralları (`Birlestir.merge`)
 
 - Yıldız, puan, açılan bölüm: büyük olan. Tarih: sonraki olan.
+- Telaffuz (`say`) ve konuşma (`konus`): bölüm başına büyük olan (2 konuşarak, 1 dinleyerek). `sanitize` değeri 0-2'ye,
+  anahtarı bölüm id'sine (1-40) sınırlar; tanımadığı alanı atar.
+- Açılan bölüm büyük olan kaldığı için `unlocked` hiç yanlışlıkla büyütülmemelidir (zor bölümün id'si 21-25'tir; `unlockTo`,
+  `docs/OYUN-AKISI.md`): bir kez büyüyen değer bütün cihazlarda kalır.
 - Deneme, başarı, yanlış, bölüm başına düşme (`falls`): cihaz başına sayaç (`dev`); aynı kayıt iki kez gelse de şişmez, cihazlar toplanır.
 - Yanlış kelimeler (`yanlis`, `mergeWords`): kelimelerin birleşimi; aynı kelimede toplam yanlışın büyüğü, tekrar durumu (`k`) ve
   bölüm sonraki tarihli (`t`) kayıttan. Sonra 30 kelime sınırı uygulanır. Alanı olmayan eski kayıt öbürünün listesini bozmaz.
@@ -83,6 +87,9 @@ Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün c
 2. Zorunlu: Settings > Environment Variables > `TEACHER_PASSWORD` (Production, Sensitive; en çok 40 karakter, uzun ve tahmin edilemez).
    Müzeyyen Hoca girişi için ayrıca `HOCA_PASSWORD` (Production, Sensitive).
 3. Yeniden yayınla (push ya da Redeploy).
+
+Site ve sunucu **birlikte** yayımlanır: `api/kayit.js` kayıt biçimini `js/birlestir.js`'ten `require` eder. Kayda yeni alan
+eklenince (ör. `konus`) eski sunucu onu `sanitize` ile düşürür; yalnız site güncellenirse alan veritabanına hiç yazılmaz.
 
 Redis anahtarları: `kk:kayit` (hash: kod -> JSON), `kk:cihaz` (hash: kod -> JSON cihaz listesi), `kk:cihaz-ad` (hash: cihaz kodu -> JSON öğrenci kodları), `kk:yanlis:<ip>` (yanlış şifre sayacı, 10 dk),
 `kk:oneri` (liste: en yeni 500 öneri, JSON `{ id, lv, t, d }`), `kk:oneri-ip:<ip>` (saatte en çok 30 öneri).

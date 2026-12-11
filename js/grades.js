@@ -183,23 +183,44 @@
   }
 
   var BGS = ["orman", "sehir", "bulut", "deniz", "col", "kar", "gunbatimi", "gece"];
+  var HARD_UNITS = 5; // ünite 1..5'e birer "⭐ Zor" bölüm
 
-  // Ünite başına 2 bölüm. 17. bölümden sonrası en zor haritalardan (13-16) devam eder; bunlar uzatılır
-  // (her aşama bir önceki bölümünkinden kısa olmasın). Zorluk 1'den 20'ye azalmadan artar.
+  // Süre ve can bölüm numarasına (id) göre (öğretmenin kuralı); zor bölüm sonraki normal bölümünkini alır.
+  function timeFor(id) {
+    var CF = window.CONFIG || {}, t = CF.LEVEL_TIME_4 || 0, tf = CF.LEVEL_TIME_4_FROM;
+    if (tf && id >= tf) t += (CF.LEVEL_TIME_4_EXTRA || 0) + (id - tf) * (CF.LEVEL_TIME_4_STEP || 0);
+    return t;
+  }
+  function livesFor(id, def) {
+    var CF = window.CONFIG || {}, n = def;
+    if (CF.LIVES_MID && id >= (CF.LIVES_MID_FROM || 5)) n = CF.LIVES_MID;
+    if (CF.LIVES_LATE && id >= (CF.LIVES_LATE_FROM || 11)) n = CF.LIVES_LATE;
+    return n;
+  }
+  function copyLevel(src) {
+    var lv = {};
+    for (var key in src) if (Object.prototype.hasOwnProperty.call(src, key)) lv[key] = src[key];
+    return lv;
+  }
+
+  // Ünite başına 2 bölüm (id 1-20); 17. bölümden sonrası en zor haritalardan (13-16) devam eder; bunlar uzatılır
+  // (her aşama bir önceki bölümünkinden kısa olmasın). Ünite 1-5'in ardına birer zor bölüm (id 20+k) girer:
+  // harita sırası 1,2,Z1,3,4,Z2,...,9,10,Z5,11..20. Zorluk, sahne, müzik ve telaffuz sayısı haritadaki sıraya (p) göredir;
+  // normal bölümler kendi aralarında azalmadan zorlaşır, zor bölüm kendinden sonraki normal bölümden biraz zordur.
   function buildLevels4() {
     var out = [];
     if (!L5.length) return out;
-    var total = T4.length * 2, prevW = null;
+    var prevW = null, normal = [];
     T4.forEach(function (t, ti) {
       for (var k = 0; k < 2; k++) {
         var i = ti * 2 + k;
         var src = L5[i < L5.length ? i : L5.length - 4 + ((i - L5.length) % 4)];
         if (!src) return;
-        var lv = {};
-        for (var key in src) if (Object.prototype.hasOwnProperty.call(src, key)) lv[key] = src[key];
+        var lv = copyLevel(src);
         lv.id = i + 1;
         lv.themeId = t.id;
         lv.name = t.title + " " + (k + 1);
+        lv.label = String(lv.id);
         if (i >= L5.length && prevW) {
           var j = i - L5.length + 1; // 1..4
           stretchLevel(lv, lv.regions.map(function (reg, ri) {
@@ -208,29 +229,80 @@
           }));
         }
         addTeacherSpots(lv);
-
-        // Zorluk eğrisi: x = 0 (1. bölüm) .. 1 (20. bölüm)
-        var x = total > 1 ? i / (total - 1) : 0;
-        lv.timeLimit = (window.CONFIG && window.CONFIG.LEVEL_TIME_4) || lv.timeLimit;
-        var CF = window.CONFIG || {};
-        if (CF.LIVES_LATE && lv.id >= (CF.LIVES_LATE_FROM || 11)) lv.lives = CF.LIVES_LATE;
-        lv.bg = BGS[i % BGS.length];
-        lv.music = "lvl" + i;
-        lv.fire = { share: lerp(0.15, 0.40, x, 2), cooldown: lerp(4, 2.2, x, 1) };
-        lv.monsterSpeed = lerp(0.5, 1.1, x, 2);
-        // Kelime Eşleştirme'de en az bir fazla balon kalsın
-        var room = bubblesIn(lv, lv.regions[0]) - 1;
-        lv.wordCount = Math.max(1, Math.min(Math.round(lerp(4, 9, x, 2)), room));
-        lv.fillCount = Math.round(lerp(2, 4, x, 2));
-        lv.buildCount = Math.round(lerp(1, 3, x, 2));
-        lv.buildDistractors = Math.round(lerp(0, 2, x, 2));
-        lv.mixed = i >= 9;
-
         prevW = lv.regions.map(function (reg) { return reg.end - reg.start + 1; });
-        out.push(lv);
+        normal.push(lv);
       }
     });
+
+    // Zor bölümler: ünite k'nin haritası bir sonraki ünitenin 2. haritası (L5[2k+1]), her aşama 8 sütun uzun
+    normal.forEach(function (lv) {
+      out.push(lv);
+      var k = lv.id / 2;
+      if (lv.id % 2 || k > HARD_UNITS) return;
+      var t = T4[k - 1], src = L5[Math.min(2 * k + 1, L5.length - 1)];
+      if (!t || !src || !normal[2 * k]) return;
+      lv.unlockTo = null; // ünitenin 2. bölümü sonraki üniteyi açmaz; önce zor bölüm (yıldızla açılır)
+      var h = copyLevel(src);
+      h.id = normal.length + k;
+      h.themeId = t.id;
+      h.name = t.title + " ⭐ Zor";
+      h.label = "Z" + k;
+      h.hard = true;
+      h.after = 2 * k;
+      h.unlockTo = 2 * k + 1;
+      stretchLevel(h, h.regions.map(function () { return 8; }));
+      addTeacherSpots(h);
+      out.push(h);
+    });
+
+    var CF = window.CONFIG || {}, last = out.length - 1;
+    function tune(lv, p) {
+      var x = last > 0 ? p / last : 0; // zorluk eğrisi: 0 (ilk) .. 1 (son)
+      lv.order = p + 1;
+      var rid = lv.hard ? lv.unlockTo : lv.id; // zor bölüm: sonraki normal bölümün süresi ve canı
+      lv.timeLimit = timeFor(rid) || lv.timeLimit;
+      lv.lives = livesFor(rid, lv.lives);
+      lv.bg = BGS[p % BGS.length];
+      lv.music = "lvl" + p;
+      lv.fire = { share: lerp(0.15, 0.40, x, 2), cooldown: lerp(4, 2.2, x, 1) };
+      lv.monsterSpeed = lerp(0.5, 1.1, x, 2);
+      // Kelime Eşleştirme'de en az bir fazla balon kalsın
+      var room = bubblesIn(lv, lv.regions[0]) - 1;
+      lv.wordCount = Math.max(1, Math.min(Math.round(lerp(4, 9, x, 2)), room));
+      lv.fillCount = Math.round(lerp(2, 4, x, 2));
+      lv.buildCount = Math.round(lerp(1, 3, x, 2));
+      lv.buildDistractors = Math.round(lerp(0, 2, x, 2));
+      lv.mixed = p >= 13; // 10. bölümden başlayarak (eski kural: id >= 10)
+      lv.speechCount = Math.min(10, p + 2);
+      lv.talkCount = p < 7 ? 1 : (p < 14 ? 2 : 3);
+    }
+    out.forEach(function (lv, p) { if (!lv.hard) tune(lv, p); });
+    out.forEach(function (lv, p) {
+      if (!lv.hard) return;
+      var nx = out[p + 1];
+      tune(lv, p);
+      var room = bubblesIn(lv, lv.regions[0]) - 1;
+      lv.wordCount = Math.max(1, Math.min(nx.wordCount + 1, room));
+      lv.fillCount = Math.min(4, nx.fillCount + 1);
+      lv.buildCount = Math.min(3, nx.buildCount + 1);
+      lv.buildDistractors = nx.buildDistractors;
+      lv.monsterSpeed = Math.round((nx.monsterSpeed + 0.1) * 100) / 100;
+      lv.fire = { share: Math.round((nx.fire.share + 0.05) * 100) / 100,
+                  cooldown: Math.max(1, Math.round((nx.fire.cooldown - 0.3) * 10) / 10) };
+      lv.mixed = nx.mixed;
+    });
     return out;
+  }
+
+  // Bölüm açık mı? Normal bölüm: id <= unlocked. Zor bölüm: kapı bölümü (after) geçilmişse ya da
+  // öğrenci zaten ondan ileride ise (eski kayıtlar kapanmaz).
+  function isOpen(lv, save) {
+    if (!lv) return false;
+    save = save || {};
+    var u = save.unlocked || 1;
+    if (!lv.hard) return lv.id <= u;
+    var st = save.stars || {};
+    return u > lv.after || (st[lv.after] || st[String(lv.after)] || 0) >= 1;
   }
 
   var S4 = window.STUDENTS_4 || [];
@@ -262,6 +334,7 @@
       window.LEVELS = d.levels;
       return d;
     },
+    isOpen: isOpen,
     get current() { return current; }
   };
 })();

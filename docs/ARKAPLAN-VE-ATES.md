@@ -10,8 +10,10 @@ sarmalanan işlevler eskisi gibi davranır. Yükleme: `js/teacher.js` -> `js/ark
 
 - `World.prototype.drawBackground` sarmalanır. `level.bg` yoksa ya da tanınmazsa eski çizim (`baseDrawBackground`) çalışır;
   sahne kurulurken hata olursa da eskisine döner.
-- 8 sahne (`SCENES`): `orman`, `sehir`, `bulut`, `deniz`, `col`, `kar`, `gunbatimi`, `gece`. Bölümlere sırayla verilir
-  (`grades.js` `BGS`, bölüm sırası mod 8).
+- 8 sahne (`SCENES`): `orman`, `sehir`, `bulut`, `deniz`, `col`, `kar`, `gunbatimi`, `gece`. Bölümlere haritadaki sırayla verilir
+  (`grades.js` `BGS[p % 8]`, p = `order - 1`; zor bölümler de sıraya girer). Aynı sahne 8 bölümde bir gelir.
+- Bölümün müziği ve ortam sesi sahneden gelir (orman macera + kuş, çöl western + rüzgâr, deniz dalga + martı ...):
+  `docs/SES-VE-MUZIK.md`, "Stiller" ve "Ortam sesi". `Music.sahneler` bu listeyle aynı sırada olmalıdır.
 - Sahne: `sky` (gökyüzü renk durakları), `sun` (güneş ya da ay), `floats` (yüzen bulut, ada, kuş, tekne), `steps`
   (katman şeritleri ve kare başı efektler `fx`, çizim sırasıyla), isteğe bağlı `pre` (ör. gece yıldızları).
 - Paralaks eski mantıktadır: yatay `camera.x x k`, dikey `(maxCameraY - camera.y) x f`; uzak katman az, yakın katman çok kayar.
@@ -48,4 +50,5 @@ orta, arkasında noktalı iz. Ateşler `drawParticles` sarmalanarak parçacıkla
 
 - 5. sınıf bölümüne `bg` ya da `fire` koymak 5. sınıfı da değiştirir.
 - Yeni sahne: `SCENES`'e ekle ve `BGS` listesine adını yaz; ad yalnız birinde olursa bölüm eski arka planı çizer.
+  `js/music.js` içindeki `SCENES`, `SCENE_STYLE`, `AMB` de aynı adı almalıdır (`docs/SES-VE-MUZIK.md`).
 - Ateş menzili ve boyutu (`RANGE_X`, `RANGE_Y`, `SIZE`) dosya içi sabittir, `CONFIG`'te değildir.

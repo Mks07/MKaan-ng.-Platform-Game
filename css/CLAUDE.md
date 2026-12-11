@@ -28,7 +28,7 @@ Tek dosya: `style.css`. Dış yazı tipi ve kaynak yok. Ekranların ne zaman aç
 ## Bölümlerin sırası
 
 Genel butonlar, ekran katmanları, bölüm haritası, ayarlar, HUD, dokunmatik butonlar, bölüm sonu,
-animasyonlar, ekran boyutları, girişler, öğretmen raporu, aşamalar, yatay görünüm, sınıf sekmeleri, Müzeyyen Hoca kartı, telaffuz, Müzeyyen Hoca şifresi ve öneri sekmesi, Kelime Canavarı.
+animasyonlar, ekran boyutları, girişler, öğretmen raporu, aşamalar, yatay görünüm, sınıf sekmeleri, Müzeyyen Hoca kartı, telaffuz, Müzeyyen Hoca şifresi ve öneri sekmesi, Kelime Canavarı, Konuşma.
 
 Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`, `h-520` (yatay telefon), `w-700.h-520`, `w-600`.
 `:where(html.h-520) .x` yazımı özgüllüğü artırmaz. Dik telefonda `html.rotated` `.app`'i 90 derece döndürür.
@@ -40,6 +40,11 @@ Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`
 - Yenilikler kartı (`.panel-news`, `.news-list`; oyun içinde) `.howto` kurallarının hemen altındadır; telefon boyutu `h-520` bölümünde.
 - `.hud-target.long` ve `.hud-target.xlong` birkaç kez tanımlı; çakışan özellikte en sondaki geçerlidir.
   Bu sınıfları `renderTarget` metin uzunluğuna göre verir.
+- Zor bölüm kartı (`.level-card.hard`: altın çerçeve, `.lc-num` içinde ⭐) bölüm haritası bölümünde, `.lc-lock`'tan hemen sonradır;
+  rapor başlığındaki zor bölüm `.lv-head.lv-hard`. Kilitli zor kart `.locked` da alır.
+- Konuşma kartı (`#screen-talk`) kendi kuralları dışında `.panel-teacher` ile telaffuzun `.speech-msg`, `.speech-offer`, `.speech-note`
+  kurallarını kullanır; telaffuz stillerini değiştirmek konuşmayı da değiştirir. Canavarın yüz ifadesi `.talk-monster.mood-*` sınıfıyla
+  (SVG içinde `.tm-mouth`, `.tm-brow` gizle/göster); telefon boyutu dosya sonunda `h-520` ve `w-600` kurallarıyla.
 - Sayfa genelinde metin seçimi ve `touch-action` kapalıdır; `.screen` kaydırma için `touch-action: pan-y` verir.
 
 ## Denetim

@@ -240,6 +240,59 @@
       </div>
     </section>
 
+    <!-- Konuşma (4. sınıf): telaffuzdan sonra küçük canavar soru sorar, öğrenci cümleyle cevap verir -->
+    <section id="screen-talk" class="screen hidden">
+      <div class="panel panel-teacher panel-talk">
+        <div class="talk-body">
+          <div id="talk-monster" class="talk-monster mood-idle" aria-hidden="true">
+            <svg viewBox="0 0 120 140" class="talk-svg">
+              <g class="tm-all">
+                <path d="M58 28 C54 16 66 12 64 3" stroke="#5f43a3" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <path d="M64 0 L66.5 5 L72 5.6 L68 9.2 L69.2 14.6 L64 11.8 L58.8 14.6 L60 9.2 L56 5.6 L61.5 5 Z" fill="#ffd54f" stroke="#e0a800" stroke-width="1"/>
+                <ellipse cx="38" cy="128" rx="15" ry="8" fill="#6c4fc0"/>
+                <ellipse cx="82" cy="128" rx="15" ry="8" fill="#6c4fc0"/>
+                <g class="tm-arm tm-arm-l"><ellipse cx="13" cy="88" rx="8" ry="14" fill="#7f62d4"/></g>
+                <g class="tm-arm tm-arm-r"><ellipse cx="107" cy="88" rx="8" ry="14" fill="#7f62d4"/></g>
+                <path d="M14 80 C14 42 36 26 60 26 C84 26 106 42 106 80 C106 112 88 126 60 126 C32 126 14 112 14 80 Z" fill="#9a7ae6"/>
+                <ellipse cx="60" cy="98" rx="30" ry="21" fill="#cbb8f7"/>
+                <circle cx="27" cy="54" r="4" fill="#b59af0"/><circle cx="92" cy="50" r="5" fill="#b59af0"/><circle cx="98" cy="66" r="3" fill="#b59af0"/>
+                <g class="tm-eyes">
+                  <ellipse cx="44" cy="62" rx="11" ry="12.5" fill="#fff"/><ellipse cx="76" cy="62" rx="11" ry="12.5" fill="#fff"/>
+                  <circle cx="46" cy="64" r="5.5" fill="#241d4a"/><circle cx="74" cy="64" r="5.5" fill="#241d4a"/>
+                  <circle cx="48" cy="61.5" r="2" fill="#fff"/><circle cx="76" cy="61.5" r="2" fill="#fff"/>
+                </g>
+                <path class="tm-brow" d="M34 47 L51 52 M86 47 L69 52" stroke="#3f2d78" stroke-width="3.5" stroke-linecap="round"/>
+                <ellipse cx="30" cy="80" rx="6.5" ry="3.5" fill="#ff9cc2"/><ellipse cx="90" cy="80" rx="6.5" ry="3.5" fill="#ff9cc2"/>
+                <path class="tm-mouth tm-m-idle" d="M51 82 Q60 90 69 82" stroke="#4a1733" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                <g class="tm-mouth tm-m-talk"><ellipse cx="60" cy="86" rx="8" ry="7" fill="#4a1733"/><ellipse cx="60" cy="90" rx="5" ry="2.5" fill="#ff7aa8"/></g>
+                <g class="tm-mouth tm-m-happy"><path d="M45 80 Q60 100 75 80 Z" fill="#4a1733"/><path d="M54 80 L57 85 L60 80 Z" fill="#fff"/></g>
+                <path class="tm-mouth tm-m-sad" d="M51 89 Q60 81 69 89" stroke="#4a1733" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+          <div class="teacher-text">
+            <h2 class="panel-title">🗣 Konuşma <span id="talk-progress" class="map-user"></span></h2>
+            <div class="talk-bubble">
+              <p id="talk-q" class="talk-q"></p>
+              <p id="talk-tr" class="talk-tr"></p>
+            </div>
+            <p id="talk-msg" class="speech-msg" role="status"></p>
+            <div id="talk-options" class="talk-options hidden"></div>
+            <div id="talk-offer" class="speech-offer hidden">
+              <span id="talk-offer-text"></span>
+              <button id="talk-nomic" class="btn btn-small btn-orange" type="button">🎧 Dinleyerek devam et</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="talk-map" class="btn btn-small btn-gray" type="button">🗺 Harita</button>
+          <button id="talk-hear" class="btn btn-blue" type="button">🔊 Tekrar dinle</button>
+          <button id="talk-mic" class="btn btn-big btn-green" type="button">🎤 Cevap ver</button>
+        </div>
+        <p id="talk-note" class="speech-note">Mikrofon yalnız 🎤 butonuna basınca açılır. Oyun sesini kaydetmez; konuşmanı yazıya tarayıcın çevirir.</p>
+      </div>
+    </section>
+
     <!-- Öneri ve istek: bütün aşamalar bitince, bayraktan önce -->
     <section id="screen-feedback" class="screen hidden">
       <div class="panel panel-feedback">
@@ -297,6 +350,7 @@
   <script src="data/sentences.js"></script>
   <script src="data/words4.js"></script>
   <script src="data/sentences4.js"></script>
+  <script src="data/konusma4.js"></script>
   <script src="data/students4.js"></script>
   <script src="data/yenilikler.js"></script>
   <script src="js/levels.js"></script>

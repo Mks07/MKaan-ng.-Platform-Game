@@ -30,24 +30,38 @@ Kaynaklar:
 
 Üniteler (id): Classroom Rules (g4rules), Nationality (g4nation), Cartoon Characters (g4heroes), Free Time (g4free),
 My Day (g4day), Fun with Science (g4science), Jobs (g4jobs), My Clothes (g4clothes), My Friends (g4friends),
-Food and Drinks (g4food). Ünite başına 2 bölüm; 20 bölüm `js/grades.js` içinde üretilir, haritalar 5. sınıfınkilerin genişletilmiş kopyasıdır.
+Food and Drinks (g4food). Ünite başına 2 bölüm (1-20) ve ünite 1-5'e birer "⭐ Zor" bölüm (Z1-Z5, id 21-25): 25 bölüm
+`js/grades.js` içinde üretilir, haritalar 5. sınıfınkilerin genişletilmiş kopyasıdır. Zor bölüm kendi ünitesinin içeriğini sorar.
+Haritadaki sıra ve kilit: `docs/OYUN-AKISI.md`, "Harita ve kilit".
 `data/words4.js` temada ayrıca `tips` taşır: `{ en, ceviri, tr }` (İngilizce cümle, Türkçesi, açıklama).
 
-4. sınıfta soru sayıları 5. sınıf değerlerinden alınmaz; `buildLevels4` 1. bölümden 20. bölüme doğrusal eğriyle (`lerp`)
-yazar, azalmaz. `wordCount`, ilk aşama bölgesindeki balon sayısının 1 eksiğini geçmez (en az bir yanlış seçenek kalsın).
-Süre, ateş, canavar hızı, manzara, müzik: `docs/HARITA-VE-FIZIK.md`.
+4. sınıfta soru sayıları 5. sınıf değerlerinden alınmaz; `buildLevels4` normal bölümlere haritadaki sıraya (p = 0..24) göre
+doğrusal eğriyle (`lerp`) yazar, azalmaz. Zor bölüm kendinden sonraki normal bölümün değerlerinden biraz zordur (`wordCount` +1,
+`fillCount` +1 en çok 4, `buildCount` +1 en çok 3, `buildDistractors` ve `mixed` aynı). `wordCount`, ilk aşama bölgesindeki balon
+sayısının 1 eksiğini geçmez (en az bir yanlış seçenek kalsın). `mixed` sıra 13'ten (10. bölüm) başlar.
+Süre, can, ateş, canavar hızı, manzara, müzik: `docs/HARITA-VE-FIZIK.md`.
+Değerlerin kendisi `buildLevels4` içindedir; uçları `zorluk` test satırı gösterir (`tests/CLAUDE.md`).
 
-| Bölüm | `wordCount` | `fillCount` | `buildCount` | `buildDistractors` | `mixed` |
-|---|---|---|---|---|---|
-| 1-2 | 4 | 2 | 1 | 0 | hayır |
-| 3-5 | 5 | 2 | 1 | 0 | hayır |
-| 6 | 5 | 3 | 2 | 1 | hayır |
-| 7-9 | 6 | 3 | 2 | 1 | hayır |
-| 10 | 6 | 3 | 2 | 1 | evet |
-| 11-14 | 7 | 3 | 2 | 1 | evet |
-| 15 | 8 | 3 | 2 | 1 | evet |
-| 16-18 | 8 | 4 | 3 | 2 | evet |
-| 19-20 | 9 | 4 | 3 | 2 | evet |
+
+### Konuşma soruları (`data/konusma4.js`)
+
+`KONUSMA_4 = { uniteId: [soru] }`; 10 ünitenin hepsinde en az 4 soru (şu an 48). Sorular ünitenin dil işlevlerinden ve örnek
+kalıplarından (2018 programı, 4. sınıf) alınır. Soru: `{ q, tr, x?, xTr?, ok, xAny, say, wrong }`.
+
+| Alan | Anlamı |
+|---|---|
+| `q` | soru; `{x}` yuvası olabilir |
+| `tr` | sorunun Türkçesi; `{x}` varsa `xTr`'deki aynı sıradaki metin **olduğu gibi** konur (Türkçe ek uyumu için bazen tam söz öbeği) |
+| `x`, `xTr` | yuva değerleri ve Türkçeleri (aynı sırada). Saatler yazıyla ("seven o'clock") |
+| `ok` | kabul kalıpları: küçük harf, noktalamasız, kısaltmalar açık (`i am`, `cannot`, `do not`, `it is`); `{x}` olabilir |
+| `xAny` | `true`: `ok` içindeki `{x}` yerine listedeki her değer kabul (açık uçlu soru); `false`: yalnız soruda seçilen |
+| `say` | örnek doğru cevaplar (ipucunda okunur, dinleyerek seçmede hepsi doğru seçenek). Evet/hayır sorusunda ikisi de |
+| `wrong` | çeldiriciler, en az 3; o soruya hiçbir zaman doğru olmayan başka kalıp |
+
+- Her `say` cevabı kendi kalıbına uymalı, hiçbir `wrong` uymamalı; yuvanın tek başına söylenmesi cevap değildir (`talkTests` denetler).
+- Öğrenci adı ve özel ad yok (ülke adları hariç). Türkiye ile ilgili soru ve cevap konmaz (`data/CLAUDE.md`): programdaki
+  "Where are you from?" / "What is your nationality?" yerine "Is he from {x}?" ve "Is he {x}?" vardır.
+- Kullanım ve eşleştirme kuralları: `docs/KONUSMA.md`.
 
 ## THEMES (`data/words.js`)
 
@@ -110,12 +124,15 @@ Oyundaki süre `js/stages.js`'ten gelir: bütün bölümlerde `LEVEL_TIME` (`doc
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
 | `kelimeKosusu.yenilik.` + sınıf + `.` + ad | öğrencinin (ya da Müzeyyen Hoca'nın) gördüğü son yenilik id'si (`js/game.js` yazar) |
 
-Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, gun, yanlis }`
-(`stars`, `best`, `tries`, `falls` bölüm id'sine göre; `falls` çukura düşme sayısı; tarihler ISO metni; `gun`: `{ tarih: "YYYY-AA-GG", dev: { cihaz: saniye } }` günlük oyun süresi).
+Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, konus, gun, yanlis }`
+(`stars`, `best`, `tries`, `falls`, `say`, `konus` bölüm id'sine göre; 4. sınıfın zor bölümleri 21-25;
+`say` telaffuz, `konus` konuşma sonucu: 2 söyleyerek / konuşarak, 1 dinleyerek; `falls` çukura düşme sayısı; tarihler ISO metni; `gun`: `{ tarih: "YYYY-AA-GG", dev: { cihaz: saniye } }` günlük oyun süresi).
 
 - Anahtar listedeki özgün yazımdır: **listede ad yazımı değişirse eski kayıt görünmez olur.**
 - `sanitize` tanımadığı alanı atar. `sound` öğrenci kaydından değil ortak anahtardan okunur.
-- `setLevelResult` en iyi yıldız ve puanı tutar, sonraki bölümü açar.
+- `setLevelResult` en iyi yıldız ve puanı tutar, sonraki bölümü açar (`unlockTo`: zor bölüm kuralı, `docs/OYUN-AKISI.md`).
+  `unlocked` bir sayıdır ve normal bölüm id'sini gösterir; zor bölüm onu `unlockTo`'ya taşır (22-26'ya değil).
+- `setTalk` konuşma sonucunu yazar, en iyisi kalır. Alanı olmayan eski kayıt boş `konus` alır.
 - `recordAttempt` bitirince ve kaybedince çağrılır; haritaya çıkmak ya da yeniden başlatmak deneme sayılmaz.
   Denemedeki düşme sayısını cihaz sayacına bölüm başına ekler (`dev[cihaz].falls`).
 - `yanlis`: yanlış yapılan kelimeler, `en` -> `{ n: toplam yanlış, k: 1 tekrar bekliyor / 0 doğru bildi, lv: bölüm id, t: ISO }`.
@@ -132,5 +149,11 @@ Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, la
 olanlar); `UI.showReport` sınıf sekmelerini, `renderReport` tabloyu kurar, `summarize` toplar. Satırda "Düşme" (toplam) ve "Zorlandığı kelimeler" (`hardWords`:
 `yanlis` içinden en çok yanlış yapılan 5 kelime, "kelime (n)", tekrar bekleyen 🔁) sütunları; bölüm hücresinde düşme varsa `↓n` (`.lv-fall`).
 CSV ayrıca "Düşme", "Zorlandığı kelimeler" ve bölüm başına "Bn düşme" sütunlarını taşır. CSV iki sınıfı birlikte içerir.
+4. sınıf sekmesinde "Telaffuz" (🎤 söyleyerek · 🎧 dinleyerek) ve "Konuşma" (🗣 konuşarak · 👂 dinleyerek; `summarize` içinde `talked`,
+`listened`) sütunları vardır; CSV'de "Telaffuz (söyledi)", "Telaffuz (dinledi)", "Konuşma (konuştu)", "Konuşma (dinledi)".
+Bölüm sütunları haritadaki sıradadır ve bölümün etiketini (`label`) taşır: zor bölüm "Z1" ünitesinin yanında (sarı başlık `.lv-hard`).
+CSV'de bölüm sütunları en çok bölümü olan sınıfın sırasıyla "B1 yıldız" .. "BZ1 yıldız" .. "B20 yıldız", sonra öbür sınıfta olup
+bunda olmayan etiketler; hücre satırın sınıfında aynı etiketli bölümden gelir, yoksa boştur (5. sınıf satırlarında BZ1-BZ5 ve B17-B20 boş).
+Hücrenin açık / kilitli görünümü `Grades.isOpen` ile hesaplanır.
 Öneriler sekmesi (`renderFeedback`): sunucudaki öneriler; CSV'ye girmez.
 Listede olmayan öğrencinin satırında "Sil" vardır (`removeUser`). `downloadCSV`: `;` ayraç, UTF-8 BOM (Türkçe Excel). Sıfırlama: satır butonu, onay, `SaveData.resetUser`.

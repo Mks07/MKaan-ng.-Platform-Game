@@ -26,28 +26,43 @@ Girişi ve Öğretmen Girişi.
 - Öğrenci adını yazar. Yalnızca data/students4.js içindeki adlar girebilir;
   büyük/küçük harf önemli değildir. Aynı adlar canavarlara da verilir.
 - Adın yazımını sonradan değiştirmeyin: ilerleme o ada bağlıdır.
-- 10 ünite, 20 bölüm vardır (MEB 2018 programı; 2026-2027'de 4. sınıf bu
-  programdadır). İçerik: data/words4.js ve data/sentences4.js.
+- 10 ünite, 25 bölüm vardır (MEB 2018 programı; 2026-2027'de 4. sınıf bu
+  programdadır): her ünitede 2 bölüm ve 1-5. ünitelerde ayrıca birer "⭐ Zor"
+  bölüm. İçerik: data/words4.js, data/sentences4.js ve data/konusma4.js.
+- Zor bölümler: haritada ünitenin 2. bölümünün hemen ardından gelir (1, 2, Z1,
+  3, 4, Z2 ...), numara yerine ⭐ rozetle görünür. Zorunludur: ünitenin 2.
+  bölümü geçilince önce zor bölüm açılır, sonraki ünite ancak zor bölüm
+  geçilince açılır. Bu kuraldan önce ileri gitmiş öğrencilerin açık bölümleri
+  kapanmaz (zor bölümleri de açık görünür, isterlerse oynarlar). Zor bölüm aynı
+  ünitenin içeriğini sorar; harita daha uzun, kelime ve soru biraz fazla,
+  canavarlar biraz daha hızlıdır. Süresi ve canı sonraki normal bölümünkidir.
 - Müzeyyen Hoca her aşamada, yerden biraz yukarıda bir bulutta bekler. Öğrenci
   isterse zıplayıp yanına çıkar ve durur (ya da ekranda hocaya dokunur); ipucu
   ve İngilizce bilgi kartı açılır. Kartta İngilizce bilgi cümlesinin hemen altında
   Türkçesi yazar (data/words4.js, "tips" içinde "ceviri").
   Kart açıkken süre durur, can ve puan değişmez. Altından geçmek kartı açmaz.
 - Her 4. sınıf bölümünün kendi manzarası (orman, şehir, bulutlar, deniz, çöl,
-  kar, gün batımı, gece) ve kendi müziği vardır. Müzikler farklı tarzdadır (marş,
-  vals, 8-bit, reggae, polka, swing, Latin, rock, blues, disko). Aşama ilerledikçe
+  kar, gün batımı, gece) ve kendi müziği vardır. Müzik manzaraya uyar: ormanda
+  macera müziği ve kuş sesleri, şehirde funk ve uzak korna, bulutlarda hafif bir
+  ezgi ve esinti, denizde dalga gibi sallanan müzik, dalga ve martı sesi, çölde
+  western ve rüzgâr, karda çanlı kış valsi, gün batımında Latin, gecede gizemli
+  müzik ve cırcır böceği. Ortam sesleri müziğin altında, kısık çalar. Aşama ilerledikçe
   müziğe davul ve ikinci ses eklenir; okul açılınca en canlı hâline gelir. Süre
   azaldıkça müzik kademeli hızlanır (yarısı kalınca, dörtte biri kalınca, son 30 sn).
 - 4. sınıfta bazı canavarlar ateş atar: sırtlarında mor bir tüp vardır; atmadan
   hemen önce turuncu parlarlar. Ateşe değmek 1 can götürür (yıldızı düşürmez).
   Ateşten zıplayarak kaçılır. 1. bölümde ateşçi az ve yavaştır, bölüm
   ilerledikçe ateşçi çoğalır ve daha sık atar.
-- 4. sınıfta zorluk 1. bölümden 20. bölüme azar azar artar: canavarlar hızlanır,
+- 4. sınıfta zorluk haritadaki ilk bölümden son bölüme azar azar artar: canavarlar hızlanır,
   ateş sıklaşır, bulunacak kelime, boşluk doldurma ve cümle sayısı artar, 10.
   bölümden sonra sorular iki yönde gelir. Canavar sayısı artmaz (sınıf mevcudu
   kadardır). Son bölümlerin haritaları biraz daha uzundur.
-- 4. sınıfta bölümün süresi 5 dakikadır (üç aşama birlikte). Süre biterse
-  "Süre bitti" çıkar, bölüm yeniden denenir.
+- 4. sınıfta bölümün süresi 1-4. bölümde 5 dakikadır (üç aşama birlikte);
+  5. bölümde 9 dakika olur, sonra her bölümde 1 dakika artar (20. bölüm 24
+  dakika). Süre biterse "Süre bitti" çıkar, bölüm yeniden denenir.
+- 4. sınıfta can 1-4. bölümde 10, 5-10. bölümde 15, 11-20. bölümde 20'dir.
+  Zor bölüm (Z1-Z5) süre ve canını kendinden sonraki normal bölümden alır
+  (Z1: 5 dk; Z2: 9 dk; Z3: 11 dk; Z4: 13 dk; Z5: 15 dk).
 
 5. Sınıf Öğrenci Girişi:
 - Öğrenci adını yazar. Yalnızca data/students.js içindeki kayıtlı isimler
@@ -71,7 +86,15 @@ Girişi ve Öğretmen Girişi.
   Büyük/küçük harf fark etmez.
 - Rapor ekranında 5. Sınıf ve 4. Sınıf sekmeleri vardır. Her öğrenci için şunlar görünür: bitirdiği bölüm sayısı,
   toplam yıldız, toplam puan, deneme sayısı, yanlış cevap sayısı, son oynama
-  tarihi ve her bölümde aldığı yıldız (1–16 numaralı sütunlar).
+  tarihi ve her bölümde aldığı yıldız (bölüm numaralı sütunlar; 4. sınıfta zor
+  bölümler "Z1".."Z5" adıyla ünitesinin yanında).
+- 4. sınıf sekmesinde "Telaffuz" (🎤 söyleyerek · 🎧 dinleyerek) ve "Konuşma"
+  (🗣 konuşarak · 👂 dinleyerek) sütunları kaç bölümün o aşamasının nasıl
+  geçildiğini gösterir. Excel (CSV) dosyasında bunlar "Telaffuz (söyledi)",
+  "Telaffuz (dinledi)", "Konuşma (konuştu)", "Konuşma (dinledi)" sütunlarıdır;
+  zor bölümler "BZ1 yıldız" gibi sütunlardır (5. sınıf satırlarında boş kalır).
+- Öneriler sekmesinde ve iç kayıtta zor bölümler 21-25 numarasıyla geçer
+  (21 = Z1 ... 25 = Z5).
 - "Düşme" sütunu çukura kaç kez düştüğünü gösterir; bölüm sütununda düştüyse
   yıldızın altında kırmızı "↓2" gibi bölümdeki düşme sayısı yazar.
 - "Zorlandığı kelimeler" sütunu en çok yanlış yaptığı 5 kelimeyi (parantezde
@@ -191,8 +214,8 @@ Aşamalarda:
 - Art arda 5 doğru balon 1 can kazandırır ("+1 ❤️" yazısı çıkar). Can
   bölümün başlangıç canını aşmaz. Yanlış balon seriyi sıfırlar. Kelime
   Canavarı dövüşünde ve bonus/sarmaşık sorularında bu kural yoktur.
-- Can sayısı: 5. sınıf 10; 4. sınıfta 1-10. bölümler 10, 11-20. bölümler 15
-  can. Müzeyyen Hoca girişi 30, Kelime Canavarı dövüşü 5 can.
+- Can sayısı: 5. sınıf 10; 4. sınıfta 1-4. bölümler 10, 5-10. bölümler 15,
+  11-20. bölümler 20 can. Müzeyyen Hoca girişi 30, Kelime Canavarı dövüşü 5 can.
 - Canlar bitse ya da süre dolsa bile ceza yoktur; "Tekrar dene" ile bölüm
   yeniden başlar.
 
@@ -201,7 +224,8 @@ Yıldızlar:
   2 yıldız: en fazla 1 yanlış
   1 yıldız: bölümü bitirmek
 Yıldızı yalnız yanlış balon düşürür; canavara çarpmak ya da düşmek düşürmez.
-Bir bölümden en az 1 yıldız alınınca sonraki bölüm açılır.
+Bir bölümden en az 1 yıldız alınınca sonraki bölüm açılır (4. sınıfta 1-5.
+ünitelerin 2. bölümünden sonra önce o ünitenin zor bölümü açılır).
 
 
 3) KONTROLLER
@@ -226,10 +250,33 @@ Telaffuz (4. sınıf): Bölüm sonunda öğrenci kelimeyi dinler (önce normal, 
   anlaşılmadan okul açılmaz. Mikrofonu çalışmayan dinleyip seçerek geçer; raporda
   🎤 söyleyerek, 🎧 dinleyerek geçilen bölüm sayısıdır. js/config.js içindeki
   SPEECH_STAGE ile açılır; kapalıyken site adresine ?telaffuz=1 ekleyip deneyin.
+  Sorulan kelime sayısı haritadaki 1. bölümde 2'dir, her bölümde 1 artar, en
+  çok 10 olur (sonraki bölümlerde bu aşama daha uzun sürer).
+
+Konuşma (4. sınıf): Telaffuzdan hemen sonra, okul açılmadan önce küçük mor bir
+  canavar ünitenin temel kalıbıyla soru sorar (ör. "Can you swim?"); soru
+  ekranda yazar, Türkçesi altında görünür ve sesli okunur. Öğrenci 🎤 Cevap ver
+  ile cümleyle cevap verir (ör. "Yes, I can."). Tek kelime yetmez, cümle
+  gerekir; küçük farklar (kısaltma, rakam, fazladan bir iki kelime) sorun
+  olmaz. Soru sayısı ilk bölümlerde 1, sonra 2, son bölümlerde 3'tür.
+  Yanlışta can ve puan gitmez; canavar "Şöyle diyebilirsin: ..." diye örnek
+  cevap okur. Mikrofon çalışmazsa (izin yok, tarayıcı desteklemiyor, ses
+  duyulmuyor) "Dinleyerek devam et" çıkar: öğrenci 4 cevaptan doğrusunu seçer
+  (🔊 ile seçenekleri dinleyebilir; evet/hayır sorularında iki doğru cevap da
+  kabul). Bu aşamada süre durur. Sonuç rapordaki "Konuşma" sütunundadır.
+  Sorular data/konusma4.js dosyasındadır. "Where is the cup?" gibi açık uçlu
+  sorularda doğru yer ekranda görünmediği için birkaç cevap kabul edilir;
+  soruları gözden geçirmeniz önerilir.
+  Mikrofon ve gizlilik koşulları telaffuzla aynıdır.
+
+Site güncellemesi: Bu sürüm kayda yeni bir alan (konuşma sonucu) ekler. Siteyi
+  ve sunucuyu (api klasörü) birlikte yayımlayın (Vercel'e hepsi birden gider);
+  yalnız oyun dosyaları güncellenirse konuşma sonuçları ortak kayda yazılmaz.
 
 Süre, bonus ve avatar:
   5. sınıfta her bölümün süresi 4 dakikadır (js/config.js, LEVEL_TIME);
-  4. sınıfta 5 dakikadır (LEVEL_TIME_4).
+  4. sınıfta 1-4. bölüm 5 dakika, 5. bölüm 9 dakika, sonra her bölüm +1 dakika
+  (LEVEL_TIME_4, LEVEL_TIME_4_FROM, LEVEL_TIME_4_EXTRA, LEVEL_TIME_4_STEP).
   Gökyüzü isteğe bağlıdır: yıldız 10, altın balonlu bonus sorusu 200 puan.
   Sarmaşık (her bölümün 1. aşaması, 4. ve 5. sınıf): filizli yeşil tuğlaya alttan vurun.
   Sarmaşıkta zıpla tuşunu basılı tutan tırmanır. Tepede doğru kelime 100 puan;

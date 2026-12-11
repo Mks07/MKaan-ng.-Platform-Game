@@ -2,6 +2,8 @@
 
 - Tarih: 2026-12-07
 - Durum: Tamamlandı
+- Not: 4. sınıf süresi ve can sayısı için yerine geçen: 0046
+- Not: müzik stilleri için yerine geçen: 0049
 - Yedek: ingilizce-platform-oyunu-yedek-20261207-202222
 
 ## İstek

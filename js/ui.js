@@ -18,6 +18,7 @@
     report: 'screen-report',
     teacher: 'screen-teacher',
     speech: 'screen-speech',
+    talk: 'screen-talk',
     feedback: 'screen-feedback',
     fightsel: 'screen-fightsel'
   };
@@ -164,6 +165,17 @@
     bind('speech-mic', 'onSpeechMic');
     bind('speech-nomic', 'onSpeechFallback');
     bind('speech-map', 'onToMap');
+    bind('talk-hear', 'onTalkHear');
+    bind('talk-mic', 'onTalkMic');
+    bind('talk-nomic', 'onTalkFallback');
+    bind('talk-map', 'onToMap');
+    var to = $('talk-options');
+    if (to) to.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target : null;
+      var say = t ? t.closest('[data-say]') : null, pick = t ? t.closest('[data-pick]') : null;
+      if (say) fire('onTalkSay', +say.getAttribute('data-say'));
+      else if (pick) fire('onTalkPick', +pick.getAttribute('data-pick'));
+    });
     var so = $('speech-options');
     if (so) so.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('[data-pick]') : null;
@@ -374,6 +386,14 @@
       .slice(0, n).map(function (w) { return w + ' (' + y[w].n + ')' + (y[w].k ? ' 🔁' : ''); });
   }
 
+  // Bölüm açık mı: Grades.isOpen (zor bölüm kuralı); yoksa id <= unlocked
+  function levelOpen(lv, save) {
+    var G = window.Grades;
+    if (G && typeof G.isOpen === 'function') return G.isOpen(lv, save);
+    return lv.id <= ((save && save.unlocked) || 1);
+  }
+  function levelLabel(lv) { return lv.label || String(lv.id); }
+
   function summarize(r, levels) {
     var s = r.data || {};
     var stars = s.stars || {};
@@ -389,6 +409,7 @@
     return { done: done, stars: totalStars, score: totalBest, plays: s.plays || 0, wins: s.wins || 0, mistakes: s.mistakes || 0,
              lastPlayed: s.lastPlayed, lastLogin: s.lastLogin, starMap: stars, unlocked: s.unlocked || 1,
              said: countSay(s.say, 2), heard: countSay(s.say, 1),
+             talked: countSay(s.konus, 2), listened: countSay(s.konus, 1),
              falls: totalFalls, fallMap: falls, hard: hardWords(s.yanlis, 5) };
   }
 
@@ -494,13 +515,13 @@
       var thead = el('thead');
       var hr = el('tr');
       var heads = ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Düşme', 'Zorlandığı kelimeler', 'Son oynama', 'Cihaz'];
-      if (group.speech) heads.splice(8, 0, 'Telaffuz');
+      if (group.speech) heads.splice(8, 0, 'Telaffuz', 'Konuşma');
       heads.forEach(function (h) {
         hr.appendChild(el('th', null, h));
       });
       levels.forEach(function (lv) {
-        var th = el('th', 'lv-head', lv.id);
-        th.title = 'Bölüm ' + lv.id + ': ' + (lv.name || '');
+        var th = el('th', 'lv-head' + (lv.hard ? ' lv-hard' : ''), levelLabel(lv));
+        th.title = 'Bölüm ' + levelLabel(lv) + ': ' + (lv.name || '');
         hr.appendChild(th);
       });
       hr.appendChild(el('th', null, ''));
@@ -532,13 +553,14 @@
         hw.title = 'Kelime (toplam yanlış); 🔁 sonraki bölümlerde yeniden sorulacak';
         tr.appendChild(hw);
         if (group.speech) tr.appendChild(el('td', null, m.said + m.heard ? '🎤 ' + m.said + (m.heard ? ' · 🎧 ' + m.heard : '') : '—'));
+        if (group.speech) tr.appendChild(el('td', null, m.talked + m.listened ? '🗣 ' + m.talked + (m.listened ? ' · 👂 ' + m.listened : '') : '—'));
         tr.appendChild(el('td', 'r-date', m.plays ? fmtDate(m.lastPlayed) : (m.lastLogin ? 'Giriş: ' + fmtDate(m.lastLogin) : 'Henüz oynamadı')));
         tr.appendChild(deviceCell(r));
         levels.forEach(function (lv) {
           var st = m.starMap[lv.id] || m.starMap[String(lv.id)] || 0;
-          var open = lv.id <= m.unlocked;
+          var open = levelOpen(lv, { unlocked: m.unlocked, stars: m.starMap });
           var td = el('td', 'lv-cell s' + st + (open ? '' : ' locked'), st ? String(st) : (open ? '·' : ''));
-          td.title = 'Bölüm ' + lv.id + ': ' + (st ? st + ' yıldız' : (open ? 'açık, bitirilmedi' : 'kilitli'));
+          td.title = 'Bölüm ' + levelLabel(lv) + ': ' + (st ? st + ' yıldız' : (open ? 'açık, bitirilmedi' : 'kilitli'));
           var fl = m.fallMap[String(lv.id)] || 0; // çukura düşme
           if (fl) {
             td.appendChild(el('span', 'lv-fall', '↓' + fl));
@@ -558,7 +580,7 @@
       });
       if (!rows.length) {
         var etr = el('tr'), etd = el('td', null, 'Bu cihazda henüz ' + group.label + ' öğrencisi giriş yapmadı.');
-        etd.colSpan = levels.length + 12;
+        etd.colSpan = levels.length + 13;
         etr.appendChild(etd);
         tbody.appendChild(etr);
       }
@@ -575,18 +597,23 @@
 
   function downloadCSV() {
     if (!lastReport) return;
-    // İki sınıf tek dosyada; bölüm sütunu sayısı en çok bölümü olan sınıfa göredir
-    var levels = [];
+    // İki sınıf tek dosyada; bölüm sütunları en çok bölümü olan sınıfın harita sırasıyla (zor bölüm "BZ1" ünitesinin
+    // yanında), öteki sınıfta olmayan etiketler sona. Hücre, satırın sınıfında aynı etiketli bölümdür; yoksa boş.
+    var levels = [], cols = [], seen = {};
     lastReport.forEach(function (g) { if (g.levels.length > levels.length) levels = g.levels; });
-    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Düşme', 'Zorlandığı kelimeler', 'Telaffuz (söyledi)', 'Telaffuz (dinledi)', 'Son oynama', 'Son giriş'];
-    levels.forEach(function (lv) { head.push('B' + lv.id + ' yıldız'); });
-    levels.forEach(function (lv) { head.push('B' + lv.id + ' düşme'); });
+    [levels].concat(lastReport.map(function (g) { return g.levels; })).forEach(function (list) {
+      list.forEach(function (lv) { var k = levelLabel(lv); if (!seen[k]) { seen[k] = true; cols.push(k); } });
+    });
+    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Düşme', 'Zorlandığı kelimeler', 'Telaffuz (söyledi)', 'Telaffuz (dinledi)', 'Konuşma (konuştu)', 'Konuşma (dinledi)', 'Son oynama', 'Son giriş'];
+    cols.forEach(function (k) { head.push('B' + k + ' yıldız'); });
+    cols.forEach(function (k) { head.push('B' + k + ' düşme'); });
     var lines = [head];
     lastReport.forEach(function (g) { g.rows.forEach(function (r) {
-      var m = summarize(r, g.levels);
-      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.falls, m.hard.join(', '), m.said, m.heard, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
-      levels.forEach(function (lv, i) { row.push(i < g.levels.length ? (m.starMap[lv.id] || m.starMap[String(lv.id)] || 0) : ''); });
-      levels.forEach(function (lv, i) { row.push(i < g.levels.length ? (m.fallMap[String(lv.id)] || 0) : ''); });
+      var m = summarize(r, g.levels), byLabel = {};
+      g.levels.forEach(function (lv) { byLabel[levelLabel(lv)] = lv; });
+      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.falls, m.hard.join(', '), m.said, m.heard, m.talked, m.listened, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
+      cols.forEach(function (k) { var lv = byLabel[k]; row.push(lv ? (m.starMap[lv.id] || m.starMap[String(lv.id)] || 0) : ''); });
+      cols.forEach(function (k) { var lv = byLabel[k]; row.push(lv ? (m.fallMap[String(lv.id)] || 0) : ''); });
       lines.push(row);
     }); });
     // Türkçe Excel için ; ayraç + UTF-8 BOM
@@ -623,18 +650,17 @@
     if (grid) {
       grid.innerHTML = '';
       var levels = window.LEVELS || [];
-      var unlocked = save.unlocked || 1;
       var starsMap = save.stars || {};
       var totalStars = 0;
       for (var i = 0; i < levels.length; i++) {
         var lv = levels[i];
         if (!lv) continue;
         var theme = findTheme(lv.themeId) || {};
-        var locked = lv.id > unlocked;
+        var locked = !levelOpen(lv, save);
         var stars = Math.max(0, Math.min(3, starsMap[lv.id] || starsMap[String(lv.id)] || 0));
         totalStars += stars;
 
-        var card = el('button', 'level-card' + (locked ? ' locked' : ''));
+        var card = el('button', 'level-card' + (lv.hard ? ' hard' : '') + (locked ? ' locked' : ''));
         card.type = 'button';
         card.setAttribute('data-index', String(i));
         card.style.setProperty('--c', theme.color || '#4F8EF7');
@@ -642,9 +668,9 @@
           card.disabled = true;
           card.setAttribute('aria-disabled', 'true');
         }
-        card.setAttribute('aria-label', 'Bölüm ' + lv.id + ': ' + (lv.name || '') + (locked ? ' (kilitli)' : ', ' + stars + ' yıldız'));
+        card.setAttribute('aria-label', 'Bölüm ' + levelLabel(lv) + ': ' + (lv.name || '') + (locked ? ' (kilitli)' : ', ' + stars + ' yıldız'));
 
-        card.appendChild(el('span', 'lc-num', lv.id));
+        card.appendChild(el('span', 'lc-num', lv.hard ? '⭐' : lv.id)); // zor bölüm: numara yerine yıldız rozeti
         card.appendChild(el('span', 'lc-name', lv.name || theme.title || ('Bölüm ' + lv.id)));
         card.appendChild(el('span', 'lc-en', theme.titleEn || ''));
         if (locked) {
@@ -947,6 +973,59 @@
     if (currentScreen !== 'speech') showScreen('speech');
   }
 
+  // ---------- Konuşma (4. sınıf) ----------
+  // d: { index, total, q, tr, mode: "mic"|"listen", busy, micWait, msg, kind: ""|"ok"|"bad", offer,
+  //      options: [metin], mood: "idle"|"talk"|"happy"|"sad", color }
+  function showTalk(d) {
+    d = d || {};
+    setPlaying(false);
+    function text(id, t) { var e = $(id); if (e) e.textContent = t; }
+    function show(id, on) { var e = $(id); if (e) e.classList.toggle('hidden', !on); }
+    var listen = d.mode === 'listen';
+    text('talk-progress', d.index + ' / ' + d.total);
+    text('talk-q', d.q || '');
+    text('talk-tr', d.tr || '');
+    text('talk-msg', d.msg || '');
+    var m = $('talk-msg');
+    if (m) m.className = 'speech-msg ' + (d.kind || '');
+    var mon = $('talk-monster');
+    if (mon) mon.setAttribute('class', 'talk-monster mood-' + (d.mood || 'idle'));
+    show('talk-mic', !listen);
+    var mic = $('talk-mic');
+    if (mic) {
+      mic.disabled = !!d.busy || !!d.micWait;
+      mic.textContent = d.busy ? '🔴 Dinliyorum…' : d.micWait ? '⏳ Soruyu okuyor…' : '🎤 Cevap ver';
+    }
+    var hear = $('talk-hear');
+    if (hear) hear.disabled = !!d.busy;
+    show('talk-offer', !listen && !!d.offer && !d.busy);
+    text('talk-offer-text', d.offer || '');
+    show('talk-options', listen);
+    show('talk-note', !listen); // mikrofon notu dinleyerek seçmede gerekmez
+    var box = $('talk-options');
+    if (box) {
+      box.innerHTML = '';
+      if (listen) (d.options || []).forEach(function (o, i) {
+        var row = el('div', 'talk-opt');
+        var sp = el('button', 'btn btn-small btn-blue talk-say', '🔊');
+        sp.type = 'button';
+        sp.title = 'Dinle';
+        sp.setAttribute('aria-label', 'Dinle: ' + o);
+        sp.setAttribute('data-say', String(i));
+        var b = el('button', 'btn btn-green talk-pick', o);
+        b.type = 'button';
+        b.disabled = !!d.busy;
+        b.setAttribute('data-pick', String(i));
+        row.appendChild(sp);
+        row.appendChild(b);
+        box.appendChild(row);
+      });
+    }
+    var panel = document.querySelector('#screen-talk .panel');
+    if (panel && d.color) panel.style.borderColor = d.color;
+    if (currentScreen !== 'talk') showScreen('talk');
+  }
+
   // ---------- Bölüm sonu ----------
   // d: { title, stars, score, timeBonus, best, words:[{en,tr,emoji}], hasNext, color }
   function showLevelEnd(d) {
@@ -1052,6 +1131,7 @@
     showPause: showPause,
     showTeacher: showTeacher,
     showSpeech: showSpeech,
+    showTalk: showTalk,
     showFeedback: showFeedback,
     showFeedbackError: showFeedbackError,
     showLevelEnd: showLevelEnd,

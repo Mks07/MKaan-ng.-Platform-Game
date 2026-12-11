@@ -9,12 +9,13 @@
 
   // Parçayı çevrimdışı çizer: { dur, peak, rms, silent }
   // 5. sınıf parçaları eski imzayla karşılaştırıldığından 44100 Hz ve tam boy; yoğunluklu çizimler hız için
-  // 16000 Hz, 0-2. düzeyler yalnız ilk dörtte bir (ilk cümle), 3. düzey tam boy.
+  // 16000 Hz ve yalnız ilk dörtte bir (ilk cümle; 3. düzeyin zil vuruşu ve dolgusu da içindedir): 25 parça
+  // tarayıcının 60 sn'sine sığsın diye.
   async function render(n, level) {
-    var SR = level === undefined ? 44100 : 16000, part = level === undefined || level === 3 ? 1 : 0.25;
+    var SR = level === undefined ? 44100 : 16000, part = level === undefined ? 1 : 0.25;
     var len = Math.min(45, Music.info(n).sure * part + 0.5);
     var oc = new OfflineAudioContext(1, Math.ceil(len * SR), SR);
-    var dur = Music.renderTo(oc, oc.destination, n, level);
+    var dur = Music.renderTo(oc, oc.destination, n, level, part < 1 ? len : 0);
     var buf = (await oc.startRendering()).getChannelData(0), peak = 0, sum = 0, bad = 0, N = Math.floor(dur * part * SR), silent = 0, run = 0;
     for (var k = 0; k < N; k++) {
       var v = Math.abs(buf[k]);
@@ -30,7 +31,7 @@
 
   window.addEventListener("load", async function () {
     try {
-      var sigs = {}, levelSigs = {}, nLevel = 0, t0 = performance.now();
+      var sigs = {}, levelSigs = {}, nLevel = 0, t0 = performance.now(), musicRms = [];
       for (var i = 0; i < Music.tracks.length; i++) {
         var n = Music.tracks[i], inf = Music.info(n);
         if (!inf.stil) {
@@ -50,15 +51,16 @@
         if (Object.keys(own).length !== 4) bad = true;
         var all = rs.map(function (q) { return q.rms; }).join("/");
         sigs[all] = 1;
-        out.push((bad ? "HATA " : "ok ") + n + " stil=" + inf.stil + " bpm=" + inf.bpm + " dizi=" + inf.dizi +
+        musicRms.push(+rs[0].rms);
+        out.push((bad || !inf.amb ? "HATA " : "ok ") + n + " stil=" + inf.stil + " amb=" + inf.amb + " bpm=" + inf.bpm + " dizi=" + inf.dizi +
           " sure=" + rs[0].dur.toFixed(1) + " tepe=" + Math.max.apply(null, rs.map(function (q) { return q.peak; })).toFixed(3) +
           " rms=" + all + " en uzun sessizlik=" + Math.max.apply(null, rs.map(function (q) { return q.silent; })).toFixed(2));
       }
       out.push("farkli parca: " + Object.keys(sigs).length + "/" + Music.tracks.length);
       out.push("farkli yogunluk: " + Object.keys(levelSigs).length + "/" + nLevel);
       // Komşu 4. sınıf bölümleri: aynı stil, aynı dizi ya da 12'den yakın tempo sayılır
-      var st = {}, kSt = 0, kDz = 0, kTp = 0;
-      for (var b = 0; b < 20; b++) {
+      var st = {}, kSt = 0, kDz = 0, kTp = 0, nLvl = Music.tracks.filter(function (x) { return /^lvl\d+$/.test(x); }).length;
+      for (var b = 0; b < nLvl; b++) {
         var a = Music.info("lvl" + b);
         st[a.stil] = 1;
         if (b > 0) {
@@ -69,6 +71,21 @@
         }
       }
       out.push("stil sayisi: " + Object.keys(st).length + " komsu ayni stil=" + kSt + " dizi=" + kDz + " yakin tempo=" + kTp);
+      // Ortam sesi çevrimdışı: her sahne 12 sn; düzey müziğin (VOLUME 0.32 ile ana çıkışa giden) en kısığının yarısından az
+      var ambRms = 0, ambPeak = 0, ambLine = [];
+      for (var si = 0; si < Music.sahneler.length; si++) {
+        var sc = Music.sahneler[si], SRa = 16000, oca = new OfflineAudioContext(1, 12 * SRa, SRa);
+        var ra = Music.ortamTo(oca, oca.destination, sc, 12);
+        var ba = (await oca.startRendering()).getChannelData(0), sa = 0;
+        for (var k2 = 0; k2 < ba.length; k2++) sa += ba[k2] * ba[k2];
+        var rr = Math.sqrt(sa / ba.length);
+        if (rr > ambRms) ambRms = rr;
+        if (ra.dugum > ambPeak) ambPeak = ra.dugum;
+        ambLine.push(sc + "=" + rr.toFixed(4) + "/" + ra.olay + "/" + ra.dugum);
+      }
+      var musicMin = Math.min.apply(null, musicRms) * 0.32;
+      out.push("ortam cizimi (rms/olay/dugum): " + ambLine.join(" "));
+      out.push("ortam duzeyi: en cok=" + ambRms.toFixed(4) + " muzik en az=" + musicMin.toFixed(4) + " altinda=" + (ambRms < musicMin * 0.5));
       out.push("cizim suresi: " + Math.round(performance.now() - t0) + " ms");
 
       var started = 0, orig = OscillatorNode.prototype.start;
@@ -122,6 +139,28 @@
       await wait(2000); var son = Music.durum().hiz.toFixed(2);
       out.push("hiz gecisi: ara=" + (ara > 1 && ara < 1.25) + " son=" + son + " kesilmedi=" + (Music.durum().baslatma === d0.baslatma));
       AudioBufferSourceNode.prototype.start = ob;
+      // Ortam sesi canlı: parçayla başlar, parça değişince değişir, duck ile kısılır; null, tema, gizli sekme, müzik / ses kapalı susar
+      var lvls = Grades.get(4).levels, uy = 0;
+      lvls.forEach(function (lv) { var mi = Music.info(lv.music); if (mi && mi.amb === lv.bg) uy++; });
+      Music.play("lvl4", 1, 0); await wait(400);
+      var a1 = Music.durum(), basla = a1.ortam === "col" && a1.ortamDugum >= 4;
+      Music.play("lvl3", 1, 0); await wait(2200);
+      var a2 = Music.durum(), degisti = a2.ortam === "deniz" && a2.baslatma > a1.baslatma, normal = a2.ortamDuzey;
+      Music.duck(3000); await wait(500); var kisik = normal > 0.5 && Music.durum().ortamDuzey < normal * 0.5; Music.duck(0);
+      Music.play("lvl7", 1, 0); await wait(1500); var a3 = Music.durum(), gece = a3.ortam === "gece" && a3.ortamEnCok > 1;
+      Music.play(null); await wait(300); var durdu = Music.durum().ortam === null;
+      Music.play("theme0"); await wait(400); var tema = Music.durum().ortam;
+      Music.play("lvl4"); await wait(400); var once = Music.durum().ortam === "col";
+      Object.defineProperty(document, "hidden", { configurable: true, get: function () { return true; } });
+      document.dispatchEvent(new Event("visibilitychange")); await wait(300);
+      var gizli = once && Music.durum().ortam === null;
+      delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); await wait(400);
+      var geri = Music.durum().ortam === "col";
+      Music.setEnabled(false); await wait(200); var mk = Music.durum().ortam === null; Music.setEnabled(true); await wait(400);
+      Sound.setEnabled(false); await wait(200); var sk = Music.durum().ortam === null; Sound.setEnabled(true);
+      out.push("ortam: sahne=" + Music.sahneler.length + " uyum=" + uy + "/" + lvls.length + " basladi=" + basla + " degisti=" + degisti +
+        " kisik=" + kisik + " gece=" + gece + " dugum=" + Math.max(ambPeak, a1.ortamEnCok, a2.ortamEnCok, a3.ortamEnCok) +
+        " durdu=" + durdu + " tema=" + tema + " gizli=" + gizli + "/" + geri + " muzik kapali=" + mk + " ses kapali=" + sk);
       Music.play(null); await wait(200);
       document.getElementById("set-music").click();
       out.push("ayar dugmesi: " + Music.enabled + " " + document.getElementById("set-music").getAttribute("aria-pressed"));

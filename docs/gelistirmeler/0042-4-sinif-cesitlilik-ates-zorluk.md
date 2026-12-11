@@ -2,6 +2,8 @@
 
 - Tarih: 2026-12-06
 - Durum: Tamamlandı
+- Not: 4. sınıf süresi ve can sayısı için yerine geçen: 0046
+- Not: müzik stilleri için yerine geçen: 0049; zorluk eğrisi ve sahne artık haritadaki sıraya göre (zor bölümler): 0047
 - Yedek: ingilizce-platform-oyunu-yedek-20261206-124512
 
 ## İstek

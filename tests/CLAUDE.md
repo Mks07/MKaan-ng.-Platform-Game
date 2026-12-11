@@ -11,7 +11,7 @@ TEST_OUT=/yol bash tests/calistir.sh test        # başka çıktı klasörü
 ```
 
 4. sınıf: `shot4-<bölüm>-<sahne>`. Dik telefon (döndürülmüş): sona `-dik`, `WS=500,900`.
-Sahneler: login, map, news, report, teacher, card, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, pause, feedback, vinebrick, vinegrow, vineclimb, vinetop, vineleft, climbers, avatars, avatars5, avatar5oyun (ve `shot-1-menu`).
+Sahneler: login, map, news, report, teacher, card, talk, talklisten, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, pause, feedback, vinebrick, vinegrow, vineclimb, vinetop, vineleft, climbers, avatars, avatars5, avatar5oyun (ve `shot-1-menu`).
 Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi olabilir; projeye koyma.
 
 ## Çıktıyı okuma
@@ -23,8 +23,15 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `kilitliyken okul: state=playing entering=false`; gökyüzünde canavar 0, `KAM` yok.
 - Her `oyna` satırında `son=levelEnd yanlis=0 kafaVurulamayan=0`, `zaman durdu=true`, `can=10` (`CONFIG.LIVES`).
 - `konsol hatalari: 0`.
-- `oyna4`: 4. sınıfın 20 bölümü; `can=` 1-10. bölümde `LIVES`, `can gec` satırındaki bölümden başlayarak `LIVES_LATE`.
-- `can sinifa gore`: 4. sınıf B10/B11/B20 ve 5. sınıf B11/B16 başlangıç canı ve HUD (`livesTests`).
+- `oyna4`: 4. sınıfın 25 bölümü (`oyna4 B1`..`B20`, `BZ1`..`BZ5`); `can=` `can gec` satırındaki `orta` bölümünden önce `LIVES`, ondan `LIVES_MID`,
+  ilk bölümünden başlayarak `LIVES_LATE`; `BZk` bölüm 2k + 1'in canını alır.
+- `can sinifa gore`: 4. sınıf B4/B5/B10/B11/B20/BZ2/BZ5 ve 5. sınıf B11/B16 başlangıç canı ve HUD (`livesTests`).
+- `zor bolum` (`hardLevelTests`): eski kayıt kapanmaz (`eski=`), 2. bölüm geçilince Z1 açılır ama 3 açılmaz, "Sonraki" sırası `1>2>Z1>3`,
+  `acilan=2,2,3` (zor bölüm `unlocked`'ı 22 değil 3 yapar), Z5 ve 11, `setLevelResult`'un `unlockTo` biçimleri (`kayit=2,2,3,3`),
+  haritada 25 kart / 5 ⭐. Bu satır `unlockTo` unutulursa `unlocked`'ın kalıcı olarak 22-26'ya çıkmasını yakalar.
+- `konusma icerik` (her ünitede en az 4, toplam en az 40 soru; `say` kalıba uyar, `wrong` uymaz), `konusma eslesme`, `konusma normal`
+  (normalleştirme ve a/an), `konusma akis`, `konusma kayit` (dinleyerek geçme, `konus` kaydı ve birleştirme), `konusma sunucu`
+  (`talkTests`, `talkServerTest`; beklenen değerler `degerlendir.pl`). `telaffuz akis` artık `bitti=talk/...` (telaffuzdan sonra konuşma) bekler.
 - `dusunce donus`: çukura düşünce `RESPAWN_BACK` sn önceki yer (`geri=10.x`), can -1; ayak altı kırılınca, yakında canavar
   varken başka kayıt; kapı geride kalınca spawn (`respawnTests`; bu testte kontrol noktaları kaldırılır).
 - `kontrol noktasi`: iki sınıfın her bölümünde her aşamada bir tane; gökte, zayıf zeminde, diken yanında, kenarda, bölge dışında 0;
@@ -34,15 +41,19 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `sifre`, `giris`, `rapor`, `ogretmen`, `ekran` satırları parantezdekine uyar.
 - `icerik` satırları: 8 + 10 temanın ve bölümlerin hepsi `ok` (words, sentences, levels uyumu). Tek doğru cevap elle denetlenir.
 - `yukseklik[4: 3: 2:]`: balonların zemine uzaklığı (satır). Çoğu 4 olmalı.
-- `ates`: 4. sınıfın 20 bölümünde ateşçi var; parlar, atar (oyuncuya doğru, `Sound.shoot`), korumasızken `hasar=true`,
+- `ates`: 4. sınıfın 25 bölümünde ateşçi var; parlar, atar (oyuncuya doğru, `Sound.shoot`), korumasızken `hasar=true`,
   korumalıyken `false/true` (can gitmez, ateş söner), duvarda söner; 5. sınıfta ve dost modda ateşçi 0.
-- `zorluk`: 4. sınıfın 20 bölümünde genişlik, kelime, doldurma, cümle, çeldirici, hız, ateş payı azalmaz; bekleme artmaz;
-  süre 300; `bg`/`music` tanımlı ve art arda aynı değil. 5. sınıfta `bg`/`music`/`fire` yok, süre 240.
-- `ses`: her parça `ok` (9 genel + 20 bölüm parçası `lvl0..lvl19`), `farkli parca: n/n` ve n en az 29, satır sonundaki parantez beklenendir, `ayar dugmesi: false false`.
+- `zorluk`: 4. sınıfın 25 bölümü (`zor=5`, `sira=1,2,Z1,3,...`); normal bölümlerde genişlik, kelime, doldurma, cümle, çeldirici, hız, ateş payı
+  azalmaz, bekleme artmaz; süre dakika listesi haritadaki sırayla (`sure=5,5,5,5,5,9,...,24`; zor bölüm sonraki normalin süresi, `time4`);
+  `telaffuz=2,3,...,10` (`speechCount`), `konusma=1x7,2x7,3x11` (`talkCount`); `bg`/`music` tanımlı ve art arda aynı değil, `parca=25`.
+  5. sınıfta `bg`/`music`/`fire` yok, süre 240.
+- `ses`: her parça `ok` (9 genel + 25 bölüm parçası `lvl0..lvl24`), `farkli parca: n/n` ve n en az 34, satır sonundaki parantez beklenendir, `ayar dugmesi: false false`.
   `menu` / `theme*` satırlarının `sure` ve `rms` değeri `degerlendir.pl`deki eski imzaya eşit (5. sınıf müziği değişmedi).
-  `lvl` satırında `rms=a/b/c/d` 4 yoğunluk düzeyidir (16000 Hz; 0-2 yalnız ilk dörtte bir); dördü farklı olmalı,
-  `farkli yogunluk: 80/80`. `stil sayisi` en az 8, komşu bölümde aynı stil / dizi / yakın tempo 0.
-  `4. sinif yogunluk` aşamaya göre 0-3, `4. sinif hiz: 1 1.08 1.15 1.25`, `yogunluk gecisi` ve `hiz gecisi` parça kesilmeden.
+  `lvl` satırı `stil=` ve `amb=` (sahne) taşır; stil sahneye uymalı (25/25). `rms=a/b/c/d` 4 yoğunluk düzeyidir (16000 Hz; dördü de
+  yalnız ilk dörtte bir, `renderTo` `until`); dördü farklı olmalı, `farkli yogunluk: 100/100`. `stil sayisi` en az 8, komşu bölümde aynı stil / dizi / yakın tempo 0.
+  `ortam cizimi (rms/olay/dugum)`: her sahne 12 sn çevrimdışı; `ortam duzeyi: ... altinda=true` (ortam müziğin en kısığının yarısından az);
+  `ortam: sahne=8 uyum=25/25 basladi=true degisti=true kisik=true gece=true dugum=4..9 durdu=true tema=null gizli=true/true muzik kapali=true ses kapali=true`.
+  `4. sinif yogunluk` aşamaya göre 0-3, `4. sinif hiz: 1 1.08 1.15 1.25 sure=300` (`startLevel(4)`: haritadaki 5. kart, B4), `yogunluk gecisi` ve `hiz gecisi` parça kesilmeden.
   Satırlar anında yazılır; süre aşılırsa çıktı yarıda kalır (`cizim suresi` satırına bak).
 
 ## Nasıl çalışır
@@ -60,7 +71,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `vineTests`: sarmaşık (`sarmasik` satırı): akış; iki sınıfın bütün bölümlerinde yer, vurma, tırmanma. `orta=` aşama içindeki yüzde.
 - `brickTests`: tuğla yalnız alttan kırılır. `lockedTest`: kilitli okul, kamera, gökte canavar yok.
 - `gradeTests`: girişler, duraklatta çıkış, şifre, ayrı kayıt, rapor. `teacherTests`: Müzeyyen Hoca; ayrıca 4. sınıfın
-  20 haritasında (uzatılmış 17-20 dahil) kapı, okul (tuğlalı / tuğlasız / büyük), balon, gök, hamburger erişimi. `screenTests`: döndürme.
+  25 haritasında (uzatılmış 17-20 ve zor bölümler dahil) kapı, okul (tuğlalı / tuğlasız / büyük), balon, gök, hamburger erişimi. `screenTests`: döndürme.
 - `cloudTests`: `tests/sunucu.js` ile gerçek `api/kayit.js` ve bellekte Redis (`sunucu`, `istemci` satırları).
 - `deviceTests`: ad başına 2 cihaz ve cihaz başına 2 ad; 3. cihaz / 3. adın girişi ve eşitlemesi, raporda "Cihaz" sütunu,
   "ayrıca", "Cihazları sil" (`cihaz sunucu`, `cihaz istemci`).
@@ -72,7 +83,9 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   telaffuz öncesi normal + yavaş, okurken mikrofon açılmaz, 🔊 / 🐢 düğmeleri, HUD hedef kutusuna tıklama, ses kapalı ve speechSynthesis yokken sessizlik.
 - `fightTests`: Kelime Canavarı (`kelime canavari` satırı). Görüntü sahneleri: `shot4-1-fight`, `fightsel`, `fightmap`.
 - `fireTests`: 1. bölüm dünyasında elle konan ateşçi (`Ates.makeShooter`) ile `world.update`; duvar için küçük harita (`ates` satırı).
-- `difficultyTests`: `Grades.get(4).levels` alanları bölümden bölüme (`zorluk` satırı).
+- `difficultyTests`: `Grades.get(4).levels` alanları bölümden bölüme (`zorluk` satırı). `hardLevelTests`: zor bölüm kilidi ve ilerleme (`zor bolum`).
+- `talkTests`: konuşma aşaması, sahte tanıyıcı ve sahte `speechSynthesis` ile (içerik, eşleştirme, akış, dinleyerek geçme, kayıt);
+  `talkServerTest`: `konus` alanı gerçek `api/kayit.js`'ten geçer. Görüntü: `shot4-1-talk` (mikrofonla), `shot4-17-talklisten` (dinleyerek seçme).
 - `hocaTests`: Müzeyyen Hoca girişi ve 30 can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
   (`gunluk birlestir`, `hoca sunucu`, `hoca istemci`, `gunluk sure` satırları; parantezdeki ya da `degerlendir.pl`deki değerler).
 - `reviewTests`: yanlış kelime kaydı ve tekrarı, düşme sayısı, rapor sütunları, eski kayıt (`yanlis kelime` satırı: `hedef=n/n`

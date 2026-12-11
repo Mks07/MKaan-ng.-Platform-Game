@@ -131,6 +131,13 @@
     return out;
   }
 
+  // Bölüm açık mı (zor bölüm kuralı Grades.isOpen içinde)
+  function isOpen(lv) {
+    if (!lv) return false;
+    if (window.Grades && typeof window.Grades.isOpen === 'function') return window.Grades.isOpen(lv, save);
+    return lv.id <= (save.unlocked || 1);
+  }
+
   function defaultSave() { return { unlocked: 1, stars: {}, best: {}, sound: true }; }
 
   function loadSave() {
@@ -141,7 +148,7 @@
     if (!d.best) d.best = {};
     if (typeof d.sound !== 'boolean') d.sound = true;
     // Müzeyyen Hoca bütün bölümleri açık görür (kayda yazılmaz, yalnız bellekte)
-    if (isHoca) d.unlocked = Math.max(d.unlocked, (window.LEVELS || []).length);
+    if (isHoca) d.unlocked = Math.max(d.unlocked, (window.LEVELS || []).reduce(function (m, lv) { return Math.max(m, (lv && lv.id) || 0); }, 0) + 1);
     return d;
   }
 
@@ -173,7 +180,7 @@
   var loginGrade = 5;        // açık olan öğrenci girişinin sınıfı
   var isHoca = false;        // Müzeyyen Hoca girişi: 30 can, süre sınırı yok
 
-  // Bölümün başlangıç canı: Hoca 30; 4. sınıfın geç bölümleri level.lives (15); yoksa CONFIG.LIVES
+  // Bölümün başlangıç canı: Hoca 30; 4. sınıfın 5+ bölümleri level.lives (buildLevels4); yoksa CONFIG.LIVES
   function lives0(level) { return isHoca ? (C.HOCA_LIVES || 30) : ((level && level.lives) || C.LIVES || 3); }
 
   // ---------- Günlük oyun süresi ----------
@@ -216,7 +223,7 @@
 
   function trackPlayTime(dt) {
     if (!currentStudent || isHoca || (!run && state !== 'fight')) return;
-    if (state !== 'playing' && state !== 'teacher' && state !== 'speech' && state !== 'feedback' && state !== 'fight') return;
+    if (state !== 'playing' && state !== 'teacher' && state !== 'speech' && state !== 'talk' && state !== 'feedback' && state !== 'fight') return;
     playAcc += dt;
     var left = timeLeftToday();
     if (left <= 0) { timeUp(); return; }
@@ -1016,12 +1023,12 @@
   }
 
   function startSpeech() {
-    var pool = speechPool(), n = Math.min(run.level.id <= 10 ? 2 : 3, pool.length);
+    var pool = speechPool(), n = Math.min(run.level.speechCount || (run.level.id <= 10 ? 2 : 3), pool.length);
     if (!n) { unlockSchool(); return; }
     run.speech = { wait: 1.2, words: pool.slice(0, n), spare: pool.slice(n), i: 0, wrong: 0, silent: 0, net: 0,
                    mode: 'mic', offer: '', skipped: false, busy: false, msg: '', kind: '', options: [],
                    reading: 0, readNo: 0, micWait: false };
-    run.noticeText = '🎤 Son aşama: Müzeyyen Hoca ile telaffuz!';
+    run.noticeText = talkOn() ? '🎤 Sırada Müzeyyen Hoca ile telaffuz, sonra konuşma!' : '🎤 Son aşama: Müzeyyen Hoca ile telaffuz!';
     run.noticeTimer = 3;
   }
 
@@ -1080,6 +1087,12 @@
       return;
     }
     s.finished = true;
+    if (talkOn()) { openTalk(); return; } // sırada Konuşma aşaması
+    closeCardAndUnlock();
+  }
+
+  // Telaffuz / Konuşma kartı kapanır, oyuna dönülür ve okul açılır
+  function closeCardAndUnlock() {
     UI.showScreen(null);
     UI.showHUD(true, run.color);
     state = 'playing';
@@ -1171,6 +1184,224 @@
     var s = run && run.speech;
     if (state !== 'speech' || !s || s.busy) return;
     speechSay([slow ? 0.6 : 0.9]);
+  }
+
+  // ---------- Konuşma aşaması (4. sınıf, data/konusma4.js) ----------
+  // Telaffuzdan sonra küçük canavar soru sorar; öğrenci cümleyle cevap verir. Doğru söylenmeden okul açılmaz.
+  // Can, yıldız ve süre gitmez. Mikrofon kullanılamıyorsa dinleyip cevabı seçerek geçilir (kayıtta 1).
+  var TALK_SWAP = 4;     // bu kadar yanlıştan sonra başka soru (yedek yoksa soru geçilir)
+  var TALK_NEXT = 1.2;   // doğru cevaptan sonra canavarın sevindiği süre (sn)
+
+  function talkItems() {
+    var K = window.KONUSMA_4, id = run && run.theme && run.theme.id;
+    var list = K && id && Array.isArray(K[id]) ? K[id] : [];
+    return list.filter(function (q) { return q && q.q && q.ok && q.ok.length && q.say && q.say.length; });
+  }
+
+  function talkOn() {
+    return !!(speechOn() && hasFn(UI, 'showTalk') && window.Telaffuz && hasFn(window.Telaffuz, 'matchSentence') && talkItems().length);
+  }
+
+  // Ham sorudan gösterilecek soru: {x} için rastgele değer, Türkçesi, örnek cevaplar
+  function makeTalk(raw) {
+    var T = window.Telaffuz, xs = raw.x || [], k = xs.length ? Math.floor(Math.random() * xs.length) : -1;
+    var x = k >= 0 ? xs[k] : null;
+    return {
+      raw: raw, x: x,
+      q: T.fill(raw.q, x),
+      tr: String(raw.tr || '').split('{x}').join(k >= 0 && raw.xTr ? (raw.xTr[k] || '') : ''),
+      say: raw.say.map(function (a) { return T.fill(a, x); }),
+      wrong: (raw.wrong || []).map(function (a) { return T.fill(a, x); })
+    };
+  }
+
+  function openTalk() {
+    var pool = shuffle(talkItems()), n = Math.min(run.level.talkCount || 1, pool.length);
+    var sp = run.speech;
+    run.talk = { items: pool.slice(0, n).map(makeTalk), spare: pool.slice(n), i: 0, wrong: 0, silent: 0, net: 0,
+                 mode: 'mic', offer: '', skipped: false, busy: false, msg: '', kind: '', options: [], mood: 'idle',
+                 reading: 0, readNo: 0, micWait: false, next: 0, finished: false };
+    var t = run.talk;
+    if (!window.Telaffuz.supported) t.offer = 'Bu tarayıcı ses tanımayı desteklemiyor.';
+    else if (sp && sp.mode === 'listen' && sp.offer) t.offer = sp.offer; // telaffuzda mikrofon çalışmadı
+    state = 'talk';
+    inputReset();
+    talkMsg('ok', '🗣 Şimdi konuşma zamanı! Soruyu dinle, cümleyle cevap ver.');
+    askTalk(true);
+  }
+
+  function talkMsg(kind, text) { run.talk.kind = kind; run.talk.msg = text; }
+
+  function renderTalk() {
+    var t = run.talk, it = t.items[t.i];
+    UI.showTalk({
+      index: t.i + 1, total: t.items.length, q: it.q, tr: it.tr, mode: t.mode, busy: t.busy || t.next > 0,
+      micWait: t.micWait, msg: t.msg, kind: t.kind, offer: t.offer, options: t.options.slice(),
+      mood: t.reading && t.next <= 0 ? 'talk' : t.mood, color: run.color
+    });
+  }
+
+  // Canavar okur (texts sırayla). Okuma bitmeden mikrofon açılmaz; okurken 🎤'ye basılırsa okuma bitince dinler.
+  function talkSay(texts, rate) {
+    var t = run.talk, me = run, no = ++t.readNo;
+    t.reading = no;
+    S('speakSeq', texts.map(function (x) { return { text: x, lang: 'en-US', rate: rate || 0.9 }; }), function () {
+      if (run !== me || t.reading !== no) return;
+      t.reading = 0;
+      if (state !== 'talk') return;
+      if (t.micWait) { t.micWait = false; talkListen(); return; }
+      renderTalk();
+    });
+    if (t.reading && state === 'talk') renderTalk();
+  }
+
+  // Soruyu sorar. keepMsg: var olan mesaj kalsın
+  function askTalk(keepMsg) {
+    var t = run.talk, it = t.items[t.i];
+    t.wrong = 0;
+    t.mood = 'idle';
+    if (t.mode === 'listen') {
+      var extra = shuffle(it.wrong.filter(function (w) { return it.say.indexOf(w) < 0; })).slice(0, Math.max(0, 4 - it.say.length));
+      t.options = shuffle(it.say.concat(extra));
+      if (!keepMsg) talkMsg('', 'Dinle ve doğru cevabı seç. 🔊 ile seçenekleri dinleyebilirsin.');
+    } else {
+      t.options = [];
+      if (!keepMsg) talkMsg('', 'Soruyu dinle, sonra 🎤 butonuna basıp cevap ver.');
+    }
+    renderTalk();
+    talkSay([it.q]);
+  }
+
+  // Doğru cevap: puan, canavar sevinir; TALK_NEXT sn sonra sıradaki soru (updateTalk)
+  function talkRight(said) {
+    var t = run.talk;
+    run.score += C.POINTS_CORRECT || 100;
+    S('correct');
+    t.mood = 'happy';
+    t.next = TALK_NEXT;
+    t.reading = 0; t.micWait = false;
+    talkMsg('ok', 'Harika! 👏 "' + said + '"');
+    renderTalk();
+  }
+
+  function talkAdvance() {
+    var t = run.talk;
+    t.i++;
+    t.options = [];
+    if (t.i < t.items.length) {
+      talkMsg('ok', 'Çok güzel! Sıradaki soru:');
+      askTalk(true);
+      return;
+    }
+    t.finished = true;
+    closeCardAndUnlock();
+  }
+
+  function updateTalk(dt) {
+    var t = run.talk;
+    if (!t || t.next <= 0) return;
+    t.next -= dt;
+    if (t.next <= 0) { t.next = 0; talkAdvance(); }
+  }
+
+  function talkListen() {
+    var t = run && run.talk, me = run;
+    if (state !== 'talk' || !t || t.busy || t.next > 0 || t.mode !== 'mic') return;
+    if (t.reading) {
+      if (!t.micWait) { t.micWait = true; renderTalk(); }
+      return;
+    }
+    t.micWait = false;
+    t.busy = true;
+    talkMsg('', '🎤 Dinliyorum… Şimdi cevap ver!');
+    renderTalk();
+    window.Telaffuz.listen().then(function (r) {
+      if (run !== me || state !== 'talk') return;
+      t.busy = false;
+      talkResult(r);
+    });
+  }
+
+  function talkResult(r) {
+    var t = run.talk, it = t.items[t.i];
+    if (r.status === 'ok') {
+      t.silent = 0;
+      var hit = (r.heard || []).slice(0, 5).filter(function (h) { return window.Telaffuz.matchSentence(it.raw, it.x, [h]); })[0];
+      if (hit) { talkRight(hit); return; }
+      t.wrong++;
+      S('wrong');
+      t.mood = 'sad';
+      if (t.wrong >= TALK_SWAP) {
+        if (t.spare.length) {
+          t.spare.push(it.raw);
+          t.items[t.i] = makeTalk(t.spare.shift());
+          talkMsg('bad', 'Bu soru zor geldi. Başka bir soru deneyelim:');
+          askTalk(true);
+        } else {
+          talkMsg('bad', 'Bu soruyu sonra yine deneriz. Devam!');
+          t.next = TALK_NEXT;
+          renderTalk();
+        }
+        return;
+      }
+      var hint = it.say[(t.wrong - 1) % it.say.length];
+      talkMsg('bad', 'Duyduğum: "' + r.heard[0] + '". Şöyle diyebilirsin: ' + hint);
+      renderTalk();
+      talkSay([hint], 0.8);
+      return;
+    }
+    if (r.status === 'denied') {
+      t.offer = 'Mikrofon izni yok.';
+      talkMsg('bad', 'Mikrofona izin vermen gerekiyor. Tarayıcının izin ayarını açıp tekrar dene.');
+    } else if (r.status === 'unsupported') {
+      t.offer = 'Bu tarayıcı ses tanımayı desteklemiyor.';
+      talkMsg('bad', 'Bu tarayıcıda mikrofonla konuşma çalışmıyor.');
+    } else if (r.status === 'network') {
+      t.net++;
+      if (t.net >= 2) t.offer = 'Ses tanımaya ulaşılamıyor.';
+      talkMsg('bad', 'İnternete ulaşılamadı. Tekrar dene.');
+    } else if (r.status === 'aborted') {
+      talkMsg('', 'Hazır olunca 🎤 butonuna bas.');
+    } else {
+      t.silent++;
+      if (t.silent >= SPEECH_SILENT) t.offer = 'Sesin duyulamıyor.';
+      talkMsg('bad', 'Seni duyamadım. Mikrofona yakın ve yüksek sesle söyle.');
+    }
+    renderTalk();
+  }
+
+  function talkFallback() {
+    var t = run && run.talk;
+    if (state !== 'talk' || !t || !t.offer || t.busy || t.next > 0) return;
+    t.mode = 'listen';
+    t.skipped = true;
+    askTalk(false);
+  }
+
+  function talkPick(i) {
+    var t = run && run.talk;
+    if (state !== 'talk' || !t || t.mode !== 'listen' || t.next > 0 || t.options[i] == null) return;
+    var it = t.items[t.i];
+    if (it.say.indexOf(t.options[i]) >= 0) { talkRight(t.options[i]); return; }
+    S('wrong');
+    askTalk(true);
+    t.mood = 'sad';
+    talkMsg('bad', 'Olmadı. Soruyu bir daha dinle.');
+    renderTalk();
+  }
+
+  // 🔊 Tekrar dinle: soruyu okur
+  function talkHear() {
+    var t = run && run.talk;
+    if (state !== 'talk' || !t || t.busy || t.next > 0) return;
+    talkSay([t.items[t.i].q]);
+  }
+
+  // Seçeneğin yanındaki 🔊: seçeneği okur
+  function talkSayOption(i) {
+    var t = run && run.talk;
+    if (state !== 'talk' || !t || t.mode !== 'listen' || t.next > 0 || t.options[i] == null) return;
+    talkSay([t.options[i]]);
   }
 
   function openFlag() {
@@ -1367,8 +1598,10 @@
     var timeOk = run.timeLimit <= 0 || run.timeLeft > 0;
     var stars = (run.errors === 0 && timeOk) ? 3 : (run.errors <= 1 ? 2 : 1);
 
-    api('SaveData', 'setLevelResult', [run.level.id, stars, run.score]);
+    // unlockTo: zor bölümde açılacak bölüm; null: unlocked artmaz (ünitenin zor bölümü yıldızla açılır); yoksa id + 1
+    api('SaveData', 'setLevelResult', [run.level.id, stars, run.score, run.level.unlockTo]);
     if (run.speech) api('SaveData', 'setSpeech', [run.level.id, run.speech.skipped ? 1 : 2]);
+    if (run.talk && run.talk.finished && hasFn(window.SaveData, 'setTalk')) window.SaveData.setTalk(run.level.id, run.talk.skipped ? 1 : 2);
     if (hasFn(window.SaveData, 'recordAttempt')) window.SaveData.recordAttempt(run.level.id, true, run.errors, run.falls);
     syncNow();
     save = loadSave();
@@ -1377,7 +1610,7 @@
 
     var levels = window.LEVELS || [];
     var nextLv = levels[run.index + 1];
-    var hasNext = !!nextLv && nextLv.id <= (save.unlocked || 1);
+    var hasNext = isOpen(nextLv);
     var best = save.best ? (save.best[run.level.id] != null ? save.best[run.level.id] : save.best[String(run.level.id)]) : null;
 
     UI.showLevelEnd({
@@ -1467,8 +1700,8 @@
       score: run.score,
       time: run.timeLimit > 0 ? run.timeLeft : null,
       progress: progress,
-      stage: 'Aşama ' + (run.speech ? run.phases + 1 : run.phase + 1) + '/' + (run.phases + (speechOn() ? 1 : 0)) + ' · ' +
-        (run.speech ? 'Telaffuz' : vineActive() ? 'Sarmaşık' : PHASE_NAMES[run.phase] || ''),
+      stage: 'Aşama ' + (run.talk ? run.phases + 2 : run.speech ? run.phases + 1 : run.phase + 1) + '/' + (run.phases + (speechOn() ? 1 : 0) + (talkOn() ? 1 : 0)) + ' · ' +
+        (run.talk ? 'Konuşma' : run.speech ? 'Telaffuz' : vineActive() ? 'Sarmaşık' : PHASE_NAMES[run.phase] || ''),
       target: t
     });
   }
@@ -1742,7 +1975,7 @@
       } else {
         M.play(M.trackFor(Math.floor(run.index / 2)), hurry ? 1.2 : 1);
       }
-    } else if (state === 'paused' || state === 'speech' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
+    } else if (state === 'paused' || state === 'speech' || state === 'talk' || state === 'levelEnd' || state === 'gameOver' || state === 'boot') {
       M.play(null);
     } else {
       M.play('menu');
@@ -1760,6 +1993,8 @@
         updatePlaying(dt);
       } else if (state === 'paused') {
         if (inputFlag('pausePressed')) resume();
+      } else if (state === 'talk' && run) {
+        updateTalk(dt);
       } else if (state === 'teacher' && run) {
         run.teacherTime += dt;
         if (run.teacherTime > 0.5 && (inputFlag('pausePressed') || inputFlag('jumpPressed'))) closeTeacher();
@@ -1792,7 +2027,7 @@
         api('Fight', 'draw', [ctx]);
         return;
       }
-      if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'news' || state === 'speech' || state === 'feedback' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
+      if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'news' || state === 'speech' || state === 'talk' || state === 'feedback' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
         run.world.draw(ctx, run.color);
       } else if (bgWorld) {
         var t0 = (window.THEMES || [])[0];
@@ -2023,7 +2258,7 @@
     onMapBack: function () { logout(); },
     onSelectLevel: function (i) {
       var lv = (window.LEVELS || [])[i];
-      if (!lv || lv.id > (save.unlocked || 1)) return; // kilitli
+      if (!isOpen(lv)) return; // kilitli
       startLevel(i);
     },
     onSpeechHear: function () { speechHear(false); },
@@ -2031,6 +2266,11 @@
     onSpeechMic: function () { speechListen(); },
     onSpeechFallback: function () { speechFallback(); },
     onSpeechPick: function (i) { speechPick(i); },
+    onTalkHear: function () { talkHear(); },
+    onTalkMic: function () { talkListen(); },
+    onTalkFallback: function () { talkFallback(); },
+    onTalkPick: function (i) { talkPick(i); },
+    onTalkSay: function (i) { talkSayOption(i); },
     onTeacherClose: function () { closeTeacher(); },
     onNewsClose: function () { closeNews(); },
     onPause: function () { pause(); },
@@ -2049,7 +2289,7 @@
     onNext: function () {
       if (!run) return;
       var n = run.index + 1;
-      if ((window.LEVELS || [])[n]) startLevel(n); else showMap();
+      if (isOpen((window.LEVELS || [])[n])) startLevel(n); else showMap();
     },
     onToMap: function () { showMap(); },
     onPauseExit: function () { if (state === 'paused') { if (hasFn(UI, 'setFightMode')) UI.setFightMode(false); logout(); } }, // bölüm yarıda bırakılır, öğrenci çıkış yapar
@@ -2113,7 +2353,7 @@
     // Sekme gizlenince oyunu duraklat.
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && (state === 'playing' || state === 'fight')) pause();
-      if (document.hidden && state === 'speech') api('Telaffuz', 'abort');
+      if (document.hidden && (state === 'speech' || state === 'talk')) api('Telaffuz', 'abort');
     });
 
     // Döngü bir kez başlatılır ve hep çalışır.
@@ -2129,7 +2369,7 @@
     closeNews: closeNews,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
-    _test: { setupPhase: setupPhase, handleBubble: handleBubble,startFight: startFight, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },
+    _test: { setupPhase: setupPhase, handleBubble: handleBubble, winLevel: winLevel,startFight: startFight, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

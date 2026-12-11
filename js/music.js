@@ -35,60 +35,78 @@
     theme7: { root: 60, mode: "lydian", bpm: 100, seed: 95, prog: [0, 1, 0, 4, 5, 1, 4, 0] }
   };
 
-  // 4. sınıf: bölüm başına stilli parça (lvl0-lvl19; bölümün music alanı). Izgara on altılıktır.
+  // 4. sınıf: bölüm başına stilli parça (lvl0-lvl24; bölümün music alanı). Izgara on altılıktır.
   // Stil: beats (ölçüdeki vuruş), swing (0.5 düz, 0.67 üçleme), mel (ezgi ritimleri; sonuncusu cümle sonu),
   // bass ([adım, süre, akor kökünden basamak]), bass0 (yoğunluk 0 basi; yoksa yarım ölçüler), comp
   // ([adım, süre, [akor sesleri]]), davul: k0 (yoğunluk 0), k, s (trampet), h8, h16, oh (açık zil), k3 (dolu davul),
-  // cl (iki ölçülük clave, her düzeyde), dalgalar: lead, comp, bass, ctr (kontrmelodi).
+  // cl (iki ölçülük clave, her düzeyde), dalgalar: lead, comp, bass, ctr (kontrmelodi; "bell" = çan tınısı).
+  // Stil bölümün sahnesinden gelir (SCENE_STYLE).
   function every(n, step, from) { var a = []; for (var i = from || 0; i < n; i += step) a.push(i); return a; }
+  // Dörtnala: her vuruşta "da-da-dum" (on altılık, on altılık, sekizlik)
+  var GALLOP = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14];
   var STYLES = {
-    mars: {
-      beats: 4, swing: 0.5, w: ["square", "square", "triangle", "triangle"],
-      mel: [[[0, 3], [3, 1], [4, 4], [8, 3], [11, 1], [12, 4]], [[0, 4], [4, 2], [6, 2], [8, 3], [11, 1], [12, 4]],
-        [[0, 2], [2, 2], [4, 3], [7, 1], [8, 8]], [[0, 4], [4, 4], [8, 8]]],
-      bass: [[0, 3, 0], [4, 3, 4], [8, 3, 0], [12, 3, 4]],
-      comp: [[4, 2, [2, 4]], [12, 2, [2, 4]]],
-      k: [0, 8], s: [4, 12, 14, 15], k3: [0, 8, 10]
-    },
-    balad: {
-      beats: 3, swing: 0.5, w: ["sine", "triangle", "sine", "sine"],
-      mel: [[[0, 6], [6, 2], [8, 4]], [[0, 4], [4, 4], [8, 4]], [[0, 8], [8, 2], [10, 2]], [[0, 12]]],
-      bass: [[0, 6, 0], [8, 4, 4]], bass0: [[0, 12, 0]],
-      comp: [[4, 4, [2, 4]], [8, 4, [2, 4]]],
-      k: [0], s: [8], h8: [0, 4, 8], h16: every(12, 2)
-    },
-    chip: {
-      beats: 4, swing: 0.5, w: ["square", "square", "triangle", "triangle"],
-      mel: [[[0, 2], [2, 2], [4, 4], [8, 2], [10, 2], [12, 4]], [[0, 1], [1, 1], [2, 1], [3, 1], [4, 4], [8, 4], [12, 4]],
-        [[0, 6], [6, 2], [8, 6], [14, 2]], [[0, 4], [4, 12]]],
+    // orman: canlı, ilerleyen; sekizlik oktav bas, 3-3-2 akor vuruşu, yükselen noktalı ezgi
+    macera: {
+      beats: 4, swing: 0.5, w: ["square", "triangle", "triangle", "sawtooth"],
+      mel: [[[0, 3], [3, 1], [4, 4], [8, 3], [11, 1], [12, 4]], [[0, 2], [2, 2], [4, 2], [6, 2], [8, 6], [14, 2]],
+        [[0, 6], [6, 2], [8, 2], [10, 2], [12, 4]], [[0, 4], [4, 4], [8, 8]]],
       bass: every(16, 2).map(function (s) { return [s, 2, s % 4 ? 7 : 0]; }),
-      comp: every(16, 1).map(function (s) { return [s, 1, [[0, 2, 4, 7][s % 4]]]; }),
-      k: [0, 8], s: [4, 12], k3: [0, 6, 8]
+      comp: [[0, 3, [0, 2, 4]], [3, 3, [0, 2, 4]], [6, 2, [0, 2, 4]], [12, 2, [0, 2, 4]]],
+      k: [0, 6, 8], s: [4, 12], k3: [0, 3, 6, 8, 11], oh: [14]
     },
-    reggae: {
-      beats: 4, swing: 0.5, w: ["sine", "square", "sine", "triangle"],
-      mel: [[[0, 4], [6, 2], [8, 6], [14, 2]], [[2, 2], [4, 4], [10, 2], [12, 4]], [[0, 2], [2, 4], [8, 2], [10, 6]],
-        [[0, 8], [8, 8]]],
-      bass: [[0, 3, 0], [6, 2, 2], [8, 2, 4], [11, 1, 4], [12, 4, 5]],
-      comp: [[2, 1, [0, 2, 4]], [6, 1, [0, 2, 4]], [10, 1, [0, 2, 4]], [14, 1, [0, 2, 4]]],
-      k0: [8], k: [8], s: [8], h8: [2, 6, 10, 14], k3: [0, 8]
+    // sehir: funk; hafif swing, oktav sıçrayan bas, senkoplu yedili akor
+    funk: {
+      beats: 4, swing: 0.6, w: ["square", "triangle", "sine", "triangle"],
+      mel: [[[0, 2], [3, 2], [6, 2], [8, 4], [14, 2]], [[2, 2], [4, 1], [5, 3], [10, 2], [12, 4]],
+        [[0, 1], [1, 1], [2, 4], [8, 2], [11, 5]], [[0, 3], [3, 13]]],
+      bass: [[0, 2, 0], [3, 1, 7], [6, 2, 0], [8, 1, 0], [10, 2, 7], [13, 1, 0], [14, 2, 7]],
+      bass0: [[0, 6, 0], [8, 6, 0]],
+      comp: [[2, 1, [2, 4, 6]], [5, 1, [2, 4, 6]], [10, 1, [2, 4, 6]], [13, 1, [2, 4, 6]]],
+      k0: [0, 10], k: [0, 7, 10], s: [4, 12], k3: [0, 3, 7, 10], oh: [6, 14]
     },
-    polka: {
-      beats: 4, swing: 0.5, w: ["square", "triangle", "triangle", "sine"],
-      mel: [[[0, 2], [2, 2], [4, 2], [6, 2], [8, 4], [12, 4]], [[0, 1], [1, 1], [2, 2], [4, 2], [6, 2], [8, 2], [10, 2], [12, 4]],
-        [[0, 4], [4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2]], [[0, 4], [4, 4], [8, 8]]],
-      bass: [[0, 3, 0], [8, 3, 4]],
-      comp: [[4, 1, [0, 2, 4]], [6, 1, [0, 2, 4]], [12, 1, [0, 2, 4]], [14, 1, [0, 2, 4]]],
-      k0: [0, 8], k: [0, 8], s: [4, 12], h8: [4, 6, 12, 14]
+    // bulut: havadar; lidyen, arp gibi yayılan eşlik, hafif davul
+    hava: {
+      beats: 4, swing: 0.5, w: ["triangle", "sine", "sine", "sine"],
+      mel: [[[0, 4], [4, 2], [6, 2], [8, 4], [12, 4]], [[0, 2], [2, 2], [4, 4], [8, 2], [10, 6]],
+        [[0, 8], [8, 8]], [[0, 4], [4, 12]]],
+      bass: [[0, 3, 0], [4, 2, 4], [8, 3, 0], [12, 2, 2]], bass0: [[0, 16, 0]],
+      comp: every(16, 2).map(function (s) { return [s, 2, [[0, 4, 7, 9][(s / 2) % 4]]]; }),
+      k: [0, 8], s: [12], h8: [4, 12], h16: every(16, 2), k3: [0, 8, 10]
     },
-    swing: {
-      beats: 4, swing: 0.67, w: ["triangle", "sine", "sine", "triangle"],
-      mel: [[[0, 6], [6, 2], [8, 4], [12, 2], [14, 2]], [[0, 2], [2, 2], [4, 2], [6, 6], [12, 4]],
-        [[2, 2], [4, 4], [10, 2], [12, 4]], [[0, 4], [4, 2], [6, 10]]],
-      bass: [[0, 4, 0], [4, 4, 2], [8, 4, 4], [12, 4, 5]],
-      comp: [[0, 3, [2, 4, 6]], [6, 2, [2, 4, 6]]],
-      k: [0, 8], s: [4, 12], h8: [0, 4, 6, 8, 12, 14], h16: [0, 4, 6, 8, 10, 12, 14]
+    // deniz: sakin dalga; üçleme (6/8 hissi), sinüs, beşik gibi sallanan kırık akor
+    dalga: {
+      beats: 4, swing: 0.67, w: ["sine", "sine", "sine", "triangle"],
+      mel: [[[0, 6], [6, 2], [8, 8]], [[0, 4], [4, 4], [8, 4], [12, 4]], [[2, 4], [6, 2], [8, 8]], [[0, 16]]],
+      bass: [[0, 6, 0], [6, 2, 4], [8, 6, 2], [14, 2, 4]], bass0: [[0, 8, 0], [8, 8, 4]],
+      comp: every(16, 2).map(function (s) { return [s, 2, [[0, 2, 4, 2][(s / 2) % 4]]]; }),
+      k: [0, 8], s: [12], h8: [4, 12], h16: every(16, 2), k3: [0, 6, 8]
     },
+    // çöl: western; bas ve zil dörtnala, ıslık gibi sinüs ezgi, "bum-çak" akor
+    western: {
+      beats: 4, swing: 0.5, w: ["sine", "triangle", "triangle", "square"],
+      mel: [[[0, 6], [6, 2], [8, 6], [14, 2]], [[0, 2], [2, 2], [4, 8], [12, 4]], [[0, 4], [4, 2], [6, 2], [8, 8]],
+        [[0, 4], [4, 12]]],
+      bass: GALLOP.map(function (s) { return [s, s % 4 === 2 ? 2 : 1, s % 4 === 2 && s % 8 === 6 ? 4 : 0]; }),
+      comp: [[4, 2, [0, 2, 4]], [12, 2, [0, 2, 4]]],
+      k0: [0, 8], k: [0, 2, 8, 10], s: [4, 12], h8: GALLOP, h16: GALLOP, k3: [0, 1, 2, 8, 9, 10], oh: [6, 14]
+    },
+    // kar: kış valsi; çan tınılı ezgi, 2 ve 3'te tek tek çalınan akor sesleri, kızak zili gibi zil
+    kis: {
+      beats: 3, swing: 0.5, w: ["bell", "sine", "sine", "triangle"],
+      mel: [[[0, 4], [4, 4], [8, 4]], [[0, 6], [6, 2], [8, 4]], [[0, 2], [2, 2], [4, 8]], [[0, 12]]],
+      bass: [[0, 4, 0], [8, 4, 4]], bass0: [[0, 12, 0]],
+      comp: [[4, 2, [2]], [6, 2, [4]], [8, 2, [2]], [10, 2, [4]]],
+      k: [0], s: [8], h8: [4, 8], h16: every(12, 2), k3: [0, 8]
+    },
+    // gece: gizem; seyrek ezgi, uzun bas, yumuşak eşlik, ara on altılıklarda zil
+    gizem: {
+      beats: 4, swing: 0.5, w: ["sine", "triangle", "sine", "sine"],
+      mel: [[[0, 6], [8, 4]], [[2, 4], [8, 8]], [[0, 4], [6, 2], [8, 6]], [[0, 16]]],
+      bass: [[0, 6, 0], [6, 2, 0], [8, 4, 0], [12, 4, -1]], bass0: [[0, 8, 0], [8, 8, 0]],
+      comp: [[4, 2, [0, 2]], [12, 2, [2, 4]]],
+      k: [0, 10], s: [8], h8: [4, 12], h16: every(16, 2, 1), k3: [0, 6, 10], oh: [14]
+    },
+    // gün batımı: latin; 3-2 clave (her düzeyde), tumbao bas, montuno eşlik
     latin: {
       beats: 4, swing: 0.5, w: ["triangle", "triangle", "sine", "sine"],
       mel: [[[0, 3], [3, 3], [6, 2], [8, 4], [12, 2], [14, 2]], [[2, 2], [4, 2], [6, 4], [10, 2], [12, 4]],
@@ -96,46 +114,23 @@
       bass: [[0, 2, 0], [6, 6, 4], [12, 4, 7]], bass0: [[0, 6, 0], [6, 10, 4]],
       comp: [[0, 1, [0, 4]], [3, 1, [2]], [6, 1, [0, 4]], [8, 1, [2]], [10, 1, [0, 4]], [13, 1, [2]], [14, 2, [4]]],
       cl: [[0, 6, 12], [4, 8]], k: [0, 10], s: [12], k3: [0, 6, 10]
-    },
-    rock: {
-      beats: 4, swing: 0.5, w: ["square", "sawtooth", "triangle", "square"],
-      mel: [[[0, 4], [4, 2], [6, 2], [8, 4], [12, 4]], [[0, 2], [2, 2], [4, 2], [6, 6], [12, 2], [14, 2]],
-        [[0, 8], [8, 4], [12, 4]], [[0, 4], [4, 4], [8, 8]]],
-      bass: every(16, 2).map(function (s) { return [s, 2, s >= 12 ? 4 : 0]; }),
-      comp: [[0, 3, [0, 4]], [3, 3, [0, 4]], [6, 2, [0, 4]], [8, 3, [0, 4]], [11, 3, [0, 4]], [14, 2, [0, 4]]],
-      k: [0, 6, 8], s: [4, 12], k3: [0, 6, 8, 10], oh: [14]
-    },
-    blues: {
-      beats: 4, swing: 0.67, w: ["square", "triangle", "triangle", "sine"],
-      mel: [[[0, 4], [4, 2], [6, 2], [8, 6], [14, 2]], [[2, 2], [4, 4], [8, 2], [10, 2], [12, 4]],
-        [[0, 2], [2, 2], [4, 2], [6, 10]], [[0, 4], [4, 12]]],
-      bass: [[0, 2, 0], [2, 2, 2], [4, 2, 4], [6, 2, 5], [8, 2, 6], [10, 2, 5], [12, 2, 4], [14, 2, 2]],
-      comp: [[2, 2, [2, 6]], [6, 2, [2, 6]], [10, 2, [2, 6]], [14, 2, [2, 6]]],
-      k: [0, 8], s: [4, 12], h16: every(16, 2)
-    },
-    disko: {
-      beats: 4, swing: 0.5, w: ["triangle", "square", "square", "sine"],
-      mel: [[[0, 2], [2, 2], [4, 2], [6, 2], [8, 6], [14, 2]], [[0, 6], [6, 2], [8, 2], [10, 2], [12, 4]],
-        [[2, 2], [4, 2], [6, 2], [8, 8]], [[0, 4], [4, 12]]],
-      bass: every(16, 2).map(function (s) { return [s, 1, s % 4 ? 7 : 0]; }),
-      comp: [[0, 2, [2, 4]], [3, 2, [2, 4]], [8, 2, [2, 4]], [11, 2, [2, 4]]],
-      k0: [0, 4, 8, 12], k: [0, 4, 8, 12], s: [4, 12], oh: [2, 6, 10, 14]
     }
   };
 
-  // Bölüm sırası: komşu bölümler stil, tempo ve dizi bakımından uzak; sonraki bölümler biraz daha hızlı.
-  // harm: bas ve eşliğin dizisi (yoksa mode)
+  // Sahneler grades.js BGS sırasıyla: p. bölümün sahnesi SCENES[p % 8]; stil sahneden gelir
+  var SCENES = ["orman", "sehir", "bulut", "deniz", "col", "kar", "gunbatimi", "gece"];
+  var SCENE_STYLE = { orman: "macera", sehir: "funk", bulut: "hava", deniz: "dalga", col: "western", kar: "kis",
+    gunbatimi: "latin", gece: "gizem" };
+  // Bölüm sırası (p): [tempo, dizi, kök, akor dizisi]. Komşu bölümler tempo (>= 12) ve dizi bakımından uzak;
+  // aynı sahne her 8 bölümde başka tempo, dizi ve kökle gelir; sonraki bölümler biraz daha hızlı.
   var LVL = [
-    ["mars", 112, "major", 60, 0],          ["balad", 88, "aeolian", 57, 2],
-    ["chip", 132, "lydian", 62, 4],         ["reggae", 90, "dorian", 55, 5],
-    ["polka", 140, "major", 65, 1],         ["swing", 118, "mixo", 63, 6],
-    ["latin", 104, "harmMinor", 64, 3],     ["rock", 136, "pentaMinor", 57, 2],
-    ["blues", 96, "blues", 60, 7],          ["disko", 124, "dorian", 62, 5],
-    ["balad", 94, "lydian", 65, 4],         ["chip", 146, "major", 67, 0],
-    ["latin", 110, "aeolian", 59, 2],       ["mars", 128, "mixo", 58, 6],
-    ["reggae", 96, "aeolian", 64, 2],       ["rock", 142, "harmMinor", 61, 3],
-    ["swing", 126, "dorian", 60, 5],        ["polka", 150, "harmMinor", 62, 3],
-    ["blues", 108, "blues", 57, 7],         ["disko", 132, "mixo", 64, 6]
+    [120, "major", 60, 0],      [104, "dorian", 62, 5],     [116, "lydian", 65, 4],     [86, "penta", 60, 1],
+    [140, "mixo", 62, 6],       [108, "major", 67, 1],      [122, "dorian", 57, 5],     [90, "harmMinor", 57, 3],
+    [128, "mixo", 58, 6],       [110, "blues", 60, 7],      [124, "penta", 67, 0],      [88, "major", 62, 1],
+    [148, "harmMinor", 59, 3],  [114, "lydian", 64, 4],     [128, "harmMinor", 62, 3],  [96, "aeolian", 55, 2],
+    [136, "dorian", 62, 5],     [116, "mixo", 63, 6],       [130, "major", 65, 1],      [94, "dorian", 57, 5],
+    [156, "major", 64, 8],      [120, "aeolian", 60, 2],    [134, "mixo", 60, 6],       [102, "pentaMinor", 58, 2],
+    [144, "aeolian", 64, 2]
   ];
   var PROGS = [
     [0, 3, 4, 0, 5, 3, 4, 0],   // 0 majör
@@ -145,13 +140,15 @@
     [0, 1, 0, 1, 5, 1, 4, 0],   // 4 lidyen
     [0, 3, 0, 3, 0, 6, 3, 0],   // 5 doryen
     [0, 6, 3, 0, 0, 6, 3, 0],   // 6 miksolidyen
-    [0, 3, 0, 0, 3, 3, 0, 4]    // 7 blues
+    [0, 3, 0, 0, 3, 3, 0, 4],   // 7 blues
+    [0, 3, 0, 4, 0, 3, 4, 0]    // 8 kır (I IV I V)
   ];
   var HARM = { pentaMinor: "aeolian", blues: "mixo", penta: "major" };
   LVL.forEach(function (r, i) {
+    var scene = SCENES[i % SCENES.length];
     TRACKS["lvl" + i] = {
-      style: r[0], bpm: r[1], mode: r[2], harm: HARM[r[2]] || r[2], root: r[3],
-      prog: PROGS[r[4]], seed: 211 + i * 37
+      style: SCENE_STYLE[scene], amb: scene, bpm: r[0], mode: r[1], harm: HARM[r[1]] || r[1], root: r[2],
+      prog: PROGS[r[3]], seed: 211 + i * 37
     };
   });
 
@@ -353,7 +350,14 @@
     comp: { vol: 0.08, len: 0.7 },
     ctr:  { vol: 0.10, len: 0.95 }
   };
-  var WAVE_GAIN = { sine: 1, triangle: 1, square: 0.45, sawtooth: 0.4 };
+  var WAVE_GAIN = { sine: 1, triangle: 1, square: 0.45, sawtooth: 0.4, bell: 0.85 };
+  // Çan dalgası bağlam başına bir kez kurulur: temel + 3., 4. ve 6. kısmi
+  function bellWave(ac) {
+    if (ac.__kkBell) return ac.__kkBell;
+    var re = new Float32Array([0, 0, 0, 0, 0, 0, 0]), im = new Float32Array([0, 1, 0, 0.32, 0.38, 0, 0.14]);
+    ac.__kkBell = ac.createPeriodicWave(re, im);
+    return ac.__kkBell;
+  }
   var DRUMS = {
     kick:  { len: 0.25 }, snare: { len: 0.2 }, hat: { len: 0.05 },
     ohat:  { len: 0.25 }, crash: { len: 1.0 }, clave: { len: 0.06 }
@@ -390,11 +394,15 @@
     }
     var v = STYLED[ev.k], osc = ac.createOscillator(), g = ac.createGain();
     var type = waves[ev.k] || "sine", vol = v.vol * (WAVE_GAIN[type] || 1);
-    var dur = Math.max(0.05, ev.d * stepDur * v.len);
-    osc.type = type;
+    var dur = Math.max(0.05, ev.d * stepDur * v.len), bell = type === "bell";
+    if (bell) {
+      // Çan: tek osilatör, kodla kurulan dalga (sinüs + yüksek kısmiler), hızlı sönüm
+      osc.setPeriodicWave(bellWave(ac));
+      dur = Math.max(0.3, Math.min(0.9, dur));
+    } else osc.type = type;
     osc.frequency.setValueAtTime(440 * Math.pow(2, (ev.m - 69) / 12), t);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.linearRampToValueAtTime(vol, t + (bell ? 0.004 : 0.012));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g);
     g.connect(dest);
@@ -411,6 +419,189 @@
   function playEvent(ac, dest, data, ev, t, sd) {
     if (data.styled) playStyled(ac, dest, ev, t + swingShift(ev.s, data.swing) * sd, sd, data.waves);
     else playNote(ac, dest, ev, t, sd, data.waves);
+  }
+
+  // ------------------------------------------------------------------
+  // Ortam sesi (yalnız lvl* parçaları; TRACKS.lvlN.amb = sahne). Müziğin altında, kendi kazancıyla (amb.bus).
+  // Sürekli katman: paylaşılan tek gürültü tamponu (bağlam başına bir kez, tohumlu) -> filtre -> kazanç -> amb.bus.
+  // Yavaş değişim (rüzgâr, dalga) LFO düğümü değil, tick içinde önceden zamanlanan kazanç / frekans rampalarıdır.
+  // Olay sesleri (kuş, martı, korna, cırcır) lookahead içinde seyrek zamanlanır; olay başına en çok 3 düğüm.
+  // n: [filtre, frekans, Q, kazanç], per: değişim süresi (sn), g: kazanç çarpanı aralığı, f: filtre frekansı aralığı,
+  // wave: dalga gibi kabarıp çekilir, ev: olay, every: iki olay arası (sn)
+  var AMB_VOLUME = 1;
+  var AMB = {
+    orman: { n: ["highpass", 2600, 0.5, 0.03], per: [3, 6], g: [0.35, 1], f: [2200, 3600], ev: "kus", every: [1.8, 5] },
+    sehir: { n: ["lowpass", 240, 0.7, 0.028], per: [3, 7], g: [0.55, 1], f: [170, 330], ev: "korna", every: [9, 18] },
+    bulut: { n: ["bandpass", 1500, 0.7, 0.036], per: [4, 8], g: [0.3, 1], f: [1000, 2000] },
+    deniz: { n: ["lowpass", 700, 0.5, 0.055], wave: true, per: [6, 9], g: [0.12, 1], f: [420, 1100], ev: "marti", every: [7, 14] },
+    col: { n: ["bandpass", 500, 0.9, 0.22], per: [2.5, 5], g: [0.2, 1], f: [300, 950] },
+    kar: { n: ["bandpass", 1100, 2, 0.09], per: [3, 6], g: [0.2, 1], f: [700, 1600] },
+    gunbatimi: null,
+    gece: { ev: "cirr", every: [0.8, 1.05] }
+  };
+
+  // Pembe gürültü (4 sn, döngü dikişi yumuşatılmış); bağlam başına bir kez
+  function noiseBuffer(ac) {
+    if (ac.__kkNoise) return ac.__kkNoise;
+    var sr = ac.sampleRate, n = Math.ceil(4 * sr), f = Math.ceil(0.2 * sr), rand = rng(13), d = new Float32Array(n + f);
+    var b0 = 0, b1 = 0, b2 = 0, sum = 0, i;
+    for (i = 0; i < n + f; i++) {
+      var w = rand() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913;
+      d[i] = b0 + b1 + b2 + w * 0.1848;
+    }
+    for (i = 0; i < f; i++) d[i] = d[i] * (i / f) + d[n + i] * (1 - i / f);
+    for (i = 0; i < n; i++) sum += d[i] * d[i];
+    var k = 0.3 / Math.sqrt(sum / n), buf = ac.createBuffer(1, n, sr), c = buf.getChannelData(0);
+    for (i = 0; i < n; i++) c[i] = d[i] * k;
+    ac.__kkNoise = buf;
+    return buf;
+  }
+
+  // Olay sesleri: (ac, hedef, zaman, rastgele) -> [düğüm sayısı, süre]
+  var AMB_EVENTS = {
+    // Kuş: 2-5 kısa, yukarı süpürülen sinüs cıvıltısı
+    kus: function (ac, dest, t, r) {
+      var o = ac.createOscillator(), g = ac.createGain(), n = 2 + Math.floor(r() * 4), f0 = 2600 + r() * 1600, x = t;
+      o.type = "sine";
+      g.gain.setValueAtTime(0, t);
+      for (var i = 0; i < n; i++) {
+        var d = 0.05 + r() * 0.05;
+        o.frequency.setValueAtTime(f0 * (0.9 + r() * 0.2), x);
+        o.frequency.exponentialRampToValueAtTime(f0 * (1.3 + r() * 0.4), x + d);
+        g.gain.setValueAtTime(0, x);
+        g.gain.linearRampToValueAtTime(0.012, x + 0.01);
+        g.gain.linearRampToValueAtTime(0, x + d);
+        x += d + 0.04 + r() * 0.08;
+      }
+      o.connect(g); g.connect(dest); o.start(t); o.stop(x + 0.02);
+      return [2, x + 0.02 - t];
+    },
+    // Martı: 2-3 "kii-yu" (yükselip inen üçgen dalga)
+    marti: function (ac, dest, t, r) {
+      var o = ac.createOscillator(), g = ac.createGain(), n = 2 + Math.floor(r() * 2), f0 = 1150 + r() * 250, x = t;
+      o.type = "triangle";
+      g.gain.setValueAtTime(0, t);
+      for (var i = 0; i < n; i++) {
+        o.frequency.setValueAtTime(f0, x);
+        o.frequency.exponentialRampToValueAtTime(f0 * 1.65, x + 0.05);
+        o.frequency.exponentialRampToValueAtTime(f0 * 0.85, x + 0.32);
+        g.gain.setValueAtTime(0, x);
+        g.gain.linearRampToValueAtTime(0.014, x + 0.03);
+        g.gain.linearRampToValueAtTime(0, x + 0.32);
+        x += 0.42 + r() * 0.1;
+      }
+      o.connect(g); g.connect(dest); o.start(t); o.stop(x);
+      return [2, x - t];
+    },
+    // Uzak korna: iki tonlu kısa "dıt-dat", alçak geçiren filtreyle boğuk
+    korna: function (ac, dest, t, r) {
+      var o = ac.createOscillator(), fl = ac.createBiquadFilter(), g = ac.createGain(), f1 = 360 + r() * 60;
+      o.type = "square";
+      fl.type = "lowpass"; fl.frequency.setValueAtTime(800, t);
+      o.frequency.setValueAtTime(f1, t);
+      o.frequency.setValueAtTime(f1 * 1.26, t + 0.22);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.008, t + 0.02);
+      g.gain.setValueAtTime(0.008, t + 0.16);
+      g.gain.linearRampToValueAtTime(0, t + 0.19);
+      g.gain.linearRampToValueAtTime(0.008, t + 0.24);
+      g.gain.setValueAtTime(0.008, t + 0.44);
+      g.gain.linearRampToValueAtTime(0, t + 0.5);
+      o.connect(fl); fl.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.52);
+      return [3, 0.52];
+    },
+    // Cırcır böceği: yüksek sinüste 3-4 kısa titreşim darbesi
+    cirr: function (ac, dest, t, r) {
+      var o = ac.createOscillator(), g = ac.createGain(), n = 3 + Math.floor(r() * 2), x = t;
+      o.type = "sine";
+      o.frequency.setValueAtTime(4300 + r() * 500, t);
+      g.gain.setValueAtTime(0, t);
+      for (var i = 0; i < n; i++) {
+        g.gain.setValueAtTime(0, x);
+        g.gain.linearRampToValueAtTime(0.009, x + 0.008);
+        g.gain.linearRampToValueAtTime(0, x + 0.022);
+        x += 0.045;
+      }
+      o.connect(g); g.connect(dest); o.start(t); o.stop(x);
+      return [2, x - t];
+    }
+  };
+
+  // Ortam katmanını başlatır. fade: canlı çalmada yavaşça açılır
+  function ambStart(ac, dest, scene, seed, t, fade) {
+    var c = AMB[scene] || null, rand = rng(seed);
+    var a = { scene: scene, cfg: c, ac: ac, rand: rand, bus: ac.createGain(), src: null, filt: null, g: null, cont: 1,
+      evs: [], peak: 1, events: 0, nMod: t, nEv: t + 0.8 + rand() * 1.5 };
+    if (fade) {
+      a.bus.gain.setValueAtTime(0.0001, t);
+      a.bus.gain.linearRampToValueAtTime(AMB_VOLUME, t + 2);
+    } else a.bus.gain.setValueAtTime(AMB_VOLUME, t);
+    a.bus.connect(dest);
+    if (c && c.n) {
+      var buf = noiseBuffer(ac);
+      a.src = ac.createBufferSource(); a.src.buffer = buf; a.src.loop = true;
+      a.filt = ac.createBiquadFilter(); a.filt.type = c.n[0]; a.filt.Q.value = c.n[2];
+      a.filt.frequency.setValueAtTime(c.n[1], t);
+      a.g = ac.createGain(); a.g.gain.setValueAtTime(c.n[3] * c.g[0], t);
+      a.src.connect(a.filt); a.filt.connect(a.g); a.g.connect(a.bus);
+      a.src.start(t, rand() * buf.duration);
+      a.cont += 3;
+    }
+    a.peak = a.cont;
+    return a;
+  }
+  // until zamanına kadar rampaları ve olayları zamanlar
+  function ambTick(a, until) {
+    var c = a.cfg;
+    if (!c) return;
+    while (a.g && a.nMod < until) {
+      var p = c.per[0] + a.rand() * (c.per[1] - c.per[0]), lo = c.n[3] * c.g[0];
+      if (c.wave) {
+        // Dalga: %45'te kabarır, sonra çekilir
+        a.g.gain.linearRampToValueAtTime(c.n[3] * c.g[1] * (0.7 + 0.3 * a.rand()), a.nMod + p * 0.45);
+        a.g.gain.linearRampToValueAtTime(lo, a.nMod + p);
+        a.filt.frequency.linearRampToValueAtTime(c.f[1], a.nMod + p * 0.45);
+        a.filt.frequency.linearRampToValueAtTime(c.f[0], a.nMod + p);
+      } else {
+        // Rüzgâr / uğultu: güç ve parlaklık birlikte (esinti)
+        var r = a.rand();
+        a.g.gain.linearRampToValueAtTime(lo + r * (c.n[3] * c.g[1] - lo), a.nMod + p);
+        a.filt.frequency.linearRampToValueAtTime(c.f[0] + r * (c.f[1] - c.f[0]), a.nMod + p);
+      }
+      a.nMod += p;
+    }
+    while (c.ev && a.nEv < until) {
+      var e = AMB_EVENTS[c.ev](a.ac, a.bus, a.nEv, a.rand), t0 = a.nEv, now = a.cont + e[0];
+      a.evs = a.evs.filter(function (x) { return x[1] > t0; });
+      a.evs.forEach(function (x) { now += x[2]; });
+      a.evs.push([t0, t0 + e[1], e[0]]);
+      if (now > a.peak) a.peak = now;
+      a.events++;
+      a.nEv += c.every[0] + a.rand() * (c.every[1] - c.every[0]);
+    }
+  }
+  // Şu an çalan ortam düğümü sayısı (sürekli katman + süren olaylar)
+  function ambNodes(a) {
+    var t = a.ac.currentTime, n = a.cont;
+    a.evs.forEach(function (x) { if (x[0] <= t && x[1] > t) n += x[2]; });
+    return n;
+  }
+
+  var amb = null;       // çalan ortam katmanı
+  function ambStop() {
+    if (!amb) return;
+    var a = amb;
+    amb = null;
+    try {
+      var now = a.ac.currentTime;
+      a.bus.gain.cancelScheduledValues(now);
+      a.bus.gain.setTargetAtTime(0, now, 0.1);
+    } catch (e) { /* yok say */ }
+    window.setTimeout(function () {
+      try { if (a.src) a.src.stop(); } catch (e) { /* yok say */ }
+      try { a.bus.disconnect(); } catch (e) { /* yok say */ }
+    }, 700);
   }
 
   // ------------------------------------------------------------------
@@ -434,6 +625,7 @@
 
   function halt() {
     playing = null;
+    ambStop();
     if (!bus) return;
     var b = bus;
     bus = null;
@@ -447,7 +639,7 @@
 
   function tick() {
     try {
-      if (!wanted()) { if (playing) halt(); return; }
+      if (!wanted()) { if (playing || amb) halt(); return; }
       var out = window.Sound.output(false);   // bağlam yoksa oluşturmaz (ilk dokunuş beklenir)
       if (!out || out.ctx.state !== "running") return;
       var ac = out.ctx, now = ac.currentTime;
@@ -462,6 +654,9 @@
         starts++;
         playing = { name: current, data: data, level: data.styled ? density : 0, idx: 0, step: 0, time: now + 0.1,
           ducked: false, tp: tempo };
+        // Ortam sesi: yalnız sahnesi olan (lvl*) parçalarda, parçayla birlikte başlar ve durur
+        var tr = TRACKS[current];
+        if (tr.amb) amb = ambStart(ac, out.master, tr.amb, tr.seed + 5, now + 0.1, true);
       }
       // Konuşma sırasında müzik kısılır
       var duck = Date.now() < duckUntil;
@@ -469,6 +664,15 @@
         playing.ducked = duck;
         bus.gain.cancelScheduledValues(now);
         bus.gain.setTargetAtTime(duck ? VOLUME * 0.22 : VOLUME, now, 0.12);
+        if (amb) {
+          amb.bus.gain.cancelScheduledValues(now);
+          amb.bus.gain.setTargetAtTime(duck ? AMB_VOLUME * 0.25 : AMB_VOLUME, now, 0.12);
+        }
+      }
+      if (amb) {
+        if (amb.nMod < now - 1) amb.nMod = now + 0.05;   // uzun duraklama sonrası birikeni atla
+        if (amb.nEv < now - 1) amb.nEv = now + 0.5;
+        ambTick(amb, now + LOOKAHEAD);
       }
       // Tempo hedefe her adımda yaklaşır (~1 sn): hızlanma yumuşak duyulur
       playing.tp += (tempo - playing.tp) * 0.2;
@@ -522,25 +726,40 @@
     tracks: Object.keys(TRACKS),
     // Bu adda parça var mı (ör. 4. sınıf bölümünün music alanı)
     has: function (name) { return !!(name && Object.prototype.hasOwnProperty.call(TRACKS, name)); },
-    // Parçanın özeti: { stil, bpm, dizi, kok, sure } (stil yalnız lvl* parçalarında; sure: 1 kat hızda döngü, sn)
+    // Parçanın özeti: { stil, bpm, dizi, kok, sure, amb } (stil ve amb yalnız lvl* parçalarında, öbürlerinde null;
+    // amb: ortam sesinin sahnesi; sure: 1 kat hızda döngü, sn)
     info: function (name) {
       var tr = TRACKS[name];
       if (!tr) return null;
       var d = compose(name, 0);
-      return { stil: tr.style || null, bpm: tr.bpm, dizi: tr.mode, kok: tr.root, sure: d.steps * 60 / (d.bpm * d.spb) };
+      return { stil: tr.style || null, bpm: tr.bpm, dizi: tr.mode, kok: tr.root, sure: d.steps * 60 / (d.bpm * d.spb),
+        amb: tr.amb || null };
     },
-    // Test için: çalan parçanın durumu; baslatma her yeni başlatmada artar (yoğunluk geçişinde artmaz)
+    // Test için: çalan parçanın durumu; baslatma her yeni başlatmada artar (yoğunluk geçişinde artmaz).
+    // ortam: çalan ortam sahnesi; ortamDugum: şu an çalan ortam düğümü; ortamEnCok: eşzamanlı en çok; ortamDuzey: kazanç
     durum: function () {
       return { ad: playing ? playing.name : null, yogunluk: playing ? playing.level : null,
-        adim: playing ? playing.step : null, hiz: playing ? playing.tp : null, baslatma: starts };
+        adim: playing ? playing.step : null, hiz: playing ? playing.tp : null, baslatma: starts,
+        ortam: amb ? amb.scene : null, ortamDugum: amb ? ambNodes(amb) : 0, ortamEnCok: amb ? amb.peak : 0,
+        ortamDuzey: amb ? amb.bus.gain.value : 0 };
     },
 
-    // Test için: parçayı verilen (çevrimdışı) bağlama yazar, süreyi döndürür
-    renderTo: function (ac, dest, name, level) {
+    // Test için: parçayı verilen (çevrimdışı) bağlama yazar, süreyi döndürür (ortam sesi yazmaz).
+    // until (sn, isteğe bağlı): bu zamandan sonra başlayan olaylar yazılmaz (kısa çizimde düğüm kurulmasın)
+    renderTo: function (ac, dest, name, level, until) {
       var d = compose(name, level), sd = 60 / (d.bpm * d.spb);
-      d.events.forEach(function (ev) { playEvent(ac, dest, d, ev, ev.s * sd, sd); });
+      d.events.forEach(function (ev) { if (!(until > 0) || ev.s * sd < until) playEvent(ac, dest, d, ev, ev.s * sd, sd); });
       return d.steps * sd;
-    }
+    },
+    // Test için: sahnenin ortam sesini verilen (çevrimdışı) bağlama sure saniye yazar.
+    // Dönüş: { dugum: eşzamanlı en çok düğüm, olay: olay sesi sayısı } | null (sahne tanınmazsa)
+    ortamTo: function (ac, dest, scene, sure) {
+      if (!Object.prototype.hasOwnProperty.call(AMB, scene)) return null;
+      var a = ambStart(ac, dest, scene, 5 + SCENES.indexOf(scene) * 31, 0, false);
+      ambTick(a, sure);
+      return { dugum: a.peak, olay: a.events };
+    },
+    sahneler: SCENES.slice()
   };
 
   document.addEventListener("visibilitychange", tick);
