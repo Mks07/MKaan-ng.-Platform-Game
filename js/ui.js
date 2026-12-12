@@ -20,7 +20,8 @@
     speech: 'screen-speech',
     talk: 'screen-talk',
     feedback: 'screen-feedback',
-    fightsel: 'screen-fightsel'
+    fightsel: 'screen-fightsel',
+    dolap: 'screen-dolap'
   };
   var lastReport = null; // CSV için son rapor verisi: [{ grade, label, levels, rows }]
   var lastFeedback = []; // raporun öneriler sekmesi: [{ date, name, grade, level, text }]
@@ -233,6 +234,15 @@
     bind('map-back', 'onMapBack');
     bind('map-fight', 'onFightOpen');
     bind('fightsel-back', 'onFightBack');
+    bind('map-dolap', 'onDolapOpen');
+    bind('dolap-back', 'onDolapClose');
+    var dl = $('dolap-liste');
+    if (dl) dl.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.dolap-esya') : null;
+      if (b) fire('onDolapSec', b.getAttribute('data-id')); // kilitli de gider: yalnız okunur
+    });
+    if (dl) dl.addEventListener('scroll', dolapDevam);
+    if (window.Ekran) window.Ekran.onChange(dolapDevam);
     var fg = $('fightsel-grid');
     if (fg) fg.addEventListener('click', function (e) {
       var card = e.target && e.target.closest ? e.target.closest('.level-card') : null;
@@ -643,11 +653,19 @@
     }
   }
 
-  // note: kullanıcı adının yanında kısa bilgi (ör. bugün kalan süre); opts.fight: Kelime Canavarı butonu
+  // note: kullanıcı adının yanında kısa bilgi (ör. bugün kalan süre); opts.fight: Kelime Canavarı butonu;
+  // opts.dolap: { acik, toplam } "Dolabım" butonu (4. sınıf); yoksa gizli
   function showMap(save, userName, gradeLabel, note, opts) {
     save = save || {};
     var fr = $('map-fight-row');
-    if (fr) fr.classList.toggle('hidden', !(opts && opts.fight));
+    var dv = (opts && opts.dolap) || null, fb = $('map-fight'), db = $('map-dolap');
+    if (fr) fr.classList.toggle('hidden', !(opts && (opts.fight || dv)));
+    if (fb) fb.classList.toggle('hidden', !(opts && opts.fight));
+    if (db) {
+      db.classList.toggle('hidden', !dv);
+      db.textContent = '🎒 Dolabım ';
+      if (dv) db.appendChild(el('span', 'dolap-say', dv.acik + '/' + dv.toplam));
+    }
     setPlaying(false);
     showHUD(false);
     var mu = $('map-user');
@@ -917,6 +935,141 @@
     showScreen('fightsel');
   }
 
+  // ---------- Dolabım (4. sınıf) ----------
+  // Kartlar showDolap'ta bir kez kurulur; updateDolap yalnız durumlarını değiştirir (kaydırma yeri ve odak korunur).
+  // Yüz, boyun ve ayakta birer eşya var: yan yana dursunlar diye art ardadır.
+  var DOLAP_YUVA = [['bas', 'Baş'], ['yuz', 'Yüz'], ['boyun', 'Boyun'], ['ayak', 'Ayak'], ['sirt', 'Sırt'], ['hayvan', 'Evcil hayvan']];
+  // Kart resmi: karakterin hangi noktası ortada (ayak tabanına göre) ve kaç kat büyük
+  var DOLAP_KART = {
+    bas: [0, -47, 2.5], 'wizard-hat': [0, -56, 1.75], yuz: [2, -37, 2.9], boyun: [0, -27, 2.9], ayak: [0, -8, 3.4], sirt: [-3, -18, 2.35],
+    hayvan: [0, -16, 2.5], rabbit: [0, -20, 2.2], parrot: [0, -13, 2.3]
+  };
+  var dolap = null; // { secim, yildiz, hepsi, avatar, kart: { id: { b, durum } }, t, sevin }
+
+  // Karakteri kıyafetiyle çizer; ayak ortası (0, 0)
+  function dolapKarakter(ctx, avatar, secim, t) {
+    var p = new window.Entities.Player(0, 0);
+    p.x = -p.w / 2; p.y = -p.h;
+    p.onGround = true;
+    p.anim = t;
+    p.avatar = avatar || null;
+    window.Kiyafet.giydir(p, secim);
+    p.draw(ctx, true);
+  }
+  function dolapHayvan(ctx, tur, t, poz, pozT) {
+    if (window.Hayvan && window.Hayvan._figur) window.Hayvan._figur(ctx, tur, { poz: poz, pozT: pozT, t: t, yol: 0, vy: 0, yon: -1 });
+  }
+
+  function dolapKartCiz(cv, e, avatar) {
+    var ctx = cv.getContext('2d'), m = DOLAP_KART[e.id] || DOLAP_KART[e.yuva], s = {};
+    s[e.yuva] = e.id;
+    ctx.save();
+    ctx.translate(cv.width / 2, cv.height / 2);
+    ctx.scale(m[2], m[2]);
+    ctx.translate(-m[0], -m[1]);
+    try {
+      if (e.yuva === 'hayvan') dolapHayvan(ctx, e.id, 0.4, 'dur', 0);
+      else dolapKarakter(ctx, avatar && avatar.pixels ? null : avatar, s, 0); // piksel avatar kıyafet göstermez
+    } catch (er) { console.error(TAG + ' dolap kartı çizilemedi (' + e.id + '):', er); }
+    ctx.restore();
+  }
+
+  // Önizleme; Game.render her karede çağırır. t: saniye
+  function drawDolap(t) {
+    if (!dolap || currentScreen !== 'dolap' || dolap.hata) return;
+    var cv = $('dolap-onizleme'), ctx = cv && cv.getContext('2d');
+    if (!ctx) return;
+    dolap.t = t = t || 0;
+    var h = dolap.secim.hayvan, YER = 364, K = 4.3, px = h ? 112 : 150;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.save();
+    try {
+      ctx.fillStyle = '#bfe3a8';
+      ctx.beginPath(); ctx.ellipse(150, YER + 4, 142, 26, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.translate(px, YER); ctx.scale(K, K);
+      dolapKarakter(ctx, dolap.avatar, dolap.secim, t);
+      ctx.restore();
+      if (h) {
+        if (dolap.sevin === true) dolap.sevin = t; // yeni takıldı: 1 sn sevinir
+        var gecen = dolap.sevin == null ? 9 : t - dolap.sevin, sev = gecen >= 0 && gecen < 1;
+        ctx.translate(230, YER + 8 - (h === 'parrot' ? 112 : 0)); ctx.scale(2.75, 2.75);
+        dolapHayvan(ctx, h, t, sev ? 'sevin' : 'dur', sev ? gecen : 0);
+      }
+    } catch (e) { // her karede yinelenmesin
+      dolap.hata = true;
+      console.error(TAG + ' dolap önizlemesi çizilemedi:', e);
+    }
+    ctx.restore();
+  }
+
+  // Listenin altında görünmeyen eşya varken ▼ işareti (.dolap-govde.devam)
+  function dolapDevam() {
+    var l = currentScreen === 'dolap' && $('dolap-liste');
+    if (l) l.parentNode.classList.toggle('devam', l.scrollTop + l.clientHeight < l.scrollHeight - 12);
+  }
+
+  // d: { secim, yildiz, enCok, avatar, hepsi } hepsi: Müzeyyen Hoca, bütün eşyalar açık
+  function showDolap(d) {
+    d = d || {};
+    setPlaying(false);
+    showHUD(false);
+    dolap = { secim: d.secim || {}, yildiz: 0, enCok: d.enCok, hepsi: false, avatar: d.avatar || null, kart: {}, t: 0, sevin: null };
+    var liste = $('dolap-liste');
+    if (liste) {
+      liste.innerHTML = '';
+      DOLAP_YUVA.forEach(function (y) {
+        var esyalar = window.Kiyafet.KATALOG.filter(function (e) { return e.yuva === y[0]; });
+        if (!esyalar.length || (y[0] === 'hayvan' && !window.Hayvan)) return;
+        var kutu = el('div', 'dolap-yuva' + (esyalar.length === 1 ? ' tek' : '')), sira = el('div', 'dolap-sira');
+        kutu.appendChild(el('h3', null, y[1]));
+        esyalar.forEach(function (e) {
+          var b = el('button', 'dolap-esya'), cv = el('canvas'), ad = el('span', 'd-ad');
+          b.type = 'button';
+          b.setAttribute('data-id', e.id);
+          cv.width = 144; cv.height = 112;
+          cv.setAttribute('aria-hidden', 'true');
+          dolapKartCiz(cv, e, dolap.avatar);
+          ad.appendChild(el('b', null, e.en));
+          ad.appendChild(document.createTextNode(' – ' + e.tr));
+          b.appendChild(cv);
+          b.appendChild(ad);
+          var durum = el('span', 'd-durum');
+          b.appendChild(durum);
+          dolap.kart[e.id] = { b: b, durum: durum, e: e };
+          sira.appendChild(b);
+        });
+        kutu.appendChild(sira);
+        liste.appendChild(kutu);
+      });
+    }
+    updateDolap(d);
+    showScreen('dolap');
+    if (liste) liste.scrollTop = 0;
+    dolapDevam();
+    drawDolap(0);
+  }
+
+  // d: { secim, yildiz, hepsi }
+  function updateDolap(d) {
+    if (!dolap) return;
+    d = d || {};
+    var eski = dolap.secim.hayvan;
+    dolap.secim = d.secim || {};
+    dolap.yildiz = d.yildiz || 0;
+    if (d.hepsi !== undefined) dolap.hepsi = !!d.hepsi;
+    if (dolap.secim.hayvan !== eski) dolap.sevin = dolap.secim.hayvan ? true : null;
+    var tot = $('dolap-total');
+    if (tot) tot.textContent = dolap.hepsi ? '🔓 Hepsi açık' : '★ ' + dolap.yildiz + (dolap.enCok ? ' / ' + dolap.enCok : '');
+    Object.keys(dolap.kart).forEach(function (id) {
+      var k = dolap.kart[id], e = k.e, acik = dolap.hepsi || window.Kiyafet.acik(id, dolap.yildiz);
+      var takili = acik && dolap.secim[e.yuva] === id;
+      k.b.setAttribute('aria-pressed', takili ? 'true' : 'false');
+      if (acik) k.b.removeAttribute('aria-disabled'); else k.b.setAttribute('aria-disabled', 'true'); // disabled değil: dokununca okunur
+      k.durum.textContent = !acik ? '⭐ ' + e.yildiz + ' yıldızda açılır' : takili ? '✓ Takılı' : 'Tak';
+    });
+  }
+
   // ---------- Öneri ve istek ----------
   var FB_MAX = 500;
   function updateFeedbackCount() {
@@ -1046,7 +1199,8 @@
   }
 
   // ---------- Bölüm sonu ----------
-  // d: { title, stars, score, timeBonus, best, words:[{en,tr,emoji}], hasNext, color, fx }
+  // d: { title, stars, score, timeBonus, best, words:[{en,tr,emoji}], hasNext, color, fx, yeni: [{en,tr}] }
+  // yeni: bu bölümle Dolabım'da açılan eşyalar (4. sınıf); yoksa satır gizli
   // fx: kutlama (4. sınıf, efektler açık). Yıldızlar Sound.star sesiyle aynı anda yere düşer, kelime kartları sırayla gelir.
   var END_FALL = 0.36;       // starDrop içinde yere değme anı (sn): 0.6 sn x %60
   var END_CARDS = 1.9;       // ilk kelime kartı (sn)
@@ -1122,6 +1276,12 @@
       if (extra.length) sc.appendChild(el('small', null, extra.join(' · ')));
     }
 
+    var yn = $('end-yeni'), yeni = d.yeni || [];
+    if (yn) {
+      yn.textContent = yeni.length ? '🎁 Yeni: ' + yeni.map(function (e) { return e.en + ' – ' + e.tr; }).join(', ') + '!' : '';
+      yn.classList.toggle('hidden', !yeni.length);
+    }
+
     var list = $('end-words');
     if (list) {
       list.innerHTML = '';
@@ -1157,6 +1317,7 @@
 
     var panel = document.querySelector('#screen-levelend .panel');
     if (panel && d.color) panel.style.borderColor = d.color;
+    if (panel) panel.classList.toggle('yeni', !!yeni.length); // alçak ekranda düğmelere yer açar
 
     showScreen('levelend');
   }
@@ -1210,6 +1371,9 @@
     setPlaying: setPlaying,
     setFightMode: setFightMode,
     showFightSelect: showFightSelect,
+    showDolap: showDolap,
+    updateDolap: updateDolap,
+    drawDolap: drawDolap,
     showError: showError,
     blurActive: blurActive,
     get currentScreen() { return currentScreen; }

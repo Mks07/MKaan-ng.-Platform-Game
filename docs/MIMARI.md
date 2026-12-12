@@ -39,6 +39,8 @@
 | 15b1a | `js/ates.js` | `Ates`; `World` (`populateMonsters`, `update`, `respawnPlayer`, `drawParticles`) ve `Enemy` / `Monster` `draw` sarmalar |
 | 15b2 | `js/vine.js` | `World` ve `Player` sarmalar, iki sınıfın bütün haritalarını uzatır |
 | 15b3 | `js/efekt.js` | `Efekt`; `World` (`drawBackground`, `draw`, `update`) sarmalar (4. sınıf; `docs/EFEKTLER.md`) |
+| 15b4 | `js/kiyafet.js` | `Kiyafet` (4. sınıf; `docs/KIYAFET-VE-HAYVAN.md`) |
+| 15b5 | `js/hayvan.js` | `Hayvan`; `World` (`update`, `updateEntering`, `respawnPlayer`, `drawPlayer`) sarmalar (4. sınıf) |
 | 15c | `js/telaffuz.js` | `Telaffuz` |
 | 15d | `js/fight.js` | `Fight` |
 | 16 | `js/ui.js` | `UI` |
@@ -51,6 +53,7 @@ yoksa oyun onlarsız sürer (okul yoksa bayrağa değmek bölümü bitirir).
 `js/arkaplan.js` ve `js/ates.js` yüklenirken `World` / `Entities`'i sarmalar: `js/entities.js`'ten sonra, `js/vine.js`'ten
 önce gelmelidir. Bölümde `bg` / `fire` alanı yoksa (5. sınıf) eski işleve dönerler (`docs/ARKAPLAN-VE-ATES.md`).
 `js/efekt.js` üçünden de sonra gelir; `REQUIRED` içinde değildir, yoksa oyun efektsiz sürer.
+`js/kiyafet.js` ve `js/hayvan.js` ondan sonra gelir; onlar da `REQUIRED` içinde değildir, yoksa oyun kıyafetsiz ve hayvansız sürer.
 
 ## Veri akışı
 

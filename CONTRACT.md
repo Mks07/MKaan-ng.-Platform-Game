@@ -34,6 +34,8 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `Arkaplan` | `js/arkaplan.js` (`World.prototype.drawBackground` sarmalar) |
 | `Ates` | `js/ates.js` (`World` ve `Enemy` / `Monster` işlevlerini sarmalar) |
 | `Efekt` | `js/efekt.js` (`World.prototype.drawBackground`, `draw`, `update` sarmalar) |
+| `Kiyafet` | `js/kiyafet.js` |
+| `Hayvan` | `js/hayvan.js` (`World.prototype.update`, `updateEntering`, `respawnPlayer`, `drawPlayer` sarmalar) |
 | `UI` | `js/ui.js` |
 | `Game` | `js/game.js` |
 
@@ -109,9 +111,11 @@ wrongWord(levelId, en)  rightWord(en)  reviewWords(levelId) -> [{ en, n, lv, t }
 markLogin()  setSound(bool)  reset()       loadUser(ad, sinif)  resetUser(ad, sinif)
 addPlayTime(saniye, "YYYY-AA-GG")  playedToday("YYYY-AA-GG", ad?, sinif?) -> saniye   // ad yoksa giriş yapan
 removeUser(ad, sinif)  listUsers(sinif) -> [ad]  mergeUser(ad, sinif, kayit)
+setDolap({ yuva: id }) -> kayit   // bütün seçimi yazar, {} hepsini çıkarır; nesne değilse kayıt değişmez
 kayit = { unlocked, stars, best, sound, say, konus, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin,
           epoch, dev: { cihaz: { plays, wins, mistakes, tries, falls } }, gun: { tarih, dev: { cihaz: saniye } },
-          yanlis: { en: { n: toplam yanlış, k: 1 tekrar bekliyor | 0, lv: bölüm id, t: ISO } } }   // en çok 30 kelime
+          yanlis: { en: { n: toplam yanlış, k: 1 tekrar bekliyor | 0, lv: bölüm id, t: ISO } },   // en çok 30 kelime
+          dolap: { s: { yuva: eşya id }, t: ISO | null } }   // takılanlar; t: son seçim, null: hiç seçilmedi
 // plays, wins, mistakes, tries, falls (bölüm -> çukura düşme): dev toplamı
 // say (telaffuz), konus (konuşma): { bölüm id: 2 söyleyerek / konuşarak | 1 dinleyerek }
 ```
@@ -123,6 +127,7 @@ kayit = { unlocked, stars, best, sound, say, konus, tries, falls, plays, wins, m
 ```
 Birlestir.defaults()  sanitize(kayit, cihaz)  merge(a, b, cihaz)  normName(ad)  idFor(ad, sinif) -> "4-..."
 Birlestir.playedOn(kayit, "YYYY-AA-GG") -> saniye   HOCA_NAME   isHoca(ad) -> bool
+Birlestir.nextDolapT(eskiT|null, simdiMs) -> ISO   // yeni dolap seçiminin tarihi; eskiT'den en az 1 ms büyük
 Bulut.enabled  sync(ad, sinif) -> Promise("ok"|"yok"|"bekliyor"|"cihaz")  flush()  pending()
 Bulut.login(ad, sinif) -> Promise({ status, error })   // 200 | 403 error "cihaz-sinir" | "ad-sinir" | 0 (kapalı ya da ulaşılamadı)
 Bulut.clearDevices(ad, sinif, sifre) -> Promise({ status })   deviceLabel() -> "Android telefon · Chrome"
@@ -209,6 +214,33 @@ kutla(yildiz)  tick(dt, world)  bitir(world?)   // bölüm sonu havai fişeği, 
 _tohum(n)  _say(world?) -> { hava, onPlan, konfeti, yazi, fisek, titreme }  _sarsinti(world?) -> { x, y }   // test için
 ```
 
+## Kiyafet, Hayvan
+
+Davranış: `docs/KIYAFET-VE-HAYVAN.md`.
+
+```
+Kiyafet.KATALOG = [{ id, yuva, en, tr, yildiz }]   // yuva: bas | yuz | boyun | sirt | ayak | hayvan; yildiz: gereken toplam yıldız
+secim = { yuva: id }              // takılı olmayan yuva yazılmaz; yalnız bellekte
+bul(id) -> eşya | null            tak(id) -> bool            cikar(yuva)
+sec(secim)                        // bütün seçimi değiştirir, geçersizi atar; sec({}) boşaltır
+secili() -> secim                 // kopya
+giydir(player, secim)             // player.kiyafet yazar (hayvan hariç)
+ciz(ctx, player, parca, govde, x, y, arka?)   // entities.js giy() çağırır; parca: sirtArka | ayak | sirtOn | boyun | yuz | bas; govde: insan | kus
+etiketPay(player) -> px           // ad etiketinin yukarı kayması
+YUVALAR = [yuva]
+acik(id, yildiz) -> bool          // bu toplam yıldızla açık mı
+suz(secim, yildiz) -> secim       // kopya; kilitli ve geçersiz eşyalar atılır
+yeniler(once, sonra) -> [eşya]    // once < yildiz <= sonra, katalog sırasıyla
+
+Hayvan.TURLER                     // cat dog rabbit parrot
+kur(world, tur|null)              // world.hayvan yazar; null, tanınmayan tür ya da level.bg yoksa null
+dogru(world)  yanlis(world)       // sevinme, üzülme
+goster(world, balon|null)         // yardım; her adımda çağrılabilir, null bitirir ya da askıya alır
+_durum(world) -> null | { tur, mod, poz, x, y, yon, alfa, yardim, balon, ekranDisi, aci, yerde, duvarda, iz, isin, dogru, yanlis }   // test için
+   // mod: takip | git | yardim | bekle | don | kapi;  poz: dur | kos | zipla | tirman | goster | sevin | uzul
+_figur(ctx, tur, { poz, pozT, t, yol, vy, yon })   // tek hayvan çizer; (0, 0) ayak ortası
+```
+
 `CONFIG` ek anahtarları (değerler `docs/HARITA-VE-FIZIK.md`): `LEVEL_TIME_4`, `LEVEL_TIME_4_FROM`, `LEVEL_TIME_4_EXTRA`, `LEVEL_TIME_4_STEP`, `LIVES_MID`, `LIVES_MID_FROM`, `LIVES_LATE`, `LIVES_LATE_FROM`, `FIRE_SPEED`, `FIRE_WARN`, `FIRE_LIFE`, `FIRE_MAX`.
 
 ## Ekran
@@ -241,7 +273,7 @@ DOM butonları: `btn-left`, `btn-right`, `btn-jump` (`btn-pause` UI'dadır).
 - `World`: `breakBrick` kırılan karonun karakterini (`=` / `M`) ya da `false` döndürür; `flagPoints()`, `addPopup(x, y, metin, renk)`, `startEntering(bayraktaDur)`, `stars`, `popups`, `bonusSigns`.
 - `Entities.makeAvatar(ad, tur)` avatar renklerini ve `hairStyle` döndürür.
 - `world.vine` (yoksa `null`): `state`, `spec` (`lv.vine`), `events` (Game okur: `sprout`, `arrive`, `fall`). `Player.climbing`.
-  Diğer: `name`, `avatar`, `invuln`, `onGround`, `jumpFromX`, `takeHit(kaynak)`.
+  Diğer: `name`, `avatar`, `kiyafet` (`{ yuva: id }`, hayvansız; yoksa `null` ya da tanımsız), `invuln`, `onGround`, `jumpFromX`, `takeHit(kaynak)`.
 - `Enemy` / `Monster`: `alive`, `squashed`, `squash()`, `name`, `palette`, `friendly`, `speed`;
   ateşçide (`js/ates.js`) `shooter`, `fireCd` (sonraki ateşe sn), `fireWarn` (> 0: uyarı sürüyor).
 - `WordBubble`: `text`, `word`, `state` (`idle`, `correct`, `gone`), `cooldown`, `highlight`,
@@ -256,6 +288,7 @@ World.fromLevel(level) -> world
 cols rows pixelWidth pixelHeight baseRow tiles spawn camera {x,y} time level
 player enemies bubbles platforms crumbles crumbleAt oneWay spikes flag school gates particles
 shots       // js/ates.js: uçan ateşler (Ates.Shot); yoksa tanımsız
+hayvan      // js/hayvan.js: evcil hayvanın iç durumu (dışarıdan Hayvan._durum ile oku); yoksa null ya da tanımsız
 entering    // null | { phase, t, k }; phase: flag walk dance(4. sınıf) in close
 _animDurum() -> { olcekX, olcekY, toz, durgun, kirpma, salla, dans, dansY }   // test için (docs/EFEKTLER.md)
 selectable  // vurgulu balon | null
@@ -283,7 +316,11 @@ snapCamera()  updateCamera(dt)  cameraTarget()  cameraTargetY()  maxCameraY()
 ```
 init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive()
 showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count })  showLoginError(tur, metin)
-showMap(kayit, ad, sinifAdi, not?, { fight }?)  showNews({ items: [metin], color })  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not, [{ date, name, grade, level, text }])
+showMap(kayit, ad, sinifAdi, not?, { fight, dolap: { acik, toplam } | null }?)   // dolap yoksa "Dolabım" düğmesi gizli
+showDolap({ secim, yildiz, enCok, avatar, hepsi? })   // hepsi: bütün eşyalar açık (Müzeyyen Hoca)
+updateDolap({ secim, yildiz, hepsi? })   // yalnız kartların durumu; kaydırma yeri korunur
+drawDolap(t)                      // önizleme; Game.render her karede çağırır, t: sn
+showNews({ items: [metin], color })  showReport([{ grade, label, levels, rows: [{ name, label, data, listed }] }], not, [{ date, name, grade, level, text }])
 showSpeech({ index, total, word, tr, emoji, mode, busy, msg, kind, offer, options, color, micWait })
 showTalk({ index, total, q, tr, mode: "mic"|"listen", busy, micWait, msg, kind: ""|"ok"|"bad", offer, options: [metin], mood: "idle"|"talk"|"happy"|"sad", color })
 showReportNote(metin)  setLoginBusy(bool, "admin"|"student")  showFeedback({ color })  showFeedbackError(metin)
@@ -294,20 +331,22 @@ updateHUD({ lives, maxLives, score, time|null, progress, stage, target })
    target = { key, kind: "ask"|"hint"|"flag", label, word, sub, emoji, text, say, sayLang } | null
    // say varsa (yalnız "ask") kutu 🔊 gösterir, dokununca Sound.speak(say, sayLang) okur
 showPause()
-showLevelEnd({ title?, stars, score, timeBonus, best, words, hasNext, color, fx? })   // fx: kutlama
+showLevelEnd({ title?, stars, score, timeBonus, best, words, hasNext, color, fx?, yeni?: [{ en, tr }] })   // fx: kutlama; yeni: dolapta açılan eşyalar
 showGameOver({ reason: "lives"|"time", color })
 setTouchEnabled(bool)  setPlaying(bool)
 ```
 
 `handlers`: `onFeedbackSend(metin)`, `onFeedbackSkip`, `onStudentLogin(ad, sifre)`, `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onNewsClose`, `onSpeechHear`, `onSpeechSlow`, `onSpeechMic`, `onSpeechFallback`, `onSpeechPick(i)`, `onTalkHear`, `onTalkMic`, `onTalkFallback`, `onTalkPick(i)`, `onTalkSay(i)`, `onAdminLoginOpen`, `onLoginBack`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
 `onResetStudent(ad, sinif)`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
-`onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
+`onDolapOpen`, `onDolapClose`, `onDolapSec(id)` (kilitli eşyada da gelir), `onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
 
 ## Game
 
 `boot()`, `startLevel(index)`, `pause()`, `resume()`, `closeTeacher()`, `closeNews()`, `closeFeedback()`, `removeOldNumbers()`, salt okunur `state` ve `run`.
 `run.streak` (art arda doğru; `streakLife`), `run.lifeGained` (bu denemede seriyle kazanılan can).
+`run.yardim` (evcil hayvanın yardımı; ilk yanlışa kadar tanımsız): `key` (`soruKey`), `bitti`, `gokte`.
 `run.talk` (konuşma aşaması açılınca): `items: [{ raw, x, q, tr, say, wrong }]`, `spare`, `i`, `wrong`, `silent`, `net`, `mode`, `offer`,
 `skipped`, `busy`, `msg`, `kind`, `options`, `mood`, `reading`, `readNo`, `micWait`, `next`, `finished`.
-`Game._test` içinde ayrıca `winLevel` (test).
+`Game._test` içinde ayrıca `winLevel`, `dogruBalon() -> balon | null`, `soruKey() -> metin`, `enterStudent(ad, sinif)`, `enterHoca(sinif)`, `logout()`,
+`showMap()`, `syncNow()`, `openDolap()`, `closeDolap()`, `dolapSec(id)` (test).
 Zorunlu API listesi `js/game.js` içinde `REQUIRED`; `boot` sırasında `checkContract` denetler.

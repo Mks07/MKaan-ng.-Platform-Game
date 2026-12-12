@@ -133,8 +133,24 @@
         </div>
         <div id="map-fight-row" class="map-fight-row hidden">
           <button id="map-fight" class="btn btn-orange" type="button">👊 Kelime Canavarı ile dövüş</button>
+          <button id="map-dolap" class="btn btn-blue" type="button">🎒 Dolabım</button>
         </div>
         <div id="map-grid" class="map-grid"></div>
+      </div>
+    </section>
+
+    <!-- Dolabım (4. sınıf): yıldızla açılan kıyafet ve evcil hayvanlar (UI.showDolap) -->
+    <section id="screen-dolap" class="screen hidden">
+      <div class="panel panel-wide panel-dolap">
+        <div class="panel-head">
+          <button id="dolap-back" class="btn btn-small btn-gray" type="button">◀ Harita</button>
+          <h2 class="panel-title">🎒 Dolabım</h2>
+          <span id="dolap-total" class="map-total"></span>
+        </div>
+        <div class="dolap-govde">
+          <canvas id="dolap-onizleme" class="dolap-onizleme" width="300" height="400" aria-hidden="true"></canvas>
+          <div id="dolap-liste" class="dolap-liste"></div>
+        </div>
       </div>
     </section>
 
@@ -321,6 +337,7 @@
         <h2 id="end-title" class="panel-title">Harika!</h2>
         <div id="end-stars" class="end-stars"></div>
         <p id="end-score" class="end-score"></p>
+        <p id="end-yeni" class="end-yeni hidden"></p>
         <h3 class="words-title">Bu bölümde öğrendiğin kelimeler</h3>
         <ul id="end-words" class="end-words"></ul>
         <div class="btn-row">
@@ -376,6 +393,8 @@
   <script src="js/ates.js"></script>
   <script src="js/vine.js"></script>
   <script src="js/efekt.js"></script>
+  <script src="js/kiyafet.js"></script>
+  <script src="js/hayvan.js"></script>
   <script src="js/telaffuz.js"></script>
   <script src="js/fight.js"></script>
   <script src="js/ui.js"></script>

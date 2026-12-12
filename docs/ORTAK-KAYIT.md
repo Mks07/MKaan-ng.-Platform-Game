@@ -10,7 +10,7 @@ oyun -> SaveData (cihaz, her zaman önce) -> Bulut.sync -> POST /api/kayit -> Up
 öğretmen girişi -> Bulut.report -> bütün kayıtlar -> cihazdakiyle birleşip raporda görünür
 ```
 
-- Eşitleme: öğrenci girişinde ve her deneme bitiminde (`syncNow`). Gönderilemeyen kayıt
+- Eşitleme: öğrenci girişinde, her deneme bitiminde ve seçim yapılan dolap kapanınca (`syncNow`). Gönderilemeyen kayıt
   `kelimeKosusu.bulut.bekleyen` içinde bekler; sayfa açılınca ya da internet gelince `flush` gönderir.
 - `file://` ile açılınca kapalıdır. Veritabanı bağlı değilse sunucu 503 döner, oyun yalnız cihazda kaydeder.
 - Projede ağ isteği yalnız `js/bulut.js` içindedir.
@@ -64,6 +64,14 @@ Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün c
 - Deneme, başarı, yanlış, bölüm başına düşme (`falls`): cihaz başına sayaç (`dev`); aynı kayıt iki kez gelse de şişmez, cihazlar toplanır.
 - Yanlış kelimeler (`yanlis`, `mergeWords`): kelimelerin birleşimi; aynı kelimede toplam yanlışın büyüğü, tekrar durumu (`k`) ve
   bölüm sonraki tarihli (`t`) kayıttan. Sonra 30 kelime sınırı uygulanır. Alanı olmayan eski kayıt öbürünün listesini bozmaz.
+- Dolap seçimi (`dolap`, `mergeDolap`): son yapılan seçim (`t`) **bütün** alınır, iki cihazın yuvaları karışmaz. Hepsini çıkarmak da bir seçimdir
+  ve kazanır; hiç seçim yapmamış kayıt (`t: null`) hep kaybeder. Tarih eşitse çok eşyalı olan, o da eşitse JSON metni büyük olan alınır:
+  sonuç geliş sırasına bağlı değildir.
+  - Yeni seçimin tarihi (`nextDolapT`) önceki tarihten en az 1 ms büyüktür: saati geri kalan cihazda yapılan seçim de geçerli olur.
+    2100 ve sonrası bozuk sayılır. Saati ileri olan cihazın seçimi, o seçimi görmüş bir cihazda yeniden seçim yapılana kadar üstün kalır.
+  - Eski istemci (açık kalmış sekme) `dolap`'sız kayıt gönderir: sunucudaki seçim korunur. Eski sunucu alanı düşürür: seçim cihazda kalır,
+    sunucu yenilenince sonraki eşitlemede gider. Yeni eşyayı tanımayan taraf yalnız onu atar, tarihi bırakır; eşit tarihte çok eşyalı kayıt
+    kazandığı için seçim geri gelir.
 - Sıfırlama `epoch` artırır; büyük epoch küçüğü geçersiz kılar (eski cihaz kaydı geri gelmez).
   Epoch'u yalnız öğretmen artırabilir (`limitEpoch`).
 
@@ -89,7 +97,7 @@ Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün c
 3. Yeniden yayınla (push ya da Redeploy).
 
 Site ve sunucu **birlikte** yayımlanır: `api/kayit.js` kayıt biçimini `js/birlestir.js`'ten `require` eder. Kayda yeni alan
-eklenince (ör. `konus`) eski sunucu onu `sanitize` ile düşürür; yalnız site güncellenirse alan veritabanına hiç yazılmaz.
+eklenince (ör. `konus`, `dolap`) eski sunucu onu `sanitize` ile düşürür; yalnız site güncellenirse alan veritabanına hiç yazılmaz.
 
 Redis anahtarları: `kk:kayit` (hash: kod -> JSON), `kk:cihaz` (hash: kod -> JSON cihaz listesi), `kk:cihaz-ad` (hash: cihaz kodu -> JSON öğrenci kodları), `kk:yanlis:<ip>` (yanlış şifre sayacı, 10 dk),
 `kk:oneri` (liste: en yeni 500 öneri, JSON `{ id, lv, t, d }`), `kk:oneri-ip:<ip>` (saatte en çok 30 öneri).

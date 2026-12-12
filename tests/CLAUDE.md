@@ -13,6 +13,9 @@ TEST_OUT=/yol bash tests/calistir.sh test        # başka çıktı klasörü
 4. sınıf: `shot4-<bölüm>-<sahne>`. Dik telefon (döndürülmüş): sona `-dik`, `WS=500,900`.
 Sahneler: login, map, news, report, teacher, card, talk, talklisten, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, pause, feedback, vinebrick, vinegrow, vineclimb, vinetop, vineleft, climbers, avatars, avatars5, avatar5oyun (ve `shot-1-menu`).
 Efekt sahneleri: `settings`, `shot4-1-senlik`, `shot4-1-levelend`, `shot4-1-dans`; hava: `shot4-1-ground` .. `shot4-8-ground`.
+Kıyafet ve hayvan sahneleri (hepsi `shot4-1-...`, ad etiketi "Deneme"): `kiyafet` / `kiyafetkus` (eşya x duruş; insan, kuş), `kiyafetbuyuk` (yakından, etiketli),
+`kiyafettirman` (arkadan), `kiyafetdans`, `hayvanlar` (tür x duruş), `hayvan` (oyun içi), `yardim`, `yardimuzak` (balon ekran dışında), `yardimcumle`.
+Dolap sahneleri (`shot4-1-...`, ad "Deneme"): `dolap` (34 yıldız, giyili), `dolapson` (75 yıldız, listenin sonu), `levelendyeni` (bölüm sonunda "Yeni: scarf"). "Dolabım" düğmeli harita: `fightmap`.
 Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi olabilir; projeye koyma.
 
 ## Çıktıyı okuma
@@ -26,6 +29,8 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `konsol hatalari: 0`.
 - `oyna4`: 4. sınıfın 25 bölümü (`oyna4 B1`..`B20`, `BZ1`..`BZ5`); `can=` `can gec` satırındaki `orta` bölümünden önce `LIVES`, ondan `LIVES_MID`,
   ilk bölümünden başlayarak `LIVES_LATE`; `BZk` bölüm 2k + 1'in canını alır.
+- `oyna4 hayvan`: aynı 25 bölüm kıyafet ve dönüşümlü hayvanla (`oynaHayvan`), arada çizilerek; sondaki `hayvan=tür/true`: hayvan ve kıyafet bölüm sonunda hâlâ yerinde.
+  Çizimi ya da güncellemesi hata veren hayvanı oyun kaldırır (`world.hayvan = null`): satır `hayvan=yok` olur.
 - `can sinifa gore`: 4. sınıf B4/B5/B10/B11/B20/BZ2/BZ5 ve 5. sınıf B11/B16 başlangıç canı ve HUD (`livesTests`).
 - `zor bolum` (`hardLevelTests`): eski kayıt kapanmaz (`eski=`), 2. bölüm geçilince Z1 açılır ama 3 açılmaz, "Sonraki" sırası `1>2>Z1>3`,
   `acilan=2,2,3` (zor bölüm `unlocked`'ı 22 değil 3 yapar), Z5 ve 11, `setLevelResult`'un `unlockTo` biçimleri (`kayit=2,2,3,3`),
@@ -91,6 +96,20 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   aynı tohum ve girdiyle efekt açık / kapalı 300 karede oyuncu aynı (`fizik=true`). `animTests` (`canlandirma`): iniş, toz, kırpma, el sallama, dans.
   `levelEndFxTests` (`bolum sonu`): yıldız gecikmesi, kartlar, fişek (`tuval=çizildi/atlayınca silindi`), ayar düğmesi.
   Çizimde ilerleyen durum için `step` yerine `stepR` kullanılır. Animasyonların görünümü sınanmaz.
+- `kiyafetTests` (`kiyafet` satırı): katalog, yuva, 10 eşya x 8 duruş x 2 gövde tuvali değiştirir. `Kiyafet.ciz` hatayı yuttuğu için `izliTuval` çağrıları izler:
+  `hata=a/b` a: tuval hatası ya da geçersiz sayı, b: yarıda kalan çizim (son işlem fill / stroke değil). Tuval özetleri yalnız aynı çalıştırmada karşılaştırılır.
+- `hayvanTests` (`hayvan` satırı): takip ve platform düz haritada, gerisi 4. sınıf 1. bölümde. `yardim=1/1/1`: üç aşamada gösterilen balon testin kendi hesabıyla aynı;
+  `ikinci=false`: ikinci yanlışta yardım yok; `askida`: gökyüzü / sarmaşık; `uzak`: balon ekran dışında. `false@101`: 0 olan sıradaki tür / durum kaldı.
+  İki testte `fizik`, `kural` (`tohumluOyna`): aynı tohum ve girdiyle eşya var / yok 300 karede oyuncu, kamera, can, puan, süre, hata ve Math.random sırası aynı.
+- `dolapTests`: Dolabım; gerçek düğmelere tıklar, uydurma adlarla (`DENEME BİR`). Sonuç satırları:
+  - `dolap birlestir`: `katalog` `Birlestir` ile `Kiyafet.KATALOG` aynı 14 eşya (testte elle yazılı; yeni eşyada güncelle), `esit` aynı tarihte sıradan bağımsız, `bosaltma` hepsini çıkarma kazanır, `saat` geri kalan saat.
+  - `dolap ekran`: `kilitli=14/0` 0 ve 75 yıldızda; `kilitli tik` takılmaz ve yazılmaz / yine okunur; `kapat` P ile haritaya.
+  - `dolap giris`: `baska` çıkış yapılmadan öğrenci değişince, kullanıcı değiştiği anda bile önceki seçim yok; `kilitli kayit` takılmaz ama kayıttan silinmez; `bolumde` oyuncuda / hayvanda.
+  - `dolap sonu`: `iki` elle iki eşya, `canavar` aynı ekranı kullanan dövüş sonunda bildirim yok, `en cok` bir bölümle açılabilen eşya sayısı,
+    `sigar` 740x360 / 640x320'de üç düğme ve bildirim panelin içinde (her eşyanın adıyla; `innerWidth` / `innerHeight` geçici değişir).
+  - `dovuste hayvan`: dövüşte `Hayvan.kur` ve bölüm dünyasının çizimi çağrılmaz, `Game.run` null.
+- `dolapServerTest` (`dolap sunucu`): gerçek `api/kayit.js`; öteki cihaz kodsuz `sync` isteğidir. `eski istemci` alanı göndermez, `eski sunucu` döndürmez: seçim kalır.
+  `haritada` / `dolapta` hemen, `oyunda` haritaya dönünce uygulanır. Uydurma ad, sunucunun önbelleğine (`cache.ids`) eklenip silinir.
 - `hocaTests`: Müzeyyen Hoca girişi ve 30 can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
   (`gunluk birlestir`, `hoca sunucu`, `hoca istemci`, `gunluk sure` satırları; parantezdeki ya da `degerlendir.pl`deki değerler).
 - `reviewTests`: yanlış kelime kaydı ve tekrarı, düşme sayısı, rapor sütunları, eski kayıt (`yanlis kelime` satırı: `hedef=n/n`
@@ -100,9 +119,11 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 ## Sınamadıkları
 
 Canavar çarpışması (listeler ve `w.shots` boşaltılır; ateş yalnız `fireTests`te), UI ekranlarının görünümü, gerçek telefonda yatay kilit, kulakla dinleme ve sesli okuma,
-gerçek dokunmatik (yalnız `btn-jump` sahte olaylarla), mobil yerleşim. Hareketli platform ve çöken blok `explore`'da durağandır.
+gerçek dokunmatik (yalnız `btn-jump` sahte olaylarla), mobil yerleşim, kıyafet ve hayvan çizimlerinin güzelliği (görüntüyle bakılır). Hareketli platform ve çöken blok `explore`'da durağandır.
 
 ## Tuzaklar
 
 - `index.html` içindeki `<head>`, `<script src="js/bulut.js"></script>` ya da `<script src="js/game.js"></script>` yazımı değişirse düzenek bozulur.
+- 4. sınıf turlarında önceki testten giriş yapmış öğrenci vardır; uzun oynatma günlük süreyi doldurursa çıkışa düşer ve sonraki testler bozulur (`oynaHayvan` süreyi geri alır).
+  `dolapTests` bu yüzden zincirin sonundadır: çıkış yapar ve dövüş ekranının kartlarını DOM'da bırakır.
 - 27 satır ve 12 gök satırı (+ `lv.vine.extra`) `test.js`'te elle yazılıdır; `SKY_ROWS` değişirse güncelle.

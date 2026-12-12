@@ -43,7 +43,8 @@ daha uzun durunca bir kez el sallama; okul kapısında kısa sevinç dansı (`en
 Kuş, avatar ve piksel avatar aynı `player.pose` alanını okur. Ad etiketi ezilip uzamaz (`drawTag`).
 Piksel avatarın gözü bulunamazsa (`pixelEyes`) kırpma çizilmez.
 
-`player._capa` (baş, el, ayak, sırt noktaları; dünya koordinatı) çizimde yazılır ama henüz okunmaz: kıyafet ve evcil hayvan için hazırlıktır.
+`player._capa` (baş, el, ayak, sırt noktaları; dünya koordinatı) çizimde yazılır ama hiçbir yer okumaz. Kıyafet onu kullanmaz, çizimin içindeki
+`giy` kancalarından çizilir (`docs/KIYAFET-VE-HAYVAN.md`).
 
 ## Ayar
 

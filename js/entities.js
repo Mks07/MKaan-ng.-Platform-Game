@@ -355,6 +355,7 @@
     ctx.moveTo(-13, -16); ctx.lineTo(-21, -20); ctx.lineTo(-19, -13); ctx.lineTo(-22, -9); ctx.lineTo(-12, -11);
     ctx.closePath();
     ctx.fill();
+    giy(this, ctx, "sirtArka", "kus", 0, 0);
 
     // Gövde
     ellipse(ctx, 0, -17, 15, 14.5);
@@ -368,6 +369,10 @@
     ellipse(ctx, 3, -11, 9.5, 7);
     ctx.fillStyle = "#FFE9AE";
     ctx.fill();
+    giy(this, ctx, "ayak", "kus", -4 + l1, 0); // gövde ayakların üstünü örttüğü için bot gövdeden sonra
+    giy(this, ctx, "ayak", "kus", 4 - l1, 0);
+    giy(this, ctx, "sirtOn", "kus", 0, 0);
+    giy(this, ctx, "boyun", "kus", 0, 0);
 
     // Tepe tüyleri
     ctx.fillStyle = "#FF7F1F";
@@ -422,6 +427,8 @@
       ellipse(ctx, 12.3, -21.4 + look, 1, 1); ctx.fill();
     }
 
+    giy(this, ctx, "yuz", "kus", 0, 0);
+
     // Gaga
     ctx.fillStyle = "#FF5B3A";
     ctx.beginPath();
@@ -432,6 +439,7 @@
     // Yanak
     ctx.fillStyle = "rgba(255,120,140,0.55)";
     ellipse(ctx, 5, -13.5, 2.6, 1.8); ctx.fill();
+    giy(this, ctx, "bas", "kus", 0, 0);
 
     ctx.restore();
   };
@@ -1230,7 +1238,7 @@
     DANCE_T: 0.7, DANCE_HOP: 9                                 // okul kapısında dans (sn, zıplama px)
   };
 
-  // p._capa: Aşama 2 (kıyafet katmanı, takip eden evcil hayvan) için hazırlık. Üç çizim türü
+  // p._capa: karakterin nokta konumları; kıyafet (giy) ve evcil hayvan (js/hayvan.js) bunu kullanmaz. Üç çizim türü
   // (kuş, drawAvatar, drawPixelAvatar) çizerken bas / el / ayak / sirt noktalarını DÜNYA koordinatında
   // yazar; şimdilik hiçbir yer okumaz. capaBase: drawPlayer girişindeki dönüşümün tersi (cihaz -> dünya).
   var capaBase = null;
@@ -1241,6 +1249,13 @@
     var c = p._capa || (p._capa = {}), o = c[key] || (c[key] = { x: 0, y: 0 });
     o.x = b.a * dx + b.c * dy + b.e;
     o.y = b.b * dx + b.d * dy + b.f;
+  }
+
+  // Kıyafet kancası (js/kiyafet.js): karakterin yerel koordinatında tek parça çizer; kıyafet yoksa hiçbir şey yapmaz.
+  // parca: sirtArka | ayak | sirtOn | boyun | yuz | bas; govde: insan | kus; arka: tırmanırken arkadan görünüş
+  function giy(p, ctx, parca, govde, x, y, arka) {
+    if (!p.kiyafet || !window.Kiyafet) return;
+    window.Kiyafet.ciz(ctx, p, parca, govde, x, y, arka);
   }
 
   // Bir çizim karesinin canlandırma adımı: world._anim'i ilerletir, p.pose'u yazar, ölçeği döndürür.
@@ -2519,6 +2534,8 @@
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
 
+    if (!climb) giy(p, ctx, "sirtArka", "insan", 0, 0);
+
     var style = a.hairStyle || "short";
     // Uzun saçın arkada kalan kısmı (gövdeden önce çizilir)
     if (style === "long") {
@@ -2551,6 +2568,7 @@
       rrect(ctx, l[0] - 3 + l[1] * 0.3, -12, 6, 10, 2.5); ctx.fill();
       ctx.fillStyle = a.shoes;
       ellipse(ctx, l[0] + 1.5 + l[1] * 0.5, -1.8, 4.6, 2.4); ctx.fill();
+      giy(p, ctx, "ayak", "insan", l[0] + l[1] * 0.5, 0, climb);
       ctx.restore();
     });
 
@@ -2588,11 +2606,13 @@
     ctx.fillStyle = a.skinShade;
     ellipse(ctx, 0, -24.6, 3.6, 1.6); ctx.fill();
 
+    if (!climb) giy(p, ctx, "sirtOn", "insan", 0, 0);
     if (!climb) arm(7.5, frontAng, true);
 
     // Boyun
     ctx.fillStyle = a.skinShade;
     rrect(ctx, -2.6, -28, 5.2, 4, 1.5); ctx.fill();
+    if (!climb) giy(p, ctx, "boyun", "insan", 0, 0);
 
     // Kafa
     var hy = -38;
@@ -2691,9 +2711,15 @@
     ctx.moveTo(2.8, hy + 0.5); ctx.quadraticCurveTo(4.6, hy + 3.4, 2.6, hy + 3.8);
     ctx.stroke();
 
-    if (climb) { // arkadan görünüş
+    if (!climb) {
+      giy(p, ctx, "yuz", "insan", 0, 0);
+      giy(p, ctx, "bas", "insan", 0, 0);
+    } else { // arkadan görünüş
       ctx.fillStyle = a.hair;
       ellipse(ctx, 0, hy - 1, 11.9, 12.4); ctx.fill();
+      giy(p, ctx, "sirtArka", "insan", 0, 0, true);
+      giy(p, ctx, "boyun", "insan", 0, 0, true);
+      giy(p, ctx, "bas", "insan", 0, 0, true);
       climbArms(ctx, ck, a.shirt, a.skin, -22);
     }
 
@@ -2922,6 +2948,7 @@
     var w = tw + 14, h = 20;
     var cx = this.x + this.w / 2;
     var y = this.y - (av ? 32 : 14) - h; // avatar kuştan uzun, etiket daha yukarıda
+    if (this.kiyafet && window.Kiyafet) y -= window.Kiyafet.etiketPay(this); // yüksek şapka etiketin altında kalmasın
     rrect(ctx, cx - w / 2, y, w, h, 9);
     ctx.fillStyle = "rgba(34,139,58,0.95)";
     ctx.fill();

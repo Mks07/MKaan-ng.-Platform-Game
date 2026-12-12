@@ -124,7 +124,7 @@ Oyundaki süre `js/stages.js`'ten gelir: bütün bölümlerde `LEVEL_TIME` (`doc
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
 | `kelimeKosusu.yenilik.` + sınıf + `.` + ad | öğrencinin (ya da Müzeyyen Hoca'nın) gördüğü son yenilik id'si (`js/game.js` yazar) |
 
-Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, konus, gun, yanlis }`
+Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, konus, gun, yanlis, dolap }`
 (`stars`, `best`, `tries`, `falls`, `say`, `konus` bölüm id'sine göre; 4. sınıfın zor bölümleri 21-25;
 `say` telaffuz, `konus` konuşma sonucu: 2 söyleyerek / konuşarak, 1 dinleyerek; `falls` çukura düşme sayısı; tarihler ISO metni; `gun`: `{ tarih: "YYYY-AA-GG", dev: { cihaz: saniye } }` günlük oyun süresi).
 
@@ -139,6 +139,10 @@ Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, la
   En çok 30 kelime (`MAX_WORDS`); fazlasında önce tekrar bekleyenler, sonra yeni tarihliler kalır. Kayıt sınıfa göre ayrı olduğu
   için liste de sınıfa göredir. `wrongWord`, `rightWord`, `reviewWords`; oyundaki kullanımı `docs/OYUN-AKISI.md`. Alanı olmayan
   eski kayıt boş liste alır.
+- `dolap`: 4. sınıfta takılan kıyafet ve hayvan, `{ s: { yuva: eşya id }, t: son değişiklik (ISO) | null }`; hiç seçilmediyse `{ s: {}, t: null }`.
+  Yalnız seçim yazılır; açık eşyalar yıldızdan hesaplanır (`docs/KIYAFET-VE-HAYVAN.md`). `setDolap` bütün seçimi yazar.
+  `sanitize` tanımadığı eşyayı ve yanlış yuvayı atar (`ESYA`); tarihi ya da seçimi bozuksa alanı boşaltır. Alanı olmayan eski kayıt boş `dolap` alır.
+  Raporda ve CSV'de yoktur. Sıfırlama seçimi de siler.
 - Kayıt önce tarayıcıda tutulur; sitede veritabanıyla eşitlenir (`docs/ORTAK-KAYIT.md`).
 
 **Tema değişikliğinin etkisi:** kayıt bölüm id'siyle tutulur; bir bölümün teması değişince eski yıldız o id'de kalır.

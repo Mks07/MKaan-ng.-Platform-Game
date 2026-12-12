@@ -28,7 +28,7 @@ Tek dosya: `style.css`. Dış yazı tipi ve kaynak yok. Ekranların ne zaman aç
 ## Bölümlerin sırası
 
 Genel butonlar, ekran katmanları, bölüm haritası, ayarlar, HUD, dokunmatik butonlar, bölüm sonu,
-animasyonlar, ekran boyutları, girişler, öğretmen raporu, aşamalar, yatay görünüm, sınıf sekmeleri, Müzeyyen Hoca kartı, telaffuz, Müzeyyen Hoca şifresi ve öneri sekmesi, Kelime Canavarı, Konuşma.
+animasyonlar, ekran boyutları, girişler, öğretmen raporu, aşamalar, yatay görünüm, sınıf sekmeleri, Müzeyyen Hoca kartı, telaffuz, Müzeyyen Hoca şifresi ve öneri sekmesi, Kelime Canavarı, Konuşma, Dolabım.
 
 Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`, `h-520` (yatay telefon), `w-700.h-520`, `w-600`.
 `:where(html.h-520) .x` yazımı özgüllüğü artırmaz. Dik telefonda `html.rotated` `.app`'i 90 derece döndürür.
@@ -48,6 +48,12 @@ Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`
 - `.panel-end` dikey flex: yer yetmezse yalnız `.end-words` daralır, düğmeler hep görünür. Panele yeni öğe eklersen 740x360 ve 640x320'de bak.
 - Kutlama (`#screen-levelend.fx`, 4. sınıf): temel kural animasyonun son halidir, `@keyframes` yalnız başlangıcı verir; `.fx-skip` animasyonları keser.
   `.end-fx` (havai fişek tuvali) panelin üstündedir, `pointer-events: none` kalmalıdır (`docs/EFEKTLER.md`).
+- Bölüm sonunda yalnız `.end-words` daralır, düğmeler hep görünür. "🎁 Yeni" satırı (`.end-yeni`) varken panel `.yeni` alır (`UI.showLevelEnd`):
+  `h-520`'de `.words-title` gizlenir ve listenin en az boyu küçülür. Panele yeni satır eklersen 740x360 ve 640x320'de düğmelere bak.
+- Dolap (`.panel-dolap`, dosya sonunda) dikey flex'tir: başlık ve önizleme durur, yalnız `.dolap-liste` kayar. Aşağıda eşya kaldıkça
+  `.dolap-govde.devam` (solan kenar ve ▼; `dolapDevam`). Kart durumu sınıfla değil `aria-pressed` / `aria-disabled` ile boyanır.
+  Tek eşyalı yuva (`.dolap-yuva.tek`) bir sütun kaplar, yan yana dizilir; `w-700`'de 4 yerine 3 sütun.
+- Yeni kayan alan `html.rotated ... { touch-action: pan-x pan-y }` listesine de eklenir; yoksa dik telefonda kaymaz.
 - Sayfa genelinde metin seçimi ve `touch-action` kapalıdır; `.screen` kaydırma için `touch-action: pan-y` verir.
 
 ## Denetim

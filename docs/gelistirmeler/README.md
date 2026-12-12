@@ -68,3 +68,5 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0048](0048-konusma-asamasi.md) | 2026-12-11 | 4. sınıfta Konuşma aşaması: canavar sorar, öğrenci cümleyle cevap verir; raporda Konuşma sütunu | Tamamlandı |
 | [0049](0049-sahne-muzigi-ortam-sesi.md) | 2026-12-11 | 4. sınıf müziği sahneye bağlı (western, dalga, macera, funk ...) ve ortam sesi | Tamamlandı |
 | [0050](0050-gorsel-efektler.md) | 2026-12-12 | 4. sınıfta hava, cevap ve bölüm sonu efektleri, karakter canlandırması, Efektler ayarı | Tamamlandı |
+| [0051](0051-kiyafet-ve-hayvan.md) | 2026-12-12 | 4. sınıfta kıyafet ve evcil hayvan, Aşama 1: çizim, takip, yardım (Aşama 2: 0052) | Tamamlandı |
+| [0052](0052-dolabim.md) | 2026-12-12 | 4. sınıfta Dolabım: yıldızla açılan kıyafet ve hayvanlar, seçimin kaydı ve cihazlar arası birleştirilmesi (Aşama 2) | Tamamlandı |

@@ -116,6 +116,26 @@ if ($mode eq 'test') {
   need($all =~ m{^efekt: sinif5=false/0/true sahne=8 (?:\w+=\d+(?:\+\d+)?,){7}\w+=\d+(?:\+\d+)? butce=true duraklat=paused/true/true/true seri=-,Güzel!,Harika!,Süper!,Mükemmel! sonra=-,Güzel! titreme=00111/0 sarsinti=true kamera=true yanlis=duman7/yazi0/titreme0 konfeti=(\d+)/true oyunda en cok=\d+ ayar=true/true fizik=true efekt=true/true\s*$}m && $1 <= 80, "görsel efektler (4. sınıf)");
   # 4. sınıf canlandırması (World._animDurum; animTests): iniş ezilmesi, koşu tozu (<= 6), 2,5 sn kırpma, 6 sn el sallama, okulda dans
   need($all =~ m{^canlandirma: inis=true/0\.\d+ sonra=1 toz=[1-6]/true kirpma=true\@\d+\.\d salla=true\@\d+\.\d dans=true/[01]\.\d\d evre=flag>walk>dance>in>close son=levelEnd sinif5=true/true\s*$}m, "karakter canlandırması (4. sınıf)");
+  # Kıyafet (js/kiyafet.js; kiyafetTests): katalog sırası ve yıldızı, yuva kuralları, varsayılan boş, 5. sınıfta yok, 10 eşya iki gövdede 8 duruşta çizilir
+  # (hata=tuval hatası/yarıda kalan çizim), piksel avatarda çağrılmaz, çıkarınca çizim eski hâline döner, aynı tohumla 300 kare aynı
+  need($all =~ m{^kiyafet: katalog=14/true yuva=true varsayilan=true/true sinif5=true/true ciz=10/10 govde=2 arka=true hata=0/0 piksel=true etiket=true geri=true fizik=true\s*$}m, "kıyafetler (4. sınıf)");
+  # Evcil hayvan (js/hayvan.js; hayvanTests): takip, durma, platform, sarmaşık, düşme, okul; yardım üç aşamada testin kendi bulduğu balonu gösterir,
+  # ikinci yanlışta yok, gökyüzü / sarmaşıkta askıda, telaffuzda ve can bitince yok; hayvan varken oyuncu, can, puan, süre, hata aynı
+  need($all =~ m{^hayvan: tur=4/4 takip=true durunca=true platform=true tirman=true dusunce=true okul=true/levelEnd sevinc=true uzgun=true bonus=true/true yardim=1/1/1 bitis=true ikinci=false uzak=true askida=true/true konusma=true olum=true duraklat=true sinif5=true fizik=true kural=true\s*$}m, "evcil hayvan (4. sınıf)");
+  # Dolabım (js/birlestir.js dolap, js/game.js dolap*, js/ui.js showDolap; dolapTests, dolapServerTest)
+  need($all =~ m{^dolap birlestir: katalog=14/true sonraki=true ters=true bosaltma=true esit=true alansiz=true epoch=true bozuk=true saat=true\s*$}m, "Dolabım kaydı ve birleştirme");
+  need($all =~ m{^dolap ekran: sinif5=false dugme=true kart=14 kilitli=14/0 kilit yazisi=true kilitli tik=true/true tak=true cikar=true ayni yuva=true okundu=true onizleme=true kapat=map/map\s*$}m, "Dolabım ekranı (kilit, takma, çıkarma, okuma)");
+  need($all =~ m{^dolap giris: cikista=true baska=true geri=true kilitli kayit=true sinif5=true bolumde=true/true\s*$}m, "Dolabım seçimi öğrenciye özel değil ya da bölümde yok");
+  need($all =~ m{^dolap sonu: yeni=scarf tekrar=0 iki=2 canavar=0 en cok=1 sigar=true/true\s*$}m, "bölüm sonunda yeni eşya bildirimi");
+  need($all =~ m{^dolap sunucu: iki cihaz=true eski istemci=true eski sunucu=true sifirla=true haritada=true oyunda=true dolapta=true hoca=14/true\s*$}m, "Dolabım seçimi ortak kayıtta");
+  need($all =~ m{^dovuste hayvan: kur=0 ciz=0 run=true\s*$}m, "Kelime Canavarı dövüşünde evcil hayvan");
+  # 25 bölüm hayvan ve kıyafetle: sonunda hayvan hâlâ var (hata veren hayvan kaldırılır), can sayısı hayvansız turla aynı
+  my ($oyh, %tur) = (0);
+  while ($all =~ m{^oyna4 hayvan B(Z?)(\d+): son=levelEnd yanlis=0 kafaVurulamayan=0 .*zaman durdu=true can=(\d+) hayvan=(cat|dog|rabbit|parrot)/true\s*$}mg) {
+    my $id = $1 ? 2 * $2 + 1 : $2;
+    if ($3 == ($id >= $from ? $late : $id >= $midfrom ? $mid : $lives)) { $oyh++; $tur{$4} = 1; }
+  }
+  need($oyh == 25 && keys(%tur) == 4, "4. sınıf evcil hayvanla baştan sona: $oyh/25");
   # Bölüm sonu kutlaması (levelEndFxTests): yıldız düşüşü yıldız sesiyle aynı an (Sound.starDelay), 12 kelimede son kart 4.1s, havai fişek, dokununca atlama; 5. sınıfta yok
   need($all =~ m{^bolum sonu: fx=true yildiz=3 gecikme=[\d.]+/[\d.]+ uyum=true kart=12/4\.1s fisek=true/true durum=levelEnd atla=true/0 tuval=true/false sinif5=false/0/0 ayar satiri=true tikla=true/(?:true|false) geri=true\s*$}m, "bölüm sonu kutlaması ve Efektler ayarı");
   my ($m) = $all =~ /^gokyuzunde canavar\/toplam: (.*)$/m;

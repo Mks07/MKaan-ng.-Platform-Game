@@ -3,6 +3,7 @@
 // büyük epoch'lu kayıt küçüğü tümüyle geçersiz kılar.
 // Sayaçlar cihaz başına tutulur (dev); aynı kayıt iki kez gelse de sayı şişmez.
 // Yanlış kelimeler (yanlis) kelime başına birleşir: tekrar durumu sonraki tarihli kayıttan gelir.
+// Dolap seçimi (dolap) bütün alınır: son değiştirilen seçim kalır, yuvalar karışmaz.
 (function (root, factory) {
   "use strict";
   var api = factory();
@@ -93,6 +94,57 @@
     return words(out);
   }
 
+  // Dolap (4. sınıf): { s: { yuva: eşya id }, t: son değişiklik (ISO) ya da null }. Eşyalar js/kiyafet.js KATALOG ile aynıdır.
+  var YUVALAR = ["bas", "yuz", "boyun", "sirt", "ayak", "hayvan"];
+  var ESYA = {
+    "cap": "bas",
+    "scarf": "boyun",
+    "cat": "hayvan",
+    "glasses": "yuz",
+    "backpack": "sirt",
+    "dog": "hayvan",
+    "hat": "bas",
+    "crown": "bas",
+    "rabbit": "hayvan",
+    "boots": "ayak",
+    "cape": "sirt",
+    "parrot": "hayvan",
+    "wizard-hat": "bas",
+    "golden-cape": "sirt"
+  };
+  var DOLAP_SON = Date.UTC(2100, 0, 1); // bundan sonraki tarih bozuk sayılır
+
+  function dolapT(v) {
+    if (typeof v !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)) return null;
+    var n = Date.parse(v);
+    return n < DOLAP_SON && new Date(n).toISOString() === v ? v : null;
+  }
+  // Tarihi ya da seçimi bozuksa alan boş kalır (seçimi bozuk kayıt "hepsini çıkardım" sayılmasın)
+  function dolap(src) {
+    var out = { s: {}, t: null };
+    if (!src || typeof src !== "object" || !src.s || typeof src.s !== "object" || Array.isArray(src.s)) return out;
+    out.t = dolapT(src.t);
+    if (!out.t) return out;
+    YUVALAR.forEach(function (y) {
+      var id = own(src.s, y) ? src.s[y] : null;
+      if (typeof id === "string" && own(ESYA, id) && ESYA[id] === y) out.s[y] = id;
+    });
+    return out;
+  }
+  // Sonraki t kazanır. Eşitse çok eşyalı olan, o da eşitse JSON'u büyük olan (sonuç sıradan bağımsız)
+  function mergeDolap(a, b) {
+    if (a.t !== b.t) return later(a.t, b.t) === a.t ? a : b;
+    var x = Object.keys(a.s).length, y = Object.keys(b.s).length;
+    if (x !== y) return x > y ? a : b;
+    return JSON.stringify(a.s) >= JSON.stringify(b.s) ? a : b;
+  }
+  // Yeni seçimin tarihi: saati geri kalan cihazda da eskisinden büyüktür. simdi: ms; geçersiz saat yok sayılır
+  function nextDolapT(eski, simdi) {
+    var e = dolapT(eski), n = simdi >= 0 && simdi < DOLAP_SON ? simdi : 0;
+    if (e) n = Math.max(n, Date.parse(e) + 1);
+    return new Date(Math.min(n, DOLAP_SON - 1)).toISOString();
+  }
+
   function counters(c) {
     c = c || {};
     return {
@@ -128,6 +180,7 @@
       lastPlayed: null, lastLogin: null,         // ISO tarih
       epoch: 0,                                  // her sıfırlamada artar
       gun: { tarih: null, dev: {} },             // günlük oyun süresi (cihaz -> saniye)
+      dolap: { s: {}, t: null },                 // takılan kıyafet ve hayvan (yuva -> eşya)
       dev: {}                                    // cihaz -> { plays, wins, mistakes, tries, falls }
     };
   }
@@ -146,6 +199,7 @@
     d.epoch = toInt(obj.epoch, 0, MAX_COUNT);
     d.gun = day(obj.gun);
     d.yanlis = words(obj.yanlis);
+    d.dolap = dolap(obj.dolap);
     if (obj.dev && typeof obj.dev === "object") {
       Object.keys(obj.dev).filter(function (id) { return /^[a-z0-9]{1,16}$/.test(id); }).slice(0, MAX_DEV)
         .forEach(function (id) { d.dev[id] = counters(obj.dev[id]); });
@@ -170,6 +224,7 @@
     d.lastLogin = later(a.lastLogin, b.lastLogin);
     d.gun = mergeDay(a.gun, b.gun);
     d.yanlis = mergeWords(a.yanlis, b.yanlis);
+    d.dolap = mergeDolap(a.dolap, b.dolap);
     [a, b].forEach(function (src) {
       Object.keys(src.dev).forEach(function (id) {
         var x = d.dev[id], y = src.dev[id];
@@ -210,5 +265,5 @@
   }
 
   return { defaults: defaults, sanitize: sanitize, merge: merge, total: total, normName: normName, idFor: idFor,
-           playedOn: playedOn, HOCA_NAME: HOCA_NAME, isHoca: isHoca };
+           playedOn: playedOn, nextDolapT: nextDolapT, HOCA_NAME: HOCA_NAME, isHoca: isHoca };
 });

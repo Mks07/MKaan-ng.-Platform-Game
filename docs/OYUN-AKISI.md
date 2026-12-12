@@ -5,11 +5,12 @@ Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-
 ## Durumlar
 
 `boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `news`, `speech`, `talk`, `feedback`, `levelEnd`, `gameOver`;
-Kelime Canavarı (4. sınıf): `fightSelect`, `fight`, `fightEnd` (`docs/KELIME-CANAVARI.md`). Duraklatınca `pausedFrom` nereye dönüleceğini tutar.
+Dolabım (4. sınıf): `dolap`; Kelime Canavarı (4. sınıf): `fightSelect`, `fight`, `fightEnd` (`docs/KELIME-CANAVARI.md`). Duraklatınca `pausedFrom` nereye dönüleceğini tutar.
 Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
 
 ```
 menu -> login -> map (öğrenci) | report (öğretmen)      menu <-> settings
+map <-> dolap (Dolabım, yalnız 4. sınıf)
 map -> startLevel -> playing <-> paused      playing <-> teacher (ipucu kartı)
 startLevel -> news (yenilikler kartı, görülmemiş yenilik varsa) -> playing
 playing -> speech (telaffuz) -> talk (konuşma) -> playing (okul açık)     // yalnız 4. sınıf
@@ -33,6 +34,8 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
   Kayıtta zaten ilerde olan öğrencide (`unlocked > after`) zor bölüm açıktır ve açık bölümleri kapanmaz.
   Alanlar (`id` 21-25, `label` "Z1".."Z5", `after`, `unlockTo`) ve zorluk: `docs/HARITA-VE-FIZIK.md`.
 - Harita kartında zor bölümün numarası yerine ⭐ rozet ve altın çerçeve vardır (`.level-card.hard`).
+- 4. sınıfta bölüm kartlarının üstünde "👊 Kelime Canavarı ile dövüş" ve "🎒 Dolabım 5/14" düğmeleri vardır (`#map-fight-row`);
+  her biri ayrı gizlenebilir. Dolap: `docs/KIYAFET-VE-HAYVAN.md`, "Dolap ekranı".
 - Bölüm sonundaki "Sonraki" haritadaki sıradaki bölümü açar (`levels[run.index + 1]`); kilitliyse düğme gizlenir (`hasNext`),
   `onNext` de kilidi yeniden denetler ve kilitliyse haritaya döner.
 - Bölümün kendi id'si kayıtta (`stars`, `best`, `falls`, `say`, `konus`), yanlış kelimede (`yanlis.lv`) ve öneride (`Bulut.feedback`)
@@ -77,12 +80,12 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
 ## Bölüm kurulumu (`startLevel`)
 
 Tema bul, `World.fromLevel`, `checkWorld`, balonları `level.regions` ile `phaseBubbles`'a ayır (hepsi `gone`),
-`run` oluştur, `populateMonsters`, `assignEnemyNames`, oyuncu adı ve avatarı, `setupPhase(0)`.
+`run` oluştur, `populateMonsters`, `assignEnemyNames`, oyuncu adı ve avatarı, 4. sınıfta kıyafet ve evcil hayvan, `setupPhase(0)`.
 
 `run` alanları: `index`, `level`, `theme`, `color`, `world`, `phases`, `phase`, `phaseBubbles`, `assign`;
 aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sentences`, `sIndex`, `built`;
 `learned`, `lives`, `score`, `errors`, `timeLimit`, `timeLeft`, `hintTimer`, `hintText`, `noticeTimer`, `noticeText`,
-`allFound`, `resolved`, `wrongLock`, `falls` (çukura düşme), `wrongWords` (bu denemede yanlış yapılan `en`).
+`allFound`, `resolved`, `wrongLock`, `falls` (çukura düşme), `wrongWords` (bu denemede yanlış yapılan `en`), `yardim` (hayvanın yardımı).
 
 ## Üç aşama (`setupPhase`, `handleBubble`)
 
@@ -131,6 +134,9 @@ olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `op
 |---|---|
 | Doğru (`markRight`) | `POINTS_CORRECT` puan (aşama 3'te her kelime için), sesli okuma, seri +1 (`streakLife`) |
 | Yanlış (`markWrong`) | can -1, `errors` +1, 2 sn doğru cevap ipucu, `WRONG_COOLDOWN` bekleme (`wrongLock`), seri 0 |
+
+**Evcil hayvanın yardımı (4. sınıf, hayvan takılıysa):** bölümde bir kez, ilk yanlıştan sonra hayvan o sorunun doğru balonunu gösterir; soru
+değişince biter. Can, puan ve yıldız hesabı değişmez. Ayrıntı: `docs/KIYAFET-VE-HAYVAN.md`, "Yardım".
 
 ## Can, puan, yıldız
 
@@ -188,7 +194,7 @@ sahne bitince ve `startLevel`'da geri açılır.
 
 ## Ekranlar ve HUD
 
-- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher, speech, talk, feedback, fightsel.
+- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher, speech, talk, feedback, fightsel, dolap.
   `UI.showScreen(null)` hepsini kapatır.
 - `pushHUD` oyun sürerken her adımda `UI.updateHUD` çağırır. Hedef şeridi önceliği: okula gir > ipucu > bildirim > soru.
 - Can: `LIVES`; 4. sınıfta `LIVES_MID_FROM`. bölümden `LIVES_MID`, `LIVES_LATE_FROM`. bölümden `LIVES_LATE` (`level.lives`, `buildLevels4`); Müzeyyen Hoca girişinde `HOCA_LIVES` (`lives0(level)`). Kelime Canavarı dövüşü `FIGHT_LIVES`. Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
@@ -201,6 +207,7 @@ sahne bitince ve `startLevel`'da geri açılır.
   speechSynthesis yoksa 🔊 görünmez, dokunma sessizdir.
 - Bölüm sonu listesinde `learned` (kelimeler ve cümleler) sesli okuma butonuyla gösterilir.
   4. sınıfta kutlama (yıldız düşüşü, havai fişek) ve Ayarlar'daki "Efektler": `docs/EFEKTLER.md`.
+  Bu bölümle dolapta eşya açıldıysa puanın altında "🎁 Yeni: ..." satırı çıkar (`docs/KIYAFET-VE-HAYVAN.md`, "Açılma").
 
 ## Girdi
 
@@ -208,7 +215,7 @@ sahne bitince ve `startLevel`'da geri açılır.
 |---|---|---|
 | Yürü | oklar, A / D | `btn-left`, `btn-right` |
 | Zıpla (uzun basınca yüksek) | Boşluk, yukarı ok, W | `btn-jump` |
-| Duraklat | P, Esc (devam için de) | `btn-pause` |
+| Duraklat | P, Esc (devam için de; dolabı da kapatır) | `btn-pause` |
 
 - Form alanında ve Ctrl/Alt/Meta ile basışlar yok sayılır. Çoklu dokunma ve butondan butona kaydırma desteklenir.
 - `btn-pause` dokunmatik butonlar kapalıyken de görünür. Tercih anahtarı: `kelimeKosusu.touchButtons`.

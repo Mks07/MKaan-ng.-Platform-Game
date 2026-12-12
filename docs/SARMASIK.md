@@ -22,6 +22,7 @@ Tepeye varmadan bırakan öğrenci yeniden tırmanabilir. Bölüm yeniden başla
 - Kelimeler temadan, 1. aşamada sorulmayanlardan seçilir. Üstte Türkçesi sorulur.
 - Doğru: `POINTS_VINE` puan ve sesli okuma. Yanlış: soru puansız geçer, doğrusu gösterilir; can ve `errors` değişmez.
 - Süre işlemeyi sürdürür.
+- Evcil hayvan (4. sınıf) peşinden gelir ve cevaplara tepki verir; yardımı tırmanırken ve tepede askıdadır (`docs/KIYAFET-VE-HAYVAN.md`).
 
 ## Tırmanma görünümü
 

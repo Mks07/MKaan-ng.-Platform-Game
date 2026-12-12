@@ -138,7 +138,7 @@
     return lv.id <= (save.unlocked || 1);
   }
 
-  function defaultSave() { return { unlocked: 1, stars: {}, best: {}, sound: true }; }
+  function defaultSave() { return { unlocked: 1, stars: {}, best: {}, sound: true, dolap: { s: {}, t: null } }; }
 
   function loadSave() {
     var d = api('SaveData', 'load');
@@ -312,13 +312,23 @@
   // Giriş yapan öğrencinin kaydını gönderir; haritadaysa başka cihazdan gelen ilerlemeyi gösterir
   function syncNow() {
     if (!window.Bulut || !window.Bulut.enabled || !currentStudent || isHoca) return;
-    var name = currentStudent, g = gradeData().grade, before = JSON.stringify([save.unlocked, save.stars]);
+    var name = currentStudent, g = gradeData().grade;
     window.Bulut.sync(name, g).then(function () {
-      if (state !== 'map' || currentStudent !== name || gradeData().grade !== g) return;
-      var d = loadSave();
+      if ((state !== 'map' && state !== 'dolap') || currentStudent !== name || gradeData().grade !== g) return;
+      var d = loadSave(), fark = kayitImza(d) !== kayitImza(save); // save: ekranda gösterilen kayıt
+      if (state === 'dolap') {
+        if (fark) { save = d; dolapYukle(); dolapGoster('updateDolap'); }
+        return;
+      }
       // Başka cihazda oynanan süre de sayılır
-      if (timeLeftToday() <= 0 || JSON.stringify([d.unlocked, d.stars]) !== before) showMap();
+      if (timeLeftToday() <= 0 || fark) showMap();
     });
+  }
+
+  // Haritada ve dolapta görünen alanlar: eşitlemeden sonra değiştiyse ekran yenilenir
+  function kayitImza(k) {
+    var s = (k.dolap && k.dolap.s) || {};
+    return JSON.stringify([k.unlocked, k.stars, Object.keys(s).sort().map(function (y) { return y + ':' + s[y]; })]);
   }
 
   function cloudNote() {
@@ -410,6 +420,7 @@
     currentStudent = null;
     isHoca = false;
     dayWarned = false;
+    kiyafetSec({}); // eşya aynı cihazdaki sonraki öğrenciye geçmesin
     if (window.Grades) window.Grades.set(5);
     if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(null);
     showMenu();
@@ -431,9 +442,82 @@
     flushPlayTime();
     if (timeLeftToday() <= 0) { timeUp(); return; }
     save = loadSave();
+    dolapYukle();
     var note = isHoca ? '❤️ ' + lives0() + ' can' : '⏳ Bugün kalan: ' + fmtMinutes(timeLeftToday());
     if (hasFn(UI, 'setFightMode')) UI.setFightMode(false);
-    UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable() });
+    UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable(), dolap: dolapSayac() });
+  }
+
+  // ---------- Dolabım (4. sınıf; js/kiyafet.js, UI.showDolap) ----------
+  // Seçim kayıtta `dolap` alanındadır; harita açılırken Kiyafet'e yüklenir, startLevel oradan okur.
+  var dolapDegisti = false; // dolap açıkken seçim değişti: kapanınca bir kez eşitlenir
+
+  function kiyafetSec(s) { if (hasFn(window.Kiyafet, 'sec')) api('Kiyafet', 'sec', [s || {}]); }
+
+  function dolapVar() {
+    var K = window.Kiyafet;
+    return !!(gradeData().teacher && currentStudent && K && K.KATALOG && hasFn(K, 'suz') && hasFn(K, 'acik') && hasFn(K, 'secili') &&
+      hasFn(window.SaveData, 'setDolap') && hasFn(UI, 'showDolap'));
+  }
+
+  function dolapEnCok() { return (window.LEVELS || []).length * 3; }
+  // Eşyaları açan toplam yıldız; Müzeyyen Hoca'da hepsi açık
+  function dolapYildiz(k) {
+    if (isHoca) return dolapEnCok();
+    var st = (k && k.stars) || {};
+    return (window.LEVELS || []).reduce(function (n, lv) { return n + Math.max(0, Math.min(3, Math.floor(+st[lv && lv.id] || 0))); }, 0);
+  }
+
+  // Kayıttaki seçimi Kiyafet'e yükler; kilitli eşya takılmaz (kayıttan silinmez)
+  function dolapYukle() {
+    kiyafetSec(dolapVar() ? api('Kiyafet', 'suz', [(save.dolap && save.dolap.s) || {}, dolapYildiz(save)]) : {});
+  }
+
+  function dolapSayac() {
+    if (!dolapVar()) return null;
+    var y = dolapYildiz(save), K = window.Kiyafet.KATALOG;
+    return { acik: K.filter(function (e) { return api('Kiyafet', 'acik', [e.id, y]); }).length, toplam: K.length };
+  }
+
+  // fn: showDolap | updateDolap
+  function dolapGoster(fn) {
+    api('UI', fn, [{ secim: api('Kiyafet', 'secili') || {}, yildiz: dolapYildiz(save), enCok: dolapEnCok(), avatar: fn === 'showDolap' ? findAvatar(currentStudent) : undefined, hepsi: isHoca }]);
+  }
+
+  function openDolap() {
+    if (state !== 'map' || !dolapVar()) return;
+    save = loadSave();
+    dolapYukle();
+    dolapDegisti = false;
+    state = 'dolap';
+    dolapGoster('showDolap');
+  }
+
+  function closeDolap() {
+    if (state !== 'dolap') return;
+    var gonder = dolapDegisti;
+    dolapDegisti = false;
+    showMap();
+    if (gonder) syncNow();
+  }
+
+  // Eşyaya dokunuldu: İngilizcesi okunur; açıksa takılır ya da çıkarılır
+  function dolapSec(id) {
+    if (state !== 'dolap' || !dolapVar()) return;
+    var K = window.Kiyafet, e = K.KATALOG.filter(function (x) { return x.id === id; })[0];
+    if (!e) return;
+    save = loadSave(); // başka sekmede ya da eşitlemede değişmiş olabilir
+    dolapYukle();
+    if (api('Kiyafet', 'acik', [id, dolapYildiz(save)])) {
+      if (K.secili()[e.yuva] === id) api('Kiyafet', 'cikar', [e.yuva]);
+      else api('Kiyafet', 'tak', [id]);
+      api('SaveData', 'setDolap', [K.secili()]);
+      dolapDegisti = true;
+      save = loadSave();
+      dolapYukle();
+    }
+    dolapGoster('updateDolap');
+    S('speak', e.en, 'en-US');
   }
 
   function openSettings() {
@@ -549,6 +633,13 @@
       world.player.name = displayName(currentStudent);
       world.player.avatar = findAvatar(currentStudent);
     }
+    if (level.bg && world.player) { // 4. sınıf: seçili kıyafet ve evcil hayvan (modüller yoksa oyun onlarsız sürer)
+      try {
+        var secim = hasFn(window.Kiyafet, 'secili') ? window.Kiyafet.secili() || {} : {};
+        if (hasFn(window.Kiyafet, 'giydir')) window.Kiyafet.giydir(world.player, secim);
+        if (hasFn(window.Hayvan, 'kur')) window.Hayvan.kur(world, secim.hayvan || null);
+      } catch (e) { err('Kıyafet / evcil hayvan kurulamadı.', e); }
+    }
 
     if (world.flag) world.flag.open = false;
     if (world.player) { world.player.hurt = false; world.player.fellOut = false; world.player.jumped = false; }
@@ -610,9 +701,11 @@
       try { b.markCorrect(); } catch (e) { err('bubble.markCorrect() hata verdi.', e); }
       if (window.Efekt && window.Efekt.dogru) window.Efekt.dogru(run.world, b.cx, b.cy, 0); // yalnız küçük konfeti
       S('correct');
+      hayvan('dogru');
       S('speak', q.word.en, 'en-US');
       run.learned.push(q.word);
     } else {
+      hayvan('yanlis');
       b.state = 'gone';
       S('wrong');
       run.hintText = 'Bonus: ' + q.word.en + ' (can gitmedi)';
@@ -658,9 +751,11 @@
       try { b.markCorrect(); } catch (e) { err('bubble.markCorrect() hata verdi.', e); }
       if (window.Efekt && window.Efekt.dogru) window.Efekt.dogru(run.world, b.cx, b.cy, 0); // yalnız küçük konfeti
       S('correct');
+      hayvan('dogru');
       S('speak', w.en, 'en-US');
       run.learned.push(w);
     } else {
+      hayvan('yanlis');
       v.bubbles.forEach(function (x) { if (x.word && x.word.en === w.en) x.state = 'gone'; });
       try { b.flashWrong(); } catch (e) { err('bubble.flashWrong() hata verdi.', e); }
       S('wrong');
@@ -1482,6 +1577,7 @@
     run.hintTimer = 0;
     var n = (run.streak || 0) + 1; // bu doğruyla art arda doğru sayısı (streakLife sıfırlamadan önce)
     if (window.Efekt && window.Efekt.dogru) window.Efekt.dogru(run.world, b.cx, b.cy, n);
+    hayvan('dogru');
     streakLife();
   }
 
@@ -1503,6 +1599,7 @@
     run.streak = 0;
     try { b.flashWrong(); } catch (e) { err('bubble.flashWrong() hata verdi.', e); }
     if (window.Efekt && window.Efekt.yanlis) window.Efekt.yanlis(run.world, b.cx, b.cy);
+    hayvan('yanlis');
     // Güvenlik: aynı balona bekleme süresi boyunca tekrar ceza verme.
     run.wrongLock.push({ bubble: b, until: bgTime + (C.WRONG_COOLDOWN || 1.5) });
     S('wrong');
@@ -1511,7 +1608,46 @@
     run.hintTimer = 2;
     run.lives--;
     shrinkPlayer();
-    if (run.lives <= 0) gameOver('lives');
+    if (run.lives <= 0) { gameOver('lives'); return; }
+    // Evcil hayvan bölümde bir kez, ilk yanlıştan sonra bu sorunun doğru balonunu gösterir
+    if (run.world.hayvan && !run.yardim) run.yardim = { key: soruKey(), bitti: false, gokte: false };
+  }
+
+  // ---------- Evcil hayvan (js/hayvan.js; yalnız 4. sınıf) ----------
+  function hayvan(fn, arg) {
+    if (!run.world.hayvan || !hasFn(window.Hayvan, fn)) return;
+    try { window.Hayvan[fn](run.world, arg); } catch (e) { err('Hayvan.' + fn + '() hata verdi.', e); }
+  }
+
+  // Şu anki sorunun anahtarı: aşama + soru sırası (Cümle Kurma'da kelime sırası da)
+  function soruKey() {
+    return run.phase + '|' + (run.phase === 0 ? run.qIndex : run.phase === 1 ? run.fIndex : run.sIndex + ':' + run.built);
+  }
+
+  // Şu anki sorunun doğru balonu (oyuncuya en yakını) ya da null
+  function dogruBalon() {
+    var q = run.phase === 0 ? run.targets[run.qIndex] : run.phase === 1 ? run.fillQs[run.fIndex] : run.sentences[run.sIndex];
+    if (!q) return null;
+    var want = run.phase === 0 ? q.en : run.phase === 1 ? q.a : q.tokens[run.built];
+    var p = run.world.player, best = null, bd = Infinity;
+    run.assign.forEach(function (a) {
+      var b = a.bubble;
+      if (b.state !== 'idle' || run.resolved.indexOf(b) >= 0) return;
+      if ((run.phase === 2 ? a.token : a.word && a.word.en) !== want) return;
+      var d = p ? Math.abs(b.cx - p.x - p.w / 2) + Math.abs(b.cy - p.y) : 0;
+      if (d < bd) { bd = d; best = b; }
+    });
+    return best;
+  }
+
+  // Yardım soru değişince biter. Tırmanırken, gökyüzünde ve sarmaşığın tepesinde askıdadır; inince sürer.
+  function updateYardim() {
+    var y = run.yardim, p = run.world.player;
+    if (!y || y.bitti || !p) return;
+    var b = run.speech || run.allFound || soruKey() !== y.key ? null : dogruBalon();
+    if (!b) { y.bitti = true; hayvan('goster', null); return; }
+    if (p.onGround) y.gokte = p.y + p.h <= (run.world.baseRow || 0) * (C.TILE || 36); // zıplarken değişmez
+    hayvan('goster', p.climbing || y.gokte || vineActive() ? null : b);
   }
 
   function handleBubble(b) {
@@ -1603,6 +1739,7 @@
     var timeOk = run.timeLimit <= 0 || run.timeLeft > 0;
     var stars = (run.errors === 0 && timeOk) ? 3 : (run.errors <= 1 ? 2 : 1);
 
+    var eskiYildiz = dolapVar() && !isHoca && hasFn(window.Kiyafet, 'yeniler') ? dolapYildiz(loadSave()) : null;
     // unlockTo: zor bölümde açılacak bölüm; null: unlocked artmaz (ünitenin zor bölümü yıldızla açılır); yoksa id + 1
     api('SaveData', 'setLevelResult', [run.level.id, stars, run.score, run.level.unlockTo]);
     if (run.speech) api('SaveData', 'setSpeech', [run.level.id, run.speech.skipped ? 1 : 2]);
@@ -1610,6 +1747,7 @@
     if (hasFn(window.SaveData, 'recordAttempt')) window.SaveData.recordAttempt(run.level.id, true, run.errors, run.falls);
     syncNow();
     save = loadSave();
+    var yeni = eskiYildiz === null ? [] : (api('Kiyafet', 'yeniler', [eskiYildiz, dolapYildiz(save)]) || []);
     S('win');
     for (var si = 0; si < stars; si++) S('star', si);
 
@@ -1630,7 +1768,8 @@
       words: run.learned.slice(),
       hasNext: hasNext,
       color: run.color,
-      fx: fx
+      fx: fx,
+      yeni: yeni.map(function (e) { return { en: e.en, tr: e.tr }; })
     });
   }
 
@@ -1952,6 +2091,7 @@
       }
     }
 
+    updateYardim();
     pushHUD();
   }
 
@@ -2011,6 +2151,9 @@
       } else if (state === 'news' && run) {
         run.newsTime += dt;
         if (run.newsTime > 0.5 && (inputFlag('pausePressed') || inputFlag('jumpPressed'))) closeNews();
+      } else if (state === 'dolap') {
+        if (inputFlag('pausePressed')) closeDolap();
+        else updateBackground(dt);
       } else if (state === 'menu' || state === 'map' || state === 'settings' || state === 'login' || state === 'report' || state === 'fightSelect') {
         updateBackground(dt);
       }
@@ -2045,6 +2188,7 @@
       } else {
         drawGradient(ctx, '#bfe6ff');
       }
+      if (state === 'dolap') api('UI', 'drawDolap', [bgTime]);
     } catch (e) {
       frameErrors++;
       if (frameErrors <= 5) console.error(TAG + ' render() içinde hata:', e);
@@ -2149,6 +2293,7 @@
     'Kendi adınla girmen gerekiyorsa öğretmenine söyle.';
 
   function enterStudent(name, g) {
+    kiyafetSec({}); // önceki öğrencinin eşyası kalmasın; showMap kendi seçimini yükler
     currentStudent = name;
     isHoca = false;
     dayWarned = false;
@@ -2161,6 +2306,7 @@
   }
 
   function enterHoca(g) {
+    kiyafetSec({});
     var name = window.Birlestir.HOCA_NAME;
     currentStudent = name;
     isHoca = true;
@@ -2293,6 +2439,9 @@
       if (state === 'fightEnd') { startFight(fightUnit); return; }
       if (run) startLevel(run.index);
     },
+    onDolapOpen: function () { openDolap(); },
+    onDolapClose: function () { closeDolap(); },
+    onDolapSec: function (id) { dolapSec(id); },
     onFightOpen: function () { openFightSelect(); },
     onFightBack: function () { showMap(); },
     onFightStart: function (i) { if (state === 'fightSelect') startFight(i); },
@@ -2379,7 +2528,7 @@
     closeNews: closeNews,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
-    _test: { setupPhase: setupPhase, handleBubble: handleBubble, winLevel: winLevel,startFight: startFight, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, timeLeftToday: timeLeftToday, today: today },
+    _test: { setupPhase: setupPhase, handleBubble: handleBubble, dogruBalon: dogruBalon, soruKey: soruKey, winLevel: winLevel,startFight: startFight, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, enterStudent: enterStudent, enterHoca: enterHoca, logout: logout, showMap: showMap, syncNow: syncNow, openDolap: openDolap, closeDolap: closeDolap, dolapSec: dolapSec, timeLeftToday: timeLeftToday, today: today },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

@@ -122,6 +122,14 @@
       return SaveData.save(d);
     },
 
+    // Dolap (4. sınıf): takılanların tamamı, { yuva: eşya id }. {} hepsini çıkarır; nesne değilse kayıt değişmez
+    setDolap: function (secim) {
+      var d = SaveData.load();
+      if (!secim || typeof secim !== "object" || Array.isArray(secim)) return d;
+      d.dolap = { s: secim, t: B.nextDolapT(d.dolap.t, Date.now()) };
+      return SaveData.save(d);
+    },
+
     // Her bölüm denemesinin sonunda (kazansa da kaybetse de) çağrılır
     // falls: bu denemede çukura düşme sayısı (bölüm başına, cihaz sayacına eklenir)
     recordAttempt: function (levelId, won, mistakes, falls) {

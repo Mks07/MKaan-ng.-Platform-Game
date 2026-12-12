@@ -402,6 +402,19 @@ button {
 .end-stars .star.on { color: #ffcc1f; text-shadow: 0 4px 0 #c99500, 0 0 18px rgba(255, 210, 40, 0.7); }
 .end-score { margin: 4px 0 10px; font-size: clamp(22px, calc(2.4 * var(--vw)), 32px); font-weight: 800; color: #2b2f6b; }
 .end-score small { display: block; font-size: 0.7em; font-weight: 700; color: #59608f; }
+/* 🎁 Dolabım'da açılan eşya (4. sınıf) */
+.end-yeni {
+  align-self: center;
+  max-width: 100%;
+  margin: 0 0 8px;
+  padding: 6px 20px;
+  border-radius: 16px;
+  background: #fff3c4;
+  border: 3px solid #f2c230;
+  font-size: clamp(19px, calc(2.1 * var(--vw)), 26px);
+  font-weight: 900;
+  color: #7a5300;
+}
 .words-title { margin: 6px 0; font-size: clamp(18px, calc(1.9 * var(--vw)), 24px); color: #2b5fb8; }
 .end-words {
   list-style: none;
@@ -445,6 +458,7 @@ button {
 .fx .end-stars .star-drop { opacity: 1; transform: none; animation: starDrop 0.6s both; }
 .fx .end-stars .star-drop.on { animation: starDrop 0.6s both, starGlow 0.7s ease-out both; }
 .fx .end-words li.card-in { animation: cardIn 0.35s ease-out both; }
+.fx .end-yeni { animation: cardIn 0.35s 1.5s ease-out both; }
 .fx.fx-skip * { animation: none !important; }
 /* Havai fişek (js/efekt.js): panelin üstünde, dokunmayı engellemez */
 .end-fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
@@ -506,6 +520,9 @@ html.h-520, :where(html.h-520) body { font-size: 15px; }
 .h-520 .end-score { margin: 0; font-size: 20px; line-height: 1.2; }
 .h-520 .panel-end .words-title { margin: 2px 0; font-size: 16px; }
 .h-520 .panel-end .btn-row { margin-top: 6px; }
+.h-520 .end-yeni { margin: 2px 0 4px; padding: 2px 14px; border-width: 2px; font-size: 18px; }
+.h-520 .panel-end.yeni .words-title { display: none; }
+.h-520 .panel-end.yeni > .end-words { min-height: 52px; }
 /* Ayarlar: dört satır (✨ Efektler ile) ve Geri yatay telefona sığsın */
 :where(html.h-520) .setting-row { margin: 3px 0; padding: 2px 12px; }
 :where(html.h-520) .setting-row .toggle { min-height: 40px; min-width: 104px; padding: 4px 14px; font-size: 17px; }
@@ -601,7 +618,7 @@ html.rotated .app {
   transform-origin: 0 0;
   transform: rotate(90deg);
 }
-html.rotated .screen, html.rotated .end-words, html.rotated .panel, html.rotated .report-wrap { touch-action: pan-x pan-y; }
+html.rotated .screen, html.rotated .end-words, html.rotated .panel, html.rotated .report-wrap, html.rotated .dolap-liste { touch-action: pan-x pan-y; }
 
 /* ---------- Sınıf girişleri ve rapor sekmeleri ---------- */
 .login-note { margin: 0; font-size: 17px; line-height: 1.35; color: #3d4380; text-align: left; }
@@ -674,7 +691,7 @@ html.h-520 .teacher-part .speak-btn { min-width: 38px; min-height: 32px; font-si
   font-size: clamp(30px, calc(4 * var(--vw)), 52px);
   border-color: rgba(255, 213, 79, 0.9);
 }
-.map-fight-row { display: flex; justify-content: center; margin: 0 0 12px; }
+.map-fight-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; margin: 0 0 12px; }
 .map-fight-row .btn { font-size: clamp(18px, calc(2 * var(--vw)), 24px); }
 .fight-howto { margin: 0 0 12px; font-size: clamp(16px, calc(1.8 * var(--vw)), 20px); font-weight: 700; color: #3d4380; line-height: 1.35; }
 html.h-520 .map-fight-row { margin-bottom: 6px; }
@@ -720,3 +737,84 @@ html.h-520 .talk-opt .talk-say { min-width: 36px; font-size: 15px; }
 html.h-520 .talk-opt .talk-pick { min-height: 34px; padding: 2px 8px; font-size: 15px; }
 html.w-600 .talk-monster { width: 70px; height: 82px; }
 html.w-600 .talk-q { font-size: 19px; }
+
+/* ---------- Dolabım (4. sınıf; UI.showDolap) ---------- */
+/* Başlık ve önizleme yerinde kalır; yalnız .dolap-liste kayar */
+.dolap-say { margin-left: 4px; padding: 1px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: #2f63bd; font-size: 0.85em; text-shadow: none; }
+.panel-dolap { display: flex; flex-direction: column; overflow: hidden; width: min(1100px, calc(97 * var(--vw))); padding: 18px 22px; }
+.panel-dolap .panel-head { flex: 0 0 auto; }
+.dolap-govde { position: relative; flex: 0 1 auto; min-height: 0; display: flex; gap: 18px; }
+.dolap-onizleme {
+  --en: min(calc(30 * var(--vw)), calc((100 * var(--vh) - 130px) * 0.75), 360px);
+  flex: 0 0 auto;
+  align-self: center;
+  width: var(--en);
+  height: calc(var(--en) / 0.75);
+  border-radius: 22px;
+  border: 4px solid #cfe0ff;
+  background: linear-gradient(#d6edff, #f6fbff);
+}
+.dolap-liste { flex: 1 1 auto; min-width: 0; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 2px 8px 8px 4px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-content: start; }
+/* Aşağıda eşya kaldıysa (UI dolapDevam): solan kenar ve ok */
+.dolap-govde.devam .dolap-liste { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), rgba(0, 0, 0, 0.15)); mask-image: linear-gradient(#000 calc(100% - 34px), rgba(0, 0, 0, 0.15)); }
+.dolap-govde.devam::after {
+  content: "▼";
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  width: 34px;
+  height: 34px;
+  line-height: 34px;
+  border-radius: 50%;
+  background: #4F8EF7;
+  color: #fff;
+  font-size: 17px;
+  box-shadow: 0 3px 0 #2f63bd;
+  pointer-events: none;
+}
+.dolap-yuva { grid-column: 1 / -1; min-width: 0; }
+.dolap-yuva.tek { grid-column: auto; display: flex; flex-direction: column; }
+.dolap-yuva h3 { margin: 0 0 4px; font-size: 17px; text-align: left; color: #2b5fb8; }
+.dolap-sira { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.dolap-yuva.tek .dolap-sira { flex: 1 0 auto; grid-template-columns: minmax(0, 1fr); }
+.dolap-esya {
+  position: relative;
+  min-width: 0;
+  min-height: 64px;
+  padding: 6px 4px;
+  border: 4px solid #cfd9f5;
+  border-radius: 18px;
+  background: #f1f4ff;
+  color: #23264a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+.dolap-esya:active { transform: translateY(3px); }
+.dolap-esya:focus-visible { outline: 4px solid #ffd93b; outline-offset: 1px; }
+.dolap-esya canvas { width: 90px; height: 70px; }
+.d-ad { flex: 1 0 auto; font-size: 15px; font-weight: 600; line-height: 1.15; }
+.d-ad b { font-weight: 900; color: #1d2050; }
+.d-durum { font-size: 14px; font-weight: 800; color: #2f63bd; line-height: 1.2; }
+.dolap-esya[aria-pressed="true"] { border-color: #3cbf5c; background: #e1f8e6; }
+.dolap-esya[aria-pressed="true"] .d-durum { padding: 0 10px; border-radius: 999px; background: #23863c; color: #fff; }
+.dolap-esya[aria-disabled="true"] { border-style: dashed; background: #eceef4; }
+.dolap-esya[aria-disabled="true"] canvas { filter: grayscale(0.4); opacity: 0.55; }
+.dolap-esya[aria-disabled="true"] .d-ad, .dolap-esya[aria-disabled="true"] .d-ad b { color: #59608f; }
+.dolap-esya[aria-disabled="true"] .d-durum { color: #8a5a00; }
+html.h-520 .panel-dolap { padding: 8px 12px; }
+html.h-520 .panel-dolap .panel-head { margin-bottom: 6px; }
+html.h-520 .panel-dolap .panel-title { font-size: 24px; }
+html.h-520 .panel-dolap .btn { min-height: 48px; }
+html.h-520 .dolap-govde { gap: 10px; }
+html.h-520 .dolap-onizleme { --en: min(calc(30 * var(--vw)), calc((100 * var(--vh) - 100px) * 0.75)); border-width: 3px; border-radius: 16px; }
+html.h-520 .dolap-liste, html.h-520 .dolap-sira { gap: 6px; }
+html.h-520 .dolap-yuva h3 { margin-bottom: 2px; font-size: 14px; }
+html.h-520 .dolap-esya { border-width: 3px; border-radius: 14px; padding: 4px 2px; }
+html.h-520 .dolap-esya canvas { width: 67px; height: 52px; }
+html.h-520 .d-ad { font-size: 13px; }
+html.h-520 .d-durum { font-size: 12px; }
+html.w-700 .dolap-liste, html.w-700 .dolap-sira { grid-template-columns: repeat(3, minmax(0, 1fr)); }

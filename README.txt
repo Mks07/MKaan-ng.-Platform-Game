@@ -136,6 +136,29 @@ Kelime Canavarı (yalnız 4. sınıf):
 - Canavarın canı bitince kazanılır. Öğrencinin 5 canı vardır (Müzeyyen Hoca 30).
   Sonuç rapora yazılmaz; oynanan süre günlük 1,5 saate sayılır.
 
+Dolabım (yalnız 4. sınıf; 5. sınıfta yoktur):
+- Bölüm haritasındaki "🎒 Dolabım" butonuyla açılır. Öğrenci topladığı yıldızlarla
+  açılan kıyafetleri ve evcil hayvanları karakterine takar. Düğmedeki "5/14",
+  14 eşyadan 5'inin açık olduğunu gösterir.
+- Eşyaya dokununca takılır, yeniden dokununca çıkar; İngilizce adı sesli okunur.
+  Kilitli eşyada kaç yıldızda açılacağı yazar.
+- Yıldız harcanmaz; toplam yıldız yettikçe eşya açılır ve açık kalır:
+     3 kasket (cap)             34 taç (crown)
+     6 atkı (scarf)             40 tavşan (rabbit)
+    10 kedi (cat)               46 bot (boots)
+    14 gözlük (glasses)         52 pelerin (cape)
+    18 sırt çantası (backpack)  60 papağan (parrot)
+    23 köpek (dog)              68 sihirbaz şapkası (wizard hat)
+    28 şapka (hat)              75 altın pelerin (golden cape)
+  75 yıldız, 25 bölümün hepsinde 3 yıldız demektir. Yeni açılan eşya bölüm
+  sonunda "🎁 Yeni" diye yazar.
+- Kıyafetler yalnız süstür. Evcil hayvan öğrencinin peşinden gelir ve bölümde bir
+  kez, ilk yanlıştan sonra o sorunun doğru balonunu gösterir. Yanlış yine can
+  götürür ve yıldızı düşürür.
+- Seçim öğrencinin kaydındadır, internetteki sitede öbür cihazına da gelir.
+  Raporda görünmez; "Sıfırla" seçimi de siler.
+- Müzeyyen Hoca girişinde bütün eşyalar açıktır.
+
 Öneri ve istek sekmesi:
 - Her bölümde bütün sorular bitince, bayrağa gitmeden önce "Öneri ve İstek"
   sekmesi açılır. Öğrenci en fazla 5 cümle (500 harf) yazıp gönderir ya da
@@ -272,9 +295,10 @@ Konuşma (4. sınıf): Telaffuzdan hemen sonra, okul açılmadan önce küçük 
   soruları gözden geçirmeniz önerilir.
   Mikrofon ve gizlilik koşulları telaffuzla aynıdır.
 
-Site güncellemesi: Bu sürüm kayda yeni bir alan (konuşma sonucu) ekler. Siteyi
-  ve sunucuyu (api klasörü) birlikte yayımlayın (Vercel'e hepsi birden gider);
-  yalnız oyun dosyaları güncellenirse konuşma sonuçları ortak kayda yazılmaz.
+Site güncellemesi: Son sürümler kayda yeni alanlar (konuşma sonucu, Dolabım
+  seçimi) ekler. Siteyi ve sunucuyu (api klasörü) birlikte yayımlayın (Vercel'e
+  hepsi birden gider); yalnız oyun dosyaları güncellenirse bu bilgiler ortak
+  kayda yazılmaz.
 
 Süre, bonus ve avatar:
   5. sınıfta her bölümün süresi 4 dakikadır (js/config.js, LEVEL_TIME);

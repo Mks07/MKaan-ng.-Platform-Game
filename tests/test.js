@@ -480,9 +480,12 @@
       " bolge ort=" + avg(regionSpans) + " 30dan uzun=" + over);
     Game.quitToMap && Game.quitToMap();
   }
-  function playLevel(i) {
+  // secim: kıyafet ve hayvan takılı oynanır (oynaHayvan); her balondan sonra ve okul sahnesinde çizilir
+  function playLevel(i, secim) {
+    if (secim) Kiyafet.sec(secim);
     Game.startLevel(i);
     var run = Game.run, w = run.world, fails = 0, guard = 0, jumpFail = 0;
+    var hv = w.hayvan;
     w.enemies = []; w.shots = [];
     while (!run.allFound && guard++ < 60 && Game.state === "playing") {
       var want;
@@ -493,6 +496,7 @@
       if (gy == null) { log("  zemin yok B" + (i+1) + " sutun " + b.cx / T); fails++; break; }
       p.x = b.cx - p.w / 2; p.y = gy - p.h; p.vx = p.vy = 0; p.invuln = 5; p.jumpFromX = null; run.timeLeft = run.timeLimit; step(3);
       I.jump = true; I.jumpPressed = true; var L0 = run.lives, c0 = Math.floor(b.cx / T); step(22); I.reset(); p.x = w.spawn.x; p.y = w.spawn.y; p.vx = p.vy = 0; p.jumpFromX = null; step(15); if (run.lives < L0) log("  can kaybi B" + (i + 1) + " asama " + ph + " sutun " + c0 + " dusme=" + (gy / T) + " karo=" + w.tileAt(c0, gy / T) + " cokenblok=" + !!w.crumbleAt[c0 + "," + (gy / T)] + " y=" + p.y.toFixed(0) + " sure=" + run.timeLeft.toFixed(0) + " state=" + Game.state);
+      if (secim) window.__r(Engine.ctx);
       if (run.resolved.length === before && run.phase === ph && run.sIndex === si && !run.allFound) {
         jumpFail++;
       }
@@ -504,10 +508,12 @@
     for (f = 0; f < 600 && Game.state === "playing"; f++) {
       I.right = !w.entering;
       step(1);
+      if (secim && f % 20 === 0) window.__r(Engine.ctx);
       if (w.entering && entered < 0) { entered = f; t0 = run.timeLeft; }
     }
     I.reset();
-    log("oyna" + (Grades.current === 4 ? "4" : "") + " B" + (Grades.current === 4 ? LEVELS[i].label : i + 1) + ": son=" + Game.state + " yanlis=" + errors + " kafaVurulamayan=" + jumpFail + " giris@" + entered + " sure=" + (f - entered) + " kare, zaman durdu=" + (run.timeLeft === t0) + " can=" + run.lives);
+    log("oyna" + (Grades.current === 4 ? "4" : "") + (secim ? " hayvan" : "") + " B" + (Grades.current === 4 ? LEVELS[i].label : i + 1) + ": son=" + Game.state + " yanlis=" + errors + " kafaVurulamayan=" + jumpFail + " giris@" + entered + " sure=" + (f - entered) + " kare, zaman durdu=" + (run.timeLeft === t0) + " can=" + run.lives +
+      (secim ? " hayvan=" + (w.hayvan ? w.hayvan.tur + "/" + (w.hayvan === hv && hv.tur === secim.hayvan && giyili(w.player, secim)) : "yok") : ""));
   }
   function lockedTest() {
     Game.startLevel(0);
@@ -2224,6 +2230,418 @@
     log("canlandirma: " + o.join(" "));
   }
 
+  // ---------- Kıyafet ve evcil hayvan (js/kiyafet.js, js/hayvan.js) ----------
+  var PARCALAR = ["cap", "scarf", "glasses", "backpack", "hat", "crown", "boots", "cape", "wizard-hat", "golden-cape"]; // hayvan olmayan 10 eşya
+  var HAYVANLAR = ["cat", "dog", "rabbit", "parrot"];
+  function secimOf(id) { var o = {}; o[Kiyafet.bul(id).yuva] = id; return o; }
+  // Math.random'u tohumlar; dönen işlev eskisini geri koyar
+  function tohumla(seed) {
+    var rs = Math.random;
+    Math.random = function () { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
+    return function () { Math.random = rs; };
+  }
+  // Tek karakteri 200x200 tuvale çizer, bütün piksellerin özetini verir. e: Player alanları (vx, climbing, pose...)
+  var kvCtx = null;
+  function figurOzet(avatar, kiyafet, e, sar) {
+    if (!kvCtx) { kvCtx = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); kvCtx.canvas.width = kvCtx.canvas.height = 200; }
+    var pl = new Entities.Player(90, 120);
+    pl.avatar = avatar; pl.onGround = true; pl.anim = 0.3; pl.invuln = 0;
+    Object.keys(e || {}).forEach(function (k) { pl[k] = e[k]; });
+    Kiyafet.giydir(pl, kiyafet);
+    kvCtx.setTransform(1, 0, 0, 1, 0, 0); kvCtx.clearRect(0, 0, 200, 200);
+    pl.draw(sar ? sar(kvCtx) : kvCtx, true);
+    return pikselOzet(kvCtx);
+  }
+  function pikselOzet(g) {
+    var d = g.getImageData(0, 0, 200, 200).data, h = 0;
+    for (var i = 0; i < d.length; i++) h = (Math.imul(h, 31) + d[i]) | 0;
+    return h;
+  }
+  // Kiyafet.ciz hatayı yutar: tuvali saran vekil, atılan ve sonlu olmayan sayı alan çağrıları, geçersiz renkleri yazar.
+  // islem: sırayla çağrılan tuval işlevleri (yarıda kesilen çizim son işleminden anlaşılır)
+  function izliTuval(g, st) {
+    return new Proxy(g, {
+      get: function (t, k) {
+        var v = t[k];
+        if (typeof v !== "function") return v;
+        return function () {
+          st.islem.push(k);
+          for (var i = 0; i < arguments.length; i++) if (arguments[i] === undefined || (typeof arguments[i] === "number" && !isFinite(arguments[i]))) st.hata.push(k + "(" + arguments[i] + ")");
+          try { return v.apply(t, arguments); } catch (e) { st.hata.push(k + ": " + e.message); throw e; }
+        };
+      },
+      set: function (t, k, v) {
+        if (v === undefined || (typeof v === "number" && !isFinite(v))) st.hata.push(k + "=" + v);
+        t[k] = v;
+        return true;
+      }
+    });
+  }
+  // Doğru / yanlış balona dokunur; efDokun'dan farkı süreye dokunmaması
+  function dokun(b) {
+    var w = Game.run.world;
+    w.touchingBubble = function () { return b; };
+    step(1);
+    delete w.touchingBubble;
+  }
+  // Aynı tohum ve girdiyle 4. sınıf 1. bölümü: her karede oyuncu ve kamera; cevap: 60. karede yanlış, 200. karede doğru
+  function tohumluOyna(secim, cevap) {
+    Grades.set(4); Game.startLevel(0); // ısınma: canavar adlarının karışması önceki bölüme bağlı (assignEnemyNames)
+    var geri = tohumla(987654), SD = window.SaveData, yw = SD.wrongWord, rw = SD.rightWord;
+    SD.wrongWord = SD.rightWord = function () { }; // yanlış kelime kaydı sonraki oyunun hedeflerini değiştirmesin
+    try {
+      Efekt._tohum(7); Kiyafet.sec(secim);
+      Game.startLevel(0);
+      var r = Game.run, w = r.world, p = w.player, iz = [], yard = 0, f;
+      p.avatar = Entities.makeAvatar("Deneme", "kiz");
+      w.enemies = []; w.shots = [];
+      for (f = 0; f < 300; f++) {
+        I.right = f < 200 || f > 260; I.left = f >= 200 && f <= 240;
+        I.jump = f % 45 < 12; I.jumpPressed = f % 45 === 0;
+        stepR(1);
+        if (cevap && (f === 60 || f === 200)) { var a = efBalon(r, f === 200); if (a) dokun(a.bubble); }
+        if (w.hayvan && Hayvan._durum(w).yardim) yard++;
+        iz.push([p.x, p.y, p.w, p.h, p.vx, p.vy, w.camera.x, w.camera.y].join(","));
+      }
+      I.reset();
+      return { iz: iz.join(";"), kural: [r.lives, r.score, r.errors, r.timeLeft, r.streak, r.qIndex, r.learned.length, Game.state].join(","),
+        rnd: Math.random(), giyili: !!p.kiyafet, hayvan: !!w.hayvan, yardim: yard, hata: r.errors };
+    } finally { geri(); SD.wrongWord = yw; SD.rightWord = rw; }
+  }
+
+  function kiyafetTests() {
+    var o = [], K = window.Kiyafet, eski = efektKayit();
+    if (!K) { log("HATA kiyafet: Kiyafet yok"); return; }
+    var bosBasla = JSON.stringify(K.secili()) === "{}"; // sayfa açılışındaki seçim
+    efektGeri("1");
+    var sira = K.KATALOG.map(function (e) { return e.id + ":" + e.yuva + ":" + e.yildiz; }).join(" ");
+    o.push("katalog=" + K.KATALOG.length + "/" + (sira === "cap:bas:3 scarf:boyun:6 cat:hayvan:10 glasses:yuz:14 backpack:sirt:18 dog:hayvan:23 hat:bas:28 crown:bas:34 " +
+      "rabbit:hayvan:40 boots:ayak:46 cape:sirt:52 parrot:hayvan:60 wizard-hat:bas:68 golden-cape:sirt:75" &&
+      K.bul("wizard-hat").en === "wizard hat" && K.bul("golden-cape").en === "golden cape" && K.KATALOG.every(function (e) { return e.tr && e.en; })));
+    // Yuva: aynı yuvada tek eşya, geçersiz seçim atılır, secili() kopyadır
+    function J() { var s = K.secili(); return Object.keys(s).sort().map(function (k) { return k + ":" + s[k]; }).join(" "); }
+    var y = [];
+    K.sec({});
+    y.push(K.tak("cap") && J() === "bas:cap");
+    y.push(K.tak("crown") && K.tak("dog") && J() === "bas:crown hayvan:dog");
+    y.push(!K.tak("yok") && J() === "bas:crown hayvan:dog");
+    K.secili().bas = "cap"; y.push(J() === "bas:crown hayvan:dog");
+    K.cikar("bas"); y.push(J() === "hayvan:dog");
+    K.sec({ bas: "cape", yuz: "glasses", boyun: "yok", kol: "cap" }); y.push(J() === "yuz:glasses");
+    K.sec(null); y.push(J() === "");
+    o.push("yuva=" + (y.indexOf(false) < 0 ? true : "false@" + y.indexOf(false)));
+    // Varsayılan: hiçbir şey takılı değil
+    Grades.set(4); Game.startLevel(0);
+    o.push("varsayilan=" + (bosBasla && !Game.run.world.player.kiyafet) + "/" + !Game.run.world.hayvan);
+    // 5. sınıf: her yuva doluyken bile yok; 4. sınıfta var
+    var hepsi = { bas: "wizard-hat", yuz: "glasses", boyun: "scarf", sirt: "golden-cape", ayak: "boots", hayvan: "cat" };
+    K.sec(hepsi);
+    Game.startLevel(0);
+    var d4 = Game.run.world, var4 = !!d4.hayvan && Object.keys(d4.player.kiyafet || {}).sort().join() === "ayak,bas,boyun,sirt,yuz";
+    Grades.set(5); Game.startLevel(0);
+    o.push("sinif5=" + (var4 && !Game.run.world.player.kiyafet) + "/" + (var4 && !Game.run.world.hayvan));
+    // Her eşya her duruşta, iki gövdede tuvali değiştirir; tuval hatası yok, çizim yarıda kalmaz
+    var AV = Entities.makeAvatar("Deneme", "kiz"), PS = { blink: false, wave: 0, waveT: 0, dance: 0, danceT: 0 };
+    function poz(k) { var q = {}; Object.keys(PS).forEach(function (n) { q[n] = k[n] || PS[n]; }); return { pose: q }; }
+    var DUR = [{}, { vx: 220 }, { vx: -220, facing: -1 }, { onGround: false, vy: -400 }, { onGround: false, vy: 600, vx: 120 },
+      poz({ wave: 1, waveT: 0.4 }), poz({ dance: 1, danceT: 0.3 }), { climbing: true, climbT: 0.4, onGround: false }];
+    var st = { islem: [], hata: [] }, asil = K.ciz, cagri = 0, yarim = [], n = 0, govde = { insan: 0, kus: 0 }, arka = 0;
+    function sar(g) { return izliTuval(g, st); }
+    K.ciz = function (g, p, parca, gv, x, yy, ar) { // entities.js her çağrıda window.Kiyafet.ciz'e bakar
+      cagri++;
+      st.islem = [];
+      asil.apply(K, arguments);
+      var s = st.islem;
+      // Tamamlanan çizim fill / stroke ile biter; ardından yalnız restore + beginPath gelir
+      if (s.length && !(s[s.length - 1] === "beginPath" && s[s.length - 2] === "restore" && /^(fill|stroke)$/.test(s[s.length - 3]))) yarim.push(p.kiyafet && parca + "/" + gv + "/" + s.slice(-3).join("+"));
+    };
+    try {
+      PARCALAR.forEach(function (id) {
+        var tamam = { insan: true, kus: true }, yv = K.bul(id).yuva, s = secimOf(id);
+        ["insan", "kus"].forEach(function (gv) {
+          DUR.forEach(function (e) {
+            var a = gv === "insan" ? AV : null, gizli = gv === "insan" && !!e.climbing && yv === "yuz"; // arkadan gözlük görünmez
+            if ((figurOzet(a, null, e) === figurOzet(a, s, e, sar)) !== gizli) tamam[gv] = false;
+          });
+          if (tamam[gv]) govde[gv]++;
+        });
+        if (tamam.insan && tamam.kus) n++;
+        // Tırmanırken sırttan görünüş: önden çizimden başka (arka = false ile aynı olsaydı fark etmezdi)
+        if (yv === "bas" || yv === "boyun" || yv === "sirt") {
+          var duz = asilArka(s, true), on = asilArka(s, false);
+          if (duz !== on || id === "hat" || id === "crown" || id === "wizard-hat") arka++; // bu üç şapka her yönden aynı
+        }
+      });
+      o.push("ciz=" + n + "/" + PARCALAR.length + " govde=" + ((govde.insan === 10) + (govde.kus === 10)) + " arka=" + (arka === 8) +
+        " hata=" + st.hata.length + "/" + yarim.length);
+      if (st.hata.length || yarim.length) log("HATA kiyafet cizimi: " + st.hata.slice(0, 4).concat(yarim.slice(0, 4)).join(" | "));
+      // Piksel avatar (5. sınıf biçimi; uydurma): kıyafet çağrılmaz, çizim ve etiket aynı
+      var satir = []; for (var i = 0; i < 24; i++) satir.push(i < 12 ? "...kaaaaaaaaaak..." : i < 20 ? "..kbbbbbbbbbbbbk.." : "....kppk..kppk....");
+      var PX = { pixels: satir, colors: { k: "#1B1B24", a: "#F1C9A5", b: "#3F7BF5", p: "#34405E" } };
+      cagri = 0;
+      var pxAyni = DUR.every(function (e) { return figurOzet(PX, null, e) === figurOzet(PX, hepsi, e); }), pxCagri = cagri;
+      function pay(av, s) { var pl = new Entities.Player(0, 0); pl.avatar = av; K.giydir(pl, s); return K.etiketPay(pl); }
+      o.push("piksel=" + (pxAyni && pxCagri === 0 && pay(PX, hepsi) === 0));
+      o.push("etiket=" + (pay(AV, hepsi) > 10 && pay(null, hepsi) > 10 && pay(AV, {}) === 0 && pay(null, secimOf("boots")) === 0));
+      // Çıkarınca ilk hâline döner
+      var ilk = figurOzet(AV, null), giyik;
+      K.sec(hepsi); giyik = figurOzet(AV, K.secili());
+      ["bas", "yuz", "boyun", "sirt", "ayak"].forEach(function (k) { K.cikar(k); });
+      o.push("geri=" + (giyik !== ilk && figurOzet(AV, K.secili()) === ilk && J() === "hayvan:cat"));
+    } finally { K.ciz = asil; }
+    function asilArka(s, ar) { // tek parçanın kendisi: arkadan / önden
+      kvCtx.setTransform(1, 0, 0, 1, 0, 0); kvCtx.clearRect(0, 0, 200, 200);
+      var pl = new Entities.Player(0, 0); K.giydir(pl, s); pl.climbing = true;
+      kvCtx.save(); kvCtx.translate(100, 130);
+      asil(kvCtx, pl, pl.kiyafet.sirt ? "sirtArka" : pl.kiyafet.bas ? "bas" : "boyun", "insan", 0, 0, ar);
+      kvCtx.restore();
+      return pikselOzet(kvCtx);
+    }
+    var giy5 = { bas: "wizard-hat", yuz: "glasses", boyun: "scarf", sirt: "golden-cape", ayak: "boots" };
+    var A = tohumluOyna({}), B = tohumluOyna(giy5);
+    o.push("fizik=" + (!A.giyili && B.giyili && A.iz === B.iz && A.kural === B.kural && A.rnd === B.rnd));
+    K.sec({});
+    efektGeri(eski);
+    Grades.set(5);
+    log("kiyafet: " + o.join(" "));
+  }
+
+  function hayvanTests() {
+    var o = [], H = window.Hayvan, K = window.Kiyafet, eski = efektKayit(), geri = tohumla(24681), run, w, p, f, d, i;
+    if (!H) { geri(); log("HATA hayvan: Hayvan yok"); return; }
+    efektGeri("1");
+    function D() { return H._durum(w); }
+    function kur(tur, idx) {
+      K.sec({ hayvan: tur }); Grades.set(4); Game.startLevel(idx || 0);
+      run = Game.run; w = run.world; p = w.player; w.enemies = []; w.shots = []; I.reset(); step(20);
+    }
+    function ayak() { return p.y + p.h; }
+    function arasi() { return Math.abs(D().x - p.x - p.w / 2); }
+    // Oyuncuyu balonun altındaki zemine koyar (dx: yana kayma)
+    function altina(b, dx) { p.x = b.cx - p.w / 2 + (dx || 0); p.y = groundUnder(w, b) - p.h; p.vx = p.vy = 0; I.reset(); w.snapCamera(); step(4); }
+    // Testin kendi hesabı: doğru balonlardan oyuncuya en yakını (efBalon ile aynı süzgeç)
+    function beklenen() {
+      var e = efHedef(run), best = null, bd = 1e9;
+      run.assign.forEach(function (x) {
+        if ((run.phase === 2 ? x.token : x.word && x.word.en) !== e || x.bubble.state !== "idle" || run.resolved.indexOf(x.bubble) >= 0) return;
+        var q = Math.abs(x.bubble.cx - p.x - p.w / 2) + Math.abs(x.bubble.cy - p.y);
+        if (q < bd) { bd = q; best = x.bubble; }
+      });
+      return best;
+    }
+    function yanlis() { dokun(efBalon(run, false).bubble); }
+    function dogru() { dokun(efBalon(run, true).bubble); }
+    // Düz harita (gerçek World.update, Game yok): P satır 12'de, zemin 13'te
+    function duz(tur, degis) {
+      var rows = []; for (var r = 0; r < 15; r++) rows.push(new Array(71).join(r > 12 ? "#" : "."));
+      rows[12] = "......P" + rows[12].slice(7);
+      Object.keys(degis || {}).forEach(function (r2) { var c = degis[r2][0]; rows[r2] = rows[r2].slice(0, c) + degis[r2][1] + rows[r2].slice(c + 1); });
+      w = World.fromLevel({ map: rows, bg: "orman" }); p = w.player; I.reset();
+      H.kur(w, tur);
+      tik(10);
+    }
+    function tik(n, fn) { for (var k = 0; k < n; k++) { w.update(DT); I.endFrame(); if (fn) fn(k); } }
+    try {
+      // Kurulum ve çizim: 4 tür, 7 duruş; her duruş öbüründen farklı
+      var say = 0;
+      HAYVANLAR.forEach(function (t) {
+        kur(t); d = D();
+        var g = {}, st = { islem: [], hata: [] };
+        if (!kvCtx) figurOzet(null, null);
+        ["dur", "kos", "zipla", "tirman", "sevin", "uzul", "goster"].forEach(function (z) {
+          kvCtx.setTransform(1, 0, 0, 1, 100, 120); kvCtx.clearRect(-100, -120, 200, 200);
+          H._figur(izliTuval(kvCtx, st), t, { poz: z, pozT: 0.1, t: 0.35, yol: 20, vy: 0, yon: 1 });
+          g[pikselOzet(kvCtx)] = 1;
+        });
+        var fark = Object.keys(g).length; // papağanda dur = zipla = tirman (hep uçar)
+        if (d && d.tur === t && d.mod === "takip" && fark === (t === "parrot" ? 5 : 7) && !st.hata.length) say++;
+        else log("HATA hayvan turu " + t + ": durus=" + fark + " " + st.hata.slice(0, 3).join(" | "));
+      });
+      o.push("tur=" + say + "/" + HAYVANLAR.length);
+      // Takip: koşarken 60 px içinde arkadan gelir, ışınlanmaz, duvara girmez. Durunca: yerde, yanında, kıpırtısız, oyuncuya bakar
+      var tk = [], dr = [];
+      HAYVANLAR.forEach(function (t) {
+        duz(t);
+        var x0 = p.x, ok = true, kos = 0;
+        I.right = true;
+        tik(150, function (k) {
+          if (k < 40) return;
+          d = D();
+          var geride = p.x + p.w / 2 - d.x;
+          if (!(geride > 15 && geride < 62) || d.duvarda || d.isin || (t !== "parrot" && !d.yerde)) ok = false;
+          if (d.poz === "kos") kos++;
+        });
+        tk.push(ok && kos > 100 && p.x - x0 > 400);
+        // Havadayken tuşu bırakıp iner: hayvan havada kalmaz
+        I.jump = I.jumpPressed = true; tik(8); I.right = false; tik(20); I.jump = false; tik(100);
+        var a0 = D(), kip = 0;
+        tik(40, function () { d = D(); kip = Math.max(kip, Math.abs(d.x - a0.x)); });
+        dr.push(p.onGround && kip < 0.5 && d.poz === "dur" && arasi() > 15 && arasi() < 62 && d.yon === (p.x + p.w / 2 > d.x ? 1 : -1) &&
+          (t === "parrot" ? d.y < ayak() - 5 && d.y > ayak() - 30 : d.yerde && Math.abs(d.y - ayak()) < 0.5));
+      });
+      o.push("takip=" + hepsiMi(tk) + " durunca=" + hepsiMi(dr));
+      // Hareketli platform: yatayda ve dikeyde hayvan platformun üstünde kalır
+      var pl = ["H", "V"].map(function (ch) {
+        duz("dog", { 10: [20, ch] });
+        var q = w.platforms[0], mn = 1e9, mx = -1e9, ok = true;
+        p.x = q.x + 50; p.y = q.y - p.h; p.vx = p.vy = 0;
+        tik(300, function (k) {
+          if (k < 40) return;
+          d = D();
+          var v = ch === "H" ? q.x : q.y; mn = Math.min(mn, v); mx = Math.max(mx, v);
+          if (p.ground !== q || Math.abs(d.y - q.y) > 2.5 || d.x < q.x - 2 || d.x > q.x + q.w + 2 || d.isin > 1 || d.poz !== "dur") ok = false;
+        });
+        return ok && mx - mn > 60;
+      });
+      o.push("platform=" + hepsiMi(pl));
+      // Tırmanma: sarmaşıkta arkasından tırmanır, tepede yere basar
+      function sarmasigaCik(fn) {
+        var v = w.vine;
+        p.x = v.x - p.w / 2; p.y = v.spec.step * T - p.h; p.vx = p.vy = 0; I.reset(); step(5);
+        I.jump = I.jumpPressed = true; step(20); I.reset(); step(250);
+        p.x = v.x - p.w / 2; p.y = v.groundY - p.h; p.vx = p.vy = 0; step(5);
+        I.jump = true;
+        for (f = 0; f < 900 && v.state !== "arrived"; f++) { step(1); fn(f); }
+        I.reset(); step(60);
+      }
+      kur("cat");
+      var tir = 0, hizada = true;
+      sarmasigaCik(function () { d = D(); if (p.climbing && d.poz === "tirman") { tir++; if (Math.abs(d.x - w.vine.x) > 20) hizada = false; } });
+      d = D();
+      o.push("tirman=" + (tir > 60 && hizada && w.vine.state === "arrived" && d.yerde && d.mod === "takip" && d.poz !== "tirman" && Math.abs(d.y - ayak()) < 3 && arasi() < 62));
+      // Çukura düşme: hayvan dünya altına inmez, dönünce oyuncunun yanındadır
+      var du = ["rabbit", "parrot"].map(function (t) {
+        kur(t);
+        var l0 = run.lives, alt = true;
+        p.y = w.pixelHeight - 5; p.vy = 300; p.onGround = false; p.x += 300;
+        for (f = 0; f < 60; f++) { step(1); if (D().y > w.pixelHeight) alt = false; }
+        step(60); d = D();
+        return alt && run.lives === l0 - 1 && d.isin >= 1 && arasi() < 62 && Math.abs(d.y - ayak()) < 30 && d.mod === "takip";
+      });
+      o.push("dusunce=" + hepsiMi(du));
+      // Okula giriş: kapıda dans eder (sevin), oyuncuyla birlikte kapıda söner, bölüm biter
+      kur("dog");
+      run.allFound = true; w.flag.open = true;
+      p.x = w.flag.x - T * 4; p.y = w.flag.baseY - p.h; p.vx = p.vy = 0; w.snapCamera(); step(30);
+      var dans = false, sonen = true, once = D().alfa === 1;
+      for (f = 0; f < 900 && Game.state === "playing"; f++) {
+        I.right = !w.entering; stepR(1); d = D();
+        if (!w.entering) continue;
+        if (w.entering.phase === "dance" && d.poz === "sevin") dans = true;
+        if (w.entering.phase === "in" && Math.abs(d.alfa - (1 - w.entering.k)) > 0.05) sonen = false;
+      }
+      I.reset(); d = D();
+      o.push("okul=" + (once && dans && sonen && d.alfa === 0 && arasi() < 3) + "/" + Game.state);
+      // Sevinç ve üzüntü (poz bir sonraki adımda değişir); ikisi de söner
+      var sev = [], uzu = [];
+      HAYVANLAR.forEach(function (t) {
+        kur(t); dogru(); step(1); d = D();
+        sev.push(d.poz === "sevin" && d.dogru === 1 && d.yanlis === 0 && (step(70), D().poz === "dur"));
+        kur(t); yanlis(); step(1); d = D();
+        uzu.push(d.poz === "uzul" && d.yanlis === 1 && d.dogru === 0);
+      });
+      o.push("sevinc=" + hepsiMi(sev) + " uzgun=" + hepsiMi(uzu));
+      // Gökyüzü bonusu: tepki var, yardım yok
+      kur("dog");
+      var bn = [true, false].map(function (right, k) {
+        var q = run.bonus[k], b = q.bubbles.filter(function (x) { return (x.word.en === q.word.en) === right; })[0];
+        Game._test.handleBubble(b); step(1); d = D();
+        return d.poz === (right ? "sevin" : "uzul") && !run.yardim;
+      });
+      o.push("bonus=" + bn.join("/"));
+      // Yardım: üç aşamada gösterilen balon, testin kendi bulduğu en yakın doğru balon; doğrudan sonra biter
+      var ikinci = null, bitis = [];
+      o.push("yardim=" + [0, 1, 2].map(function (k) {
+        kur(["cat", "dog", "parrot"][k]);
+        if (k) Game._test.setupPhase(k);
+        altina(efBalon(run, false).bubble, 40);
+        yanlis();
+        var erken = false;
+        for (f = 0; f < 30; f++) { step(1); if (D().yardim) erken = true; } // önce üzülür
+        step(90); d = D();
+        var b = beklenen(), yer = d.ekranDisi || (Math.abs(d.x - b.cx) < 20 && d.y <= b.y + 5 && d.y > b.y - 45);
+        var iyi = !erken && d.mod === "yardim" && d.poz === "goster" && !!b && d.balon === b && Game._test.dogruBalon() === b && yer;
+        dogru(); step(170); d = D();
+        bitis.push(run.yardim.bitti && d.mod === "takip" && d.balon === null && arasi() < 62);
+        // Aynı bölümde ikinci yanlış: yeni yardım yok
+        if (k === 0) { yanlis(); ikinci = false; for (f = 0; f < 200; f++) { step(1); if (D().yardim) ikinci = true; } if (D().yanlis !== 2) ikinci = "vurulamadi"; }
+        return iyi ? 1 : 0;
+      }).join("/") + " bitis=" + hepsiMi(bitis) + " ikinci=" + ikinci);
+      // Balon ekran dışında: hayvan ekranda kalır, balonun yönünü gösterir
+      kur("rabbit");
+      var uz = run.assign.filter(function (x) { return x.bubble.cx - p.x > CONFIG.WIDTH && x.word; })[0];
+      if (uz) run.targets[run.qIndex] = uz.word;
+      yanlis(); step(120); d = D();
+      o.push("uzak=" + (!!uz && d.mod === "yardim" && d.ekranDisi && d.balon === uz.bubble && Math.cos(d.aci) > 0 && d.x - w.camera.x > 480 && d.x - w.camera.x < CONFIG.WIDTH));
+      // Gökyüzünde ve sarmaşıkta askıda; inince sürer
+      function askida(cik, in_) {
+        yanlis(); step(120); var once = D().mod === "yardim";
+        cik(); var gok = !D().yardim && !run.yardim.bitti;
+        in_(); step(220); d = D();
+        return once && gok && d.mod === "yardim" && d.balon === beklenen();
+      }
+      kur("cat");
+      var sx = p.x, sy = p.y;
+      var as1 = askida(function () {
+        var r, c, yer = null;
+        for (r = 2; r < w.baseRow && !yer; r++) for (c = 12; c < w.cols && !yer; c++) if (w.tiles[r][c] === "-" && w.tiles[r][c + 1] === "-" && w.isOneWayTile(c, r)) yer = [c, r];
+        p.x = yer[0] * T + 10; p.y = yer[1] * T - p.h; p.vx = p.vy = 0; w.snapCamera(); step(90);
+        if (!p.onGround || ayak() > w.baseRow * T) log("HATA hayvan: gokyuzunde durulamadi");
+      }, function () { p.x = sx; p.y = sy; p.vx = p.vy = 0; w.snapCamera(); });
+      kur("cat"); sx = p.x; sy = p.y;
+      var asili = true;
+      var as2 = askida(function () {
+        sarmasigaCik(function (k) { if (p.climbing && k > 60 && D().yardim) asili = false; });
+        if (w.vine.state !== "arrived") log("HATA hayvan: sarmasiga cikilamadi");
+      }, function () { p.x = sx; p.y = sy; p.vx = p.vy = 0; w.snapCamera(); });
+      o.push("askida=" + as1 + "/" + (as2 && asili));
+      // Telaffuz / konuşma başlayınca yardım biter (soru değişmese de); kart açıkken hayvan yardım etmez
+      kur("dog"); yanlis(); step(120);
+      var ko = D().mod === "yardim", anahtar = Game._test.soruKey();
+      run.speech = { wait: 99, finished: false }; step(1);
+      ko = ko && run.yardim.bitti && Game._test.soruKey() === anahtar;
+      step(150); ko = ko && !D().yardim;
+      Telaffuz._force(true, function () { });
+      kur("dog"); yanlis(); step(120); ko = ko && D().yardim;
+      run.phase = 2; run.sIndex = run.sentences.length; Game._test.openFlag();
+      for (f = 0; f < 300 && Game.state === "playing"; f++) step(1);
+      ko = ko && Game.state === "speech" && run.yardim.bitti && !D().yardim;
+      Telaffuz._force(false);
+      o.push("konusma=" + ko);
+      // Can bitince yardım yok
+      kur("cat"); run.lives = 1; yanlis(); step(100);
+      o.push("olum=" + (Game.state === "gameOver" && !run.yardim && !D().yardim));
+      // Duraklatınca donar (yardım sırasında: ok ve hayvan sallanır), sürdürünce ilerler
+      kur("parrot"); yanlis(); stepR(90);
+      Game.pause(); stepR(1);
+      var j0 = JSON.stringify(D(), atla), t0 = w.hayvan.t, px0 = tuvalOzet();
+      stepR(20);
+      var dk = Game.state === "paused" && JSON.stringify(D(), atla) === j0 && w.hayvan.t === t0 && tuvalOzet() === px0;
+      Game.resume(); stepR(5);
+      o.push("duraklat=" + (dk && w.hayvan.t > t0));
+      // 5. sınıf: seçiliyken de doğrudan kurulunca da yok
+      K.sec({ hayvan: "cat" }); Grades.set(5); Game.startLevel(0);
+      run = Game.run; w = run.world; p = w.player; w.enemies = []; w.shots = []; step(20);
+      H.kur(w, "cat"); yanlis(); step(5);
+      o.push("sinif5=" + (!w.hayvan && D() === null && !run.yardim && run.errors === 1));
+    } finally { geri(); I.reset(); Telaffuz._force(false); }
+    function atla(k, v) { return k === "balon" ? !!v : v; }
+    // Aynı tohum ve girdiyle hayvan var / yok: oyuncu, kamera, can, puan, süre, hata aynı
+    var A = tohumluOyna({}), E0 = tohumluOyna({}, true), fz = true, kr = true, yar = 0;
+    HAYVANLAR.forEach(function (t) {
+      var B = tohumluOyna({ hayvan: t }), C2 = tohumluOyna({ hayvan: t }, true);
+      if (!B.hayvan || A.hayvan || A.iz !== B.iz || A.rnd !== B.rnd) fz = false;
+      if (C2.iz !== E0.iz || C2.kural !== E0.kural || A.kural !== B.kural || C2.rnd !== E0.rnd || C2.hata !== 1) kr = false;
+      if (C2.yardim > 0) yar++;
+    });
+    o.push("fizik=" + fz + " kural=" + (kr && yar === 4));
+    K.sec({});
+    efektGeri(eski);
+    Grades.set(5);
+    log("hayvan: " + o.join(" "));
+    function hepsiMi(a) { return a.every(Boolean) ? true : "false@" + a.map(function (x) { return x ? 1 : 0; }).join(""); }
+  }
+
   // Bölüm sonu kutlaması (UI.showLevelEnd d.fx) ve Efektler ayarı
   function levelEndFxTests() {
     var o = [], E = window.Efekt, $ = function (id) { return document.getElementById(id); }, eski = efektKayit();
@@ -2269,6 +2687,405 @@
     log("bolum sonu: " + o.join(" "));
   }
 
+  // ---------- Dolabım (js/birlestir.js dolap alanı, js/game.js dolap*, js/ui.js showDolap) ----------
+  var D1 = "DENEME BİR", D2 = "DENEME İKİ"; // uydurma adlar
+  var DT1 = "2026-01-01T10:00:00.000Z", DT2 = "2026-02-01T10:00:00.000Z";
+  // Kayıt yazar: ilk bölümlerden başlayarak toplam `yildiz` yıldız; secim verilirse dolap alanı. Giriş yapılmaz.
+  function dolapKayit(ad, yildiz, secim) {
+    var d = { unlocked: 20, stars: {}, best: {} };
+    Grades.get(4).levels.forEach(function (l) { var s = Math.min(3, yildiz); if (s > 0) d.stars[l.id] = s; yildiz -= s; });
+    if (secim) d.dolap = { s: secim, t: DT1 };
+    SaveData.setUser(ad, 4); SaveData.save(d); SaveData.setUser(null);
+  }
+  function sira(o) { return JSON.stringify(Object.keys(o || {}).sort().map(function (k) { return k + ":" + o[k]; })); }
+  function ayni(a, b) { return sira(a) === sira(b); } // anahtar sırasına bakmaz
+  function esyaKart(id) { return document.querySelector('#dolap-liste .dolap-esya[data-id="' + id + '"]'); }
+  function giyili(p, secim) { // oyuncudaki kıyafet, seçimin hayvan dışındaki yuvaları mı
+    var k = JSON.parse(JSON.stringify(secim)); delete k.hayvan;
+    return ayni(p.kiyafet, k);
+  }
+
+  function dolapTests() {
+    if (!window.Kiyafet || !Birlestir.nextDolapT || !UI.showDolap) { log("HATA dolap: modül yok"); return; }
+    dolapBirlestir();
+    var t = Game._test, yazma = 0, okunan = [], sd = SaveData.setDolap, sp = Sound.speak, sek = document.createElement("style");
+    SaveData.setDolap = function (s) { yazma++; return sd.call(SaveData, s); };
+    Sound.speak = function (x) { okunan.push(x); };
+    sek.textContent = "*{animation:none!important;transition:none!important}"; // yerleşim ölçüsü animasyonun ortasında alınmasın
+    document.head.appendChild(sek);
+    try { dolapEkran(); dolapGiris(); dolapSonu(); dovusHayvan(); }
+    finally {
+      SaveData.setDolap = sd; Sound.speak = sp; sek.remove();
+      I.reset(); t.logout(); Kiyafet.sec({});
+      [D1, D2].forEach(function (n) { SaveData.removeUser(n, 4); SaveData.removeUser(n, 5); });
+      UI.showScreen(null);
+    }
+
+    function $(id) { return document.getElementById(id); }
+    function gizli(e) { return e.classList.contains("hidden"); }
+    function gorunur(id) { var e = $(id); return !!e && e.getClientRects().length > 0; }
+
+    function dolapEkran() {
+      var o = [], K = Kiyafet, kat = K.KATALOG;
+      t.enterStudent(D1, 5);
+      var b5 = gorunur("map-dolap");
+      t.openDolap(); // 5. sınıfta açılmaz
+      o.push("sinif5=" + (b5 || Game.state !== "map"));
+      t.logout();
+      dolapKayit(D1, 0);
+      t.enterStudent(D1, 4);
+      o.push("dugme=" + (gorunur("map-dolap") && $("map-dolap").querySelector(".dolap-say").textContent === "0/14"));
+      $("map-dolap").click();
+      var kart = document.querySelectorAll("#dolap-liste .dolap-esya"), k0 = document.querySelectorAll('#dolap-liste [aria-disabled="true"]').length;
+      var yaziOk = Game.state === "dolap" && UI.currentScreen === "dolap" && kat.every(function (e) {
+        var b = esyaKart(e.id), d = b && b.querySelector(".d-durum").textContent;
+        return !!b && d.indexOf(e.yildiz + " yıldızda") >= 0 && b.textContent.indexOf(e.en) >= 0 && b.textContent.indexOf(e.tr) >= 0 && !b.disabled;
+      });
+      yazma = 0; okunan = [];
+      kat.forEach(function (e) { esyaKart(e.id).click(); });
+      var kt = ayni(K.secili(), {}) && yazma === 0 && !document.querySelector('#dolap-liste [aria-pressed="true"]');
+      var ko = okunan.join() === kat.map(function (e) { return e.en; }).join();
+      $("dolap-back").click(); t.logout();
+      dolapKayit(D1, 75);
+      t.enterStudent(D1, 4); $("map-dolap").click();
+      o.push("kart=" + kart.length + " kilitli=" + k0 + "/" + document.querySelectorAll('#dolap-liste [aria-disabled="true"]').length);
+      o.push("kilit yazisi=" + yaziOk + " kilitli tik=" + kt + "/" + ko);
+      function disk() { return SaveData.loadUser(D1, 4).dolap; }
+      function basili(id) { return esyaKart(id).getAttribute("aria-pressed") === "true"; }
+      var cv = $("dolap-onizleme").getContext("2d");
+      function resim() { UI.drawDolap(1); return pikselOzet(cv); }
+      var r0 = resim();
+      yazma = 0; okunan = [];
+      esyaKart("cap").click();
+      var r1 = resim();
+      o.push("tak=" + (basili("cap") && ayni(K.secili(), { bas: "cap" }) && ayni(disk().s, { bas: "cap" }) && !!disk().t && yazma === 1));
+      esyaKart("hat").click();
+      var yuva = basili("hat") && !basili("cap") && ayni(disk().s, { bas: "hat" });
+      esyaKart("dog").click();
+      var ikili = ayni(disk().s, { bas: "hat", hayvan: "dog" });
+      esyaKart("dog").click(); esyaKart("hat").click();
+      o.push("cikar=" + (!basili("hat") && ikili && ayni(K.secili(), {}) && ayni(disk().s, {}) && !!disk().t));
+      o.push("ayni yuva=" + yuva + " okundu=" + (okunan.join() === "cap,hat,dog,dog,hat"));
+      o.push("onizleme=" + (r0 !== r1 && resim() === r0));
+      I.pausePressed = true; step(1);
+      o.push("kapat=" + Game.state + "/" + UI.currentScreen);
+      t.logout();
+      log("dolap ekran: " + o.join(" "));
+    }
+
+    function dolapGiris() {
+      var o = [], K = Kiyafet, A = { bas: "cap", boyun: "scarf", hayvan: "cat" };
+      dolapKayit(D1, 75, A); dolapKayit(D2, 75);
+      t.enterStudent(D1, 4);
+      var girdi = ayni(K.secili(), A);
+      t.logout();
+      o.push("cikista=" + (girdi && ayni(K.secili(), {})));
+      // Çıkış yapılmadan başka öğrenci: kullanıcı değiştiği anda da (harita açılmadan) önceki öğrencinin eşyası kalmamalı
+      t.enterStudent(D1, 4);
+      var su = SaveData.setUser, anda = null;
+      SaveData.setUser = function (n) { if (n === D2) anda = K.secili(); return su.apply(SaveData, arguments); };
+      try { t.enterStudent(D2, 4); } finally { SaveData.setUser = su; }
+      o.push("baska=" + (!!anda && ayni(anda, {}) && ayni(K.secili(), {}) && ayni(SaveData.loadUser(D2, 4).dolap.s, {})));
+      t.enterStudent(D1, 4);
+      o.push("geri=" + ayni(K.secili(), A));
+      Game.startLevel(0);
+      var w = Game.run.world, b1 = giyili(w.player, A), b2 = !!w.hayvan && w.hayvan.tur === "cat";
+      t.logout();
+      // Kayıtta kilitli eşya: takılmaz, kayıttan da silinmez
+      var C = { bas: "crown", boyun: "scarf", hayvan: "parrot" };
+      dolapKayit(D2, 10, C);
+      t.enterStudent(D2, 4);
+      o.push("kilitli kayit=" + (ayni(K.secili(), { boyun: "scarf" }) && ayni(SaveData.load().dolap.s, C)));
+      Game.startLevel(0);
+      w = Game.run.world;
+      b1 = b1 && giyili(w.player, { boyun: "scarf" }); b2 = b2 && !w.hayvan;
+      t.logout();
+      // 5. sınıf: kayıtta dolap olsa da, elle seçilse de bölümde yok
+      SaveData.setUser(D1, 5); SaveData.save({ unlocked: 16, stars: {}, dolap: { s: A, t: DT1 } }); SaveData.setUser(null);
+      t.enterStudent(D1, 5);
+      var s5 = ayni(K.secili(), {});
+      K.sec(A); Game.startLevel(0); w = Game.run.world;
+      o.push("sinif5=" + (s5 && !w.player.kiyafet && !w.hayvan) + " bolumde=" + b1 + "/" + b2);
+      t.logout();
+      log("dolap giris: " + o.join(" "));
+    }
+
+    // Bildirimdeki İngilizce adlar; satır gizliyse ya da boşsa []
+    function yeniler() {
+      var e = $("end-yeni"), p = document.querySelector("#screen-levelend .panel");
+      if (gizli(e) !== !p.classList.contains("yeni") || gizli(e) !== !e.textContent) return ["tutarsiz"];
+      return gizli(e) ? [] : Kiyafet.KATALOG.filter(function (k) { return e.textContent.indexOf(k.en + " – " + k.tr) >= 0; }).map(function (k) { return k.id; });
+    }
+    function kazan() {
+      var r = Game.run;
+      r.world.enemies = []; r.world.shots = []; r.errors = 0;
+      r.learned = THEMES[0].words.slice(0, 8);
+      t.winLevel();
+    }
+
+    function dolapSonu() {
+      var o = [];
+      dolapKayit(D1, 4); // 1. bölüm 3, 2. bölüm 1 yıldız
+      t.enterStudent(D1, 4);
+      Game.startLevel(idx4(3)); kazan(); // 4 -> 7: scarf (6)
+      o.push("yeni=" + yeniler().join());
+      $("end-retry").click(); kazan();
+      o.push("tekrar=" + yeniler().length);
+      var son = [{ en: "wizard hat", tr: "sihirbaz şapkası" }, { en: "golden cape", tr: "altın pelerin" }];
+      function goster(n) {
+        UI.showLevelEnd({ title: "Harika!", stars: 3, score: 1234, timeBonus: 500, flagPoints: 100, bonusPoints: 50, best: 1234,
+          words: THEMES[0].words.slice(0, 9), hasNext: true, color: "#4F8EF7", fx: true, yeni: son.slice(0, n) });
+      }
+      goster(2);
+      var iki = yeniler().length;
+      // Bir bölüm en çok 3 yıldız artırır: aynı anda en çok bir eşya açılır; yerleşim her eşyanın adıyla ölçülür
+      for (var y = 0, cok = 0; y < 75; y++) cok = Math.max(cok, Kiyafet.yeniler(y, y + 3).length);
+      var olcu = [[740, 360], [640, 320]].map(function (b) {
+        return Kiyafet.KATALOG.every(function (e) { son = [e]; goster(1); return yeniler().join() === e.id && sigar(b[0], b[1]); });
+      });
+      // Bildirimden sonra dövüş sonu aynı ekranı kullanır
+      goster(1);
+      dovusKazan();
+      o.push("iki=" + iki + " canavar=" + (Game.state === "fightEnd" && UI.currentScreen === "levelend" ? yeniler().length : "son yok") + " en cok=" + cok + " sigar=" + olcu.join("/"));
+      t.logout();
+      log("dolap sonu: " + o.join(" "));
+    }
+
+    // Ekran ölçüsü geçici değişir: üç düğme ve bildirim panelin görünen alanında, panel o ekrana sığıyor
+    function sigar(en, boy) {
+      var iw = Object.getOwnPropertyDescriptor(window, "innerWidth"), ih = Object.getOwnPropertyDescriptor(window, "innerHeight");
+      Object.defineProperty(window, "innerWidth", { configurable: true, get: function () { return en; } });
+      Object.defineProperty(window, "innerHeight", { configurable: true, get: function () { return boy; } });
+      try {
+        Ekran.apply();
+        var pn = document.querySelector("#screen-levelend .panel"), p = pn.getBoundingClientRect();
+        pn.scrollTop = 0;
+        return Ekran.width === en && p.height <= boy && p.width <= en && ["end-retry", "end-next", "end-map", "end-yeni"].every(function (id) {
+          var r = $(id).getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && r.top >= p.top && r.bottom <= p.bottom && r.left >= p.left && r.right <= p.right;
+        });
+      } finally {
+        if (iw) Object.defineProperty(window, "innerWidth", iw); else delete window.innerWidth;
+        if (ih) Object.defineProperty(window, "innerHeight", ih); else delete window.innerHeight;
+        Ekran.apply();
+      }
+    }
+
+    // Kelime Canavarı'nı cümle kelimelerini toplayarak kazanır
+    function dovusKazan() {
+      t.showMap(); t.openFightSelect(); t.startFight(0);
+      Fight._calm();
+      var F = Fight.state, g = 0;
+      while (!F.over && g++ < 60) {
+        var c = F.sentences[F.sIndex % F.sentences.length];
+        F.drops.push({ token: c.tokens[F.built], x: F.p.x, y: F.p.y - 16, vx: 0, vy: 0, w: 60, h: 32, landed: true, life: 10, gone: false });
+        stepR(1);
+      }
+      stepR(140);
+    }
+
+    // Dövüşte hayvan kurulmaz, bölüm dünyası çizilmez
+    function dovusHayvan() {
+      var H = window.Hayvan, P = World.prototype, kur = H.kur, dp = P.drawPlayer, nk = 0, nc = 0, rn = true;
+      dolapKayit(D1, 75, { bas: "cap", hayvan: "dog" });
+      t.enterStudent(D1, 4);
+      Game.startLevel(0); stepR(5); // önce hayvanlı bölüm: dünyası dövüşe taşınmamalı
+      var vardi = !!Game.run.world.hayvan;
+      H.kur = function () { nk++; return kur.apply(H, arguments); };
+      P.drawPlayer = function () { nc++; return dp.apply(this, arguments); };
+      try {
+        t.showMap(); t.openFightSelect(); t.startFight(0);
+        var basla = Game.state === "fight";
+        Fight._calm(); stepR(60);
+        rn = Game.run === null && vardi && basla && Game.state === "fight";
+        Game.pause(); stepR(2); $("pause-resume").click(); stepR(2);
+        rn = rn && Game.run === null;
+        dovusKazan();
+        rn = rn && Game.state === "fightEnd";
+      } finally { H.kur = kur; P.drawPlayer = dp; }
+      t.logout();
+      log("dovuste hayvan: kur=" + nk + " ciz=" + nc + " run=" + rn);
+    }
+  }
+
+  // Kayıt biçimi ve birleştirme (yalnız Birlestir). K: elle yazılmış katalog (id, yuva); kaynaktaki iki listeyle karşılaştırılır
+  function dolapBirlestir() {
+    var B = Birlestir, o = [], ESYALAR = { cap: "bas", scarf: "boyun", cat: "hayvan", glasses: "yuz", backpack: "sirt", dog: "hayvan", hat: "bas",
+      crown: "bas", rabbit: "hayvan", boots: "ayak", cape: "sirt", parrot: "hayvan", "wizard-hat": "bas", "golden-cape": "sirt" };
+    function k(s, tt, ep) { var d = { unlocked: 2, epoch: ep || 0 }; if (s !== undefined) d.dolap = { s: s, t: tt }; return d; }
+    function J(x) { return JSON.stringify(x.dolap); }
+    function bir(a, b) { return J(B.merge(a, b)); }
+    var kat = Kiyafet.KATALOG;
+    var katOk = kat.length === Object.keys(ESYALAR).length && kat.every(function (e) {
+      return ESYALAR[e.id] === e.yuva && Kiyafet.YUVALAR.every(function (y) { // yalnız kendi yuvasında kabul edilir
+        var s = {}; s[y] = e.id;
+        return ayni(B.sanitize(k(s, DT1)).dolap.s, y === e.yuva ? s : {});
+      });
+    });
+    o.push("katalog=" + kat.length + "/" + katOk);
+    var a = k({ bas: "cap", hayvan: "cat" }, DT1), b = k({ boyun: "scarf" }, DT2), bos = J(B.defaults());
+    o.push("sonraki=" + (bir(a, b) === J(b)) + " ters=" + (bir(b, a) === J(b))); // seçim bütün gelir: cap / cat karışmaz
+    var c = k({}, DT2);
+    o.push("bosaltma=" + (bir(a, c) === J(c) && bir(c, a) === J(c)));
+    // Eşit tarih: çok eşyalı olan; o da eşitse sıradan bağımsız tek sonuç
+    var x = k({ bas: "cap" }, DT1), y = k({ bas: "hat" }, DT1), z = bir(x, y);
+    o.push("esit=" + (bir(a, x) === J(a) && bir(x, a) === J(a) && z === bir(y, x) && (z === J(x) || z === J(y))));
+    o.push("alansiz=" + (bir(a, k()) === J(a) && bir(k(), a) === J(a) && J(B.sanitize(k())) === bos && bos === '{"s":{},"t":null}'));
+    var sif = k(undefined, null, 1);
+    o.push("epoch=" + (bir(b, sif) === bos && bir(sif, b) === bos && bir(k({ bas: "cap" }, DT1, 1), b) === J(x)));
+    var bozukT = [null, 5, "x", DT1.slice(0, 19) + "Z", "2026-02-30T00:00:00.000Z", "2100-01-01T00:00:00.000Z", [DT1]].every(function (v) {
+      return J(B.sanitize(k({ bas: "cap" }, v))) === bos && bir(k({ bas: "cap" }, v), a) === J(a);
+    });
+    var bozukS = [null, 5, "x", []].every(function (v) { return J(B.sanitize(k(v, DT2))) === bos; });
+    var bozukE = [{ bas: "cat" }, { bas: "yok" }, { bas: ["cap"] }, { bas: "constructor" }, { yok: "cap" }, JSON.parse('{"__proto__":{"bas":"cap"}}')].every(function (v) {
+      return J(B.sanitize(k(v, DT1))) === J(k({}, DT1));
+    }) && ayni(B.sanitize(k({ bas: "cat", boyun: "scarf" }, DT1)).dolap.s, { boyun: "scarf" });
+    o.push("bozuk=" + (bozukT && bozukS && bozukE));
+    // Saati geri kalan cihaz: yeni tarih eskisinden 1 ms büyük
+    var n = Date.parse(DT2);
+    o.push("saat=" + (B.nextDolapT(DT1, n) === DT2 && B.nextDolapT(DT2, n - 1e9) === new Date(n + 1).toISOString() && B.nextDolapT(null, n) === DT2 &&
+      B.nextDolapT(DT2, NaN) === new Date(n + 1).toISOString()));
+    log("dolap birlestir: " + o.join(" "));
+  }
+
+  // Dolap seçimi gerçek api/kayit.js üzerinden. "Öteki cihaz" kodsuz sync isteğidir.
+  // Uydurma ad, sunucunun önbellekteki öğrenci listesine (api/kayit.js `cache`) eklenir ve sonunda silinir.
+  function dolapServerTest() {
+    var B = Birlestir, K = Kiyafet, t = Game._test, srv = window.__srv, o = {}, p = Promise.resolve(), id = B.idFor(D1, 4), eskiSunucu = false;
+    var sm = UI.showMap, harita = 0, dom, kaydirma;
+    function then(fn) { p = p.then(fn); }
+    function $(i) { return document.getElementById(i); }
+    function call(body) {
+      return new Promise(function (ok) {
+        var res = { setHeader: function () { }, end: function (x) { ok({ status: res.statusCode, body: JSON.parse(x) }); } };
+        srv.handler({ method: "POST", headers: { "x-real-ip": "k1" }, body: body }, res);
+      });
+    }
+    function sunucuda() { return B.sanitize(JSON.parse(srv.redis(["HGET", "kk:kayit", id]) || "{}")); }
+    // Öteki cihazda sonradan yapılan seçim
+    function oteki(secim) {
+      var d = sunucuda();
+      d.dolap = { s: secim, t: B.nextDolapT(d.dolap.t, Date.now()) };
+      return call({ op: "sync", id: id, data: d });
+    }
+    then(function () { return call({ op: "sync", id: "4-yok", data: {} }); }); // liste önbelleği dolsun
+    then(function () {
+      window.cache.ids[id] = true;
+      srv.redis(["HDEL", "kk:cihaz-ad", SaveData.deviceId()]);
+      Bulut._force(true);
+      window.fetch = function (u, opt) {
+        if (u !== "/api/kayit") return srv.fetch(u, opt);
+        return call(JSON.parse(opt.body)).then(function (x) {
+          if (eskiSunucu && x.body.data) delete x.body.data.dolap; // alanı tanımayan sunucu
+          return { ok: x.status === 200, status: x.status, json: function () { return Promise.resolve(x.body); } };
+        });
+      };
+      UI.showMap = function () { harita++; return sm.apply(UI, arguments); };
+      dolapKayit(D1, 75);
+      t.enterStudent(D1, 4);
+      return wait(200);
+    });
+    // Bu cihazda tak, kapat: sunucuya gider; öteki cihazın sonraki seçimi haritada görünür
+    then(function () { $("map-dolap").click(); esyaKart("cap").click(); esyaKart("cat").click(); $("dolap-back").click(); return wait(200); });
+    then(function () { o.iki = ayni(sunucuda().dolap.s, { bas: "cap", hayvan: "cat" }); return oteki({ boyun: "scarf", hayvan: "dog" }); });
+    then(function () { harita = 0; t.syncNow(); return wait(200); });
+    then(function () {
+      var s = { boyun: "scarf", hayvan: "dog" };
+      o.iki = o.iki && ayni(SaveData.load().dolap.s, s) && ayni(sunucuda().dolap.s, s);
+      o.haritada = Game.state === "map" && harita === 1 && ayni(K.secili(), s);
+      // Eski istemci: alanı olmayan kayıt gönderir
+      var d = SaveData.load(); delete d.dolap;
+      return call({ op: "sync", id: id, data: d });
+    });
+    then(function (r) {
+      var s = { boyun: "scarf", hayvan: "dog" };
+      o.eskiIstemci = r.status === 200 && ayni(r.body.data.dolap.s, s) && ayni(sunucuda().dolap.s, s);
+      eskiSunucu = true; harita = 0;
+      t.syncNow(); return wait(200);
+    });
+    then(function () {
+      var s = { boyun: "scarf", hayvan: "dog" };
+      o.eskiSunucu = ayni(SaveData.load().dolap.s, s) && ayni(K.secili(), s) && harita === 0 && Bulut.pending().length === 0;
+      eskiSunucu = false;
+      // Bölüm sürerken gelen seçim: oyuncu değişmez, haritaya dönünce uygulanır
+      Game.startLevel(0); step(2);
+      return oteki({ bas: "crown", hayvan: "parrot" });
+    });
+    then(function () { t.syncNow(); return wait(200); });
+    then(function () {
+      var w = Game.run && Game.run.world, s = { boyun: "scarf", hayvan: "dog" };
+      step(2);
+      o.oyunda = Game.state === "playing" && giyili(w.player, s) && w.hayvan.tur === "dog" && ayni(K.secili(), s) && ayni(SaveData.load().dolap.s, { bas: "crown", hayvan: "parrot" });
+      t.showMap();
+      o.oyunda = o.oyunda && ayni(K.secili(), { bas: "crown", hayvan: "parrot" });
+      Game.startLevel(0);
+      o.oyunda = o.oyunda && giyili(Game.run.world.player, { bas: "crown" }) && Game.run.world.hayvan.tur === "parrot";
+      t.showMap(); $("map-dolap").click();
+      dom = esyaKart("cape"); $("dolap-liste").scrollTop = 40; kaydirma = $("dolap-liste").scrollTop;
+      return oteki({ sirt: "cape" });
+    });
+    then(function () { harita = 0; t.syncNow(); return wait(200); });
+    then(function () {
+      o.dolapta = Game.state === "dolap" && harita === 0 && ayni(K.secili(), { sirt: "cape" }) && esyaKart("cape") === dom && dom.getAttribute("aria-pressed") === "true" &&
+        document.querySelectorAll('#dolap-liste [aria-pressed="true"]').length === 1 && $("dolap-liste").scrollTop === kaydirma;
+      $("dolap-back").click();
+      return call({ op: "reset", id: id, pw: srv.password });
+    });
+    // Öğretmen sıfırladı: seçim cihazdan da silinir, eski kayıt geri getirmez
+    then(function (r) { o.sifirla = r.status === 200 && ayni(K.secili(), { sirt: "cape" }); t.syncNow(); return wait(200); });
+    then(function () {
+      o.sifirla = o.sifirla && ayni(SaveData.load().dolap.s, {}) && ayni(K.secili(), {}) && SaveData.load().epoch > 0;
+      return call({ op: "sync", id: id, data: { unlocked: 9, epoch: 0, dolap: { s: { bas: "cap" }, t: "2099-01-01T00:00:00.000Z" } } });
+    });
+    then(function (r) {
+      o.sifirla = o.sifirla && ayni(r.body.data.dolap.s, {}) && r.body.data.dolap.t === null;
+      t.logout();
+      // Müzeyyen Hoca: 14 eşya açık, seçim kendi kaydında kalır, bölüm sonunda "Yeni" yok
+      SaveData.resetUser(B.HOCA_NAME, 4);
+      t.enterHoca(4);
+      var say = $("map-dolap").querySelector(".dolap-say").textContent;
+      $("map-dolap").click();
+      var acik = K.KATALOG.length - document.querySelectorAll('#dolap-liste [aria-disabled="true"]').length;
+      esyaKart("golden-cape").click(); esyaKart("parrot").click(); $("dolap-back").click();
+      Game.startLevel(0);
+      var w = Game.run.world, h = say === "14/14" && giyili(w.player, { sirt: "golden-cape" }) && w.hayvan.tur === "parrot";
+      w.enemies = []; w.shots = []; t.winLevel();
+      h = h && $("end-yeni").classList.contains("hidden");
+      t.logout();
+      h = h && ayni(K.secili(), {});
+      t.enterHoca(4);
+      h = h && ayni(K.secili(), { sirt: "golden-cape", hayvan: "parrot" });
+      t.logout();
+      o.hoca = acik + "/" + h;
+      log("dolap sunucu: iki cihaz=" + o.iki + " eski istemci=" + o.eskiIstemci + " eski sunucu=" + o.eskiSunucu + " sifirla=" + o.sifirla +
+        " haritada=" + o.haritada + " oyunda=" + o.oyunda + " dolapta=" + o.dolapta + " hoca=" + o.hoca);
+    });
+    function temizle() {
+      UI.showMap = sm;
+      if (window.cache) delete window.cache.ids[id];
+      srv.redis(["HDEL", "kk:kayit", id]); srv.redis(["HDEL", "kk:cihaz", id]); srv.redis(["HDEL", "kk:cihaz-ad", SaveData.deviceId()]);
+      Bulut._force(false);
+      SaveData.removeUser(D1, 4); SaveData.removeUser(B.HOCA_NAME, 4);
+      UI.showScreen(null);
+    }
+    return p.then(temizle, function (e) { temizle(); throw e; });
+  }
+
+  // 4. sınıfın bütün bölümleri hayvan ve kıyafetle: çizerek, uçtan uca. Çizimi ya da güncellemesi hata veren hayvan kaldırılır (world.hayvan = null)
+  function oynaHayvan() {
+    var takim = [{ bas: "cap", boyun: "scarf", sirt: "cape" }, { bas: "crown", yuz: "glasses", ayak: "boots" }, { bas: "hat", sirt: "backpack" },
+      { bas: "wizard-hat", sirt: "golden-cape", ayak: "boots" }];
+    // Giriş yapmış öğrenci (önceki testten) günlük süreyi doldurup çıkışa düşmesin: oynanan süre geri alınır
+    var gun = SaveData.load().gun;
+    LEVELS.forEach(function (_, i) {
+      var s = JSON.parse(JSON.stringify(takim[(i + Math.floor(i / 4)) % 4])); // 4 bölümde bir kayar: her hayvan her takımla
+      s.hayvan = HAYVANLAR[i % 4];
+      playLevel(i, s);
+      var d = SaveData.load(); d.gun = gun; SaveData.save(d);
+    });
+    Kiyafet.sec({});
+  }
+
   function finish() {
     log("konsol hatalari: " + errs.length + " " + errs.slice(0, 5).join(" || "));
     var pre = document.createElement("pre");
@@ -2281,9 +3098,9 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); efektTests(); animTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); efektTests(); animTests(); kiyafetTests(); hayvanTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); oynaHayvan(); sentenceSpanTests(4); }
       catch (e) { log("ISTISNA " + e.stack); }
-      speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(dolapServerTest).then(fightTests).then(dolapTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
@@ -2308,6 +3125,21 @@
     }
     if (sc === "menu") { step(2); window.__r(Engine.ctx); return; }
     if (sc === "settings") { UI.showSettings({}); window.__r(Engine.ctx); return; }
+    // Dolabım: dolap (34 yıldız, giyili), dolapson (75 yıldız, listenin sonu). Kayıt görüntüden sonra silinir.
+    if (sc === "dolap" || sc === "dolapson") {
+      var kAd = "Deneme", sonda = sc === "dolapson";
+      dolapKayit(kAd, sonda ? 75 : 34, sonda ? { bas: "wizard-hat", yuz: "glasses", boyun: "scarf", sirt: "golden-cape", ayak: "boots", hayvan: "parrot" }
+        : { bas: "crown", yuz: "glasses", boyun: "scarf", sirt: "backpack", hayvan: "cat" });
+      Game._test.enterStudent(kAd, 4); Game._test.openDolap();
+      step(30);
+      if (sonda) { // pencere ölçüsü çekimden önce değişebilir: liste yeniden sona alınır
+        var dl = document.getElementById("dolap-liste"), son = function () { dl.scrollTop = dl.scrollHeight; };
+        son(); Ekran.onChange(son); requestAnimationFrame(son);
+      }
+      window.__r(Engine.ctx);
+      SaveData.removeUser(kAd, 4);
+      return;
+    }
     // Kelime Canavarı: fightmap (haritadaki buton), fightsel (ünite seçimi), fight (dövüş anı). Ad etiketi "OYUNCU" yapılır.
     if (sc === "fightmap" || sc === "fightsel" || sc === "fight") {
       Grades.set(4);
@@ -2333,6 +3165,9 @@
       window.__r(Engine.ctx);
       return;
     }
+    // Kıyafetli ve evcil hayvanlı sahneler: seçim bölümden önce yapılır
+    if (sc === "hayvan" || /^yardim/.test(sc)) Kiyafet.sec({ bas: "cap", boyun: "scarf", sirt: "cape", ayak: "boots", hayvan: HAYVANLAR[sc === "yardim" ? 1 : sc === "yardimuzak" ? 3 : sc === "yardimcumle" ? 2 : 0] });
+    if (sc === "levelendyeni") { dolapKayit("Deneme", 4); Game._test.enterStudent("Deneme", 4); idx = idx4(3); } // 4 -> 7 yıldız: scarf açılır
     Game.startLevel(idx);
     var run = Game.run, w = run.world, p = w.player;
     if (sc === "news") { UI.showNews({ items: YENILIKLER.slice(0, 4).map(function (n) { return n.metin; }), color: run.color }); window.__r(Engine.ctx); return; }
@@ -2453,7 +3288,7 @@
       }
       step(6);
     }
-    if (sc === "levelend") {
+    if (sc === "levelend" || sc === "levelendyeni") {
       w.enemies = []; w.shots = [];
       run.learned = run.targets.slice();
       Game._test.winLevel(); step(50);
@@ -2461,6 +3296,7 @@
       var endSt = document.createElement("style");
       endSt.textContent = "#screen-levelend:not(.fx) .end-stars .star{opacity:1;transform:none}";
       document.head.appendChild(endSt);
+      if (sc === "levelendyeni") SaveData.removeUser("Deneme", 4);
     }
     if (sc === "dans") {
       w.enemies = []; w.shots = [];
@@ -2468,6 +3304,97 @@
       run.allFound = true; w.flag.open = true;
       step(60);
       for (var dq = 0; dq < 600 && !(w.entering && (w.entering.phase === "dance" ? w.entering.t >= 0.35 : w.entering.k > 0.35)); dq++) { I.right = !w.entering; step(1); }
+    }
+    // Kıyafet ve hayvan ızgaraları: HUD'suz düz zemin, ekran koordinatı (960x540). Ad: "Deneme"
+    function dugmesiz() { ["touch-controls", "btn-pause"].forEach(function (id) { document.getElementById(id).style.display = "none"; }); }
+    function izgara(ciz) {
+      dugmesiz();
+      w.enemies = []; w.shots = []; w.bubbles = []; step(2); UI.showHUD(false);
+      w.drawPlayer = function (ctx) {
+        ctx.save(); ctx.translate(Math.round(w.camera.x), Math.round(w.camera.y));
+        ctx.fillStyle = "#CFEAF7"; ctx.fillRect(0, 0, 960, 540);
+        ctx.font = "12px 'Segoe UI', Arial, sans-serif"; ctx.textAlign = "center";
+        ciz(ctx); ctx.restore();
+      };
+    }
+    function yazi(ctx, t, x, y) { ctx.fillStyle = "#1B1B24"; ctx.fillText(t, x, y); }
+    // (x, y): ayak ortası, z: büyütme; e: Player alanları
+    function figurKoy(ctx, x, y, z, avatar, secim, e) {
+      var pl = new Entities.Player(0, 0);
+      pl.onGround = true; pl.anim = 1; pl.avatar = avatar;
+      Object.keys(e || {}).forEach(function (k) { pl[k] = e[k]; });
+      pl.x = -pl.w / 2; pl.y = -pl.h;
+      Kiyafet.giydir(pl, secim);
+      ctx.save(); ctx.translate(x, y); ctx.scale(z, z); pl.draw(ctx); ctx.restore();
+    }
+    var KIZ = Entities.makeAvatar("Deneme", "kiz"), OGLAN = Entities.makeAvatar("Deneme3", "erkek");
+    var DANS = { pose: { blink: false, wave: 0, waveT: 0, dance: 1, danceT: 0.3 } }, EL = { pose: { blink: false, wave: 1, waveT: 0.4, dance: 0, danceT: 0 } };
+    var TAKIMLAR = [{ bas: "cap", boyun: "scarf", sirt: "backpack", ayak: "boots" }, { bas: "hat", yuz: "glasses", ayak: "boots" },
+      { bas: "crown", sirt: "cape" }, { bas: "wizard-hat", yuz: "glasses", boyun: "scarf", sirt: "golden-cape", ayak: "boots" }, { boyun: "scarf", sirt: "cape", yuz: "glasses" }];
+    if (sc === "kiyafet" || sc === "kiyafetkus") { // eşya (sütun) x duruş (satır)
+      var satirlar = [["dur", {}], ["koş", { vx: 220, anim: 0.14 }], ["zıpla", { onGround: false, vy: -400 }], ["düş", { onGround: false, vy: 600, vx: -150, facing: -1 }], ["el salla", EL]];
+      izgara(function (ctx) {
+        PARCALAR.forEach(function (id, k) {
+          satirlar.forEach(function (s, j) { figurKoy(ctx, 100 + k * 90, 102 + j * 103, 1.3, sc === "kiyafet" ? (j % 2 ? OGLAN : KIZ) : null, secimOf(id), s[1]); });
+          yazi(ctx, Kiyafet.bul(id).tr, 100 + k * 90, 534);
+        });
+        satirlar.forEach(function (s, j) { yazi(ctx, s[0], 26, 70 + j * 102); });
+      });
+    }
+    if (sc === "kiyafetbuyuk") { // yakından: üst sıra insan, alt sıra kuş; her takım ad etiketiyle
+      izgara(function (ctx) {
+        TAKIMLAR.forEach(function (t, k) {
+          figurKoy(ctx, 110 + k * 185, 262, 2.3, k % 2 ? OGLAN : KIZ, t, { name: "Deneme", vx: k === 2 ? 220 : 0 });
+          figurKoy(ctx, 110 + k * 185, 510, 2.5, null, t, { name: "Deneme", vx: k === 2 ? 220 : 0 });
+        });
+      });
+    }
+    if (sc === "kiyafettirman") { // arkadan görünüş; son sütun hepsi birden; alt sıra kuş
+      izgara(function (ctx) {
+        PARCALAR.map(secimOf).concat([TAKIMLAR[0], TAKIMLAR[3]]).forEach(function (t, k) {
+          var x = 90 + (k % 6) * 155, y = 130 + Math.floor(k / 6) * 130;
+          figurKoy(ctx, x, y, 1.6, k % 2 ? OGLAN : KIZ, t, { climbing: true, climbT: k * 0.13, onGround: false });
+        });
+        TAKIMLAR.forEach(function (t, k) { figurKoy(ctx, 110 + k * 185, 480, 1.9, null, t, { climbing: true, climbT: k * 0.13, onGround: false }); });
+      });
+    }
+    if (sc === "kiyafetdans") { // üstte eşyalar, altta takımlar dans ederken
+      izgara(function (ctx) {
+        PARCALAR.forEach(function (id, k) { figurKoy(ctx, 60 + k * 93, 140, 1.5, k % 2 ? OGLAN : KIZ, secimOf(id), DANS); });
+        TAKIMLAR.forEach(function (t, k) {
+          figurKoy(ctx, 110 + k * 185, 330, 1.9, k % 2 ? OGLAN : KIZ, t, DANS);
+          figurKoy(ctx, 110 + k * 185, 500, 1.9, null, t, DANS);
+        });
+      });
+    }
+    if (sc === "hayvanlar") { // tür (satır) x duruş (sütun)
+      izgara(function (ctx) {
+        ["dur", "kos", "zipla", "tirman", "sevin", "uzul", "goster"].forEach(function (z, k) {
+          HAYVANLAR.forEach(function (t, j) {
+            ctx.save(); ctx.translate(90 + k * 130, 115 + j * 128); ctx.scale(2.3, 2.3);
+            Hayvan._figur(ctx, t, { poz: z, pozT: 0.25, t: 0.35, yol: 20, vy: z === "zipla" ? -200 : 0, yon: 1 });
+            ctx.restore();
+          });
+          yazi(ctx, z, 90 + k * 130, 532);
+        });
+      });
+    }
+    // Oyun içi: hayvan (koşup durmuş), yardim (balon ekranda), yardimuzak (balon ekran dışında), yardimcumle (Cümle Kurma)
+    if (sc === "hayvan" || /^yardim/.test(sc)) {
+      w.enemies = []; w.shots = []; p.avatar = KIZ; p.name = "Deneme";
+      if (sc === "hayvan") { dugmesiz(); step(5); I.right = true; step(45); I.reset(); step(40); }
+      else {
+        var hz;
+        if (sc === "yardimcumle") { Game._test.setupPhase(2); hz = efBalon(run, true).bubble; }
+        else {
+          var ua = run.assign.slice().sort(function (a, b) { return a.bubble.cx - b.bubble.cx; });
+          ua = sc === "yardim" ? ua[1] : ua[ua.length - 1];
+          run.targets[run.qIndex] = ua.word; hz = ua.bubble;
+        }
+        var alt = sc === "yardimuzak" ? run.assign.slice().sort(function (a, b) { return a.bubble.cx - b.bubble.cx; })[0].bubble : hz;
+        p.x = alt.cx - p.w / 2 - 90; p.y = groundUnder(w, alt) - p.h; p.vx = p.vy = 0; p.facing = 1; w.snapCamera(); step(20);
+        dokun(efBalon(run, false).bubble); step(190);
+      }
     }
     if (sc === "school" || sc === "schoolopen" || sc === "enter") {
       w.enemies = []; w.shots = [];
