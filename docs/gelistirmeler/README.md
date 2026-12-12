@@ -71,3 +71,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0051](0051-kiyafet-ve-hayvan.md) | 2026-12-12 | 4. sınıfta kıyafet ve evcil hayvan, Aşama 1: çizim, takip, yardım (Aşama 2: 0052) | Tamamlandı |
 | [0052](0052-dolabim.md) | 2026-12-12 | 4. sınıfta Dolabım: yıldızla açılan kıyafet ve hayvanlar, seçimin kaydı ve cihazlar arası birleştirilmesi (Aşama 2) | Tamamlandı |
 | [0053](0053-kelime-canavari-seviyeleri.md) | 2026-12-12 | Kelime Canavarı: 10 seviye, yeşil / kırmızı kelime, sıra uyarısı, seviye manzaraları, anlatım kartı, kayıt ve rapor | Tamamlandı |
+| [0054](0054-cumle-balonu-ust-uste.md) | 2026-12-12 | Cümle Kurma'da sonraki cümlenin balonları üst üste gelebiliyordu (nadir) | Tamamlandı |

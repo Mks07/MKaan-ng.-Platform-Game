@@ -87,6 +87,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   başka öğrenciye ve daha yeni yenilikte yine açılır, `sinif` süzgeci. `step` açık kartı kapatır. Görüntü: `shot-1-news`.
 - `readTests`: okuma desteği (`okuma destegi` satırı), sahte `speechSynthesis` ile (`fakeSpeech`, okunanlar `metin@hız`, `endSpeech` bitirir):
   telaffuz öncesi normal + yavaş, okurken mikrofon açılmaz, 🔊 / 🐢 düğmeleri, HUD hedef kutusuna tıklama, ses kapalı ve speechSynthesis yokken sessizlik.
+- `cumleYeriTest` (`cumle yeri`): uygun yer yokken balonlar haritadaki yerinde, üst üste gelen 0.
 - `fightTests`: Kelime Canavarı. `kelime canavari` kurallar ve akış (`uyari=havada/basış/can/uyarı/kurulan/yerde`), `kelime canavari seviye` 10 seviyenin hedefi, manzarası,
   kaydı, `kelime canavari hoca` açık seviye. `kelime canavari oyun`: basit oyuncu her seviyeyi oynar; `3:win/90sn/-4-0` = süre, kırmızıdan giden can, sıra hatasından giden can
   (ölçü için 60 canla başlar; toplam 15'i aşıyorsa seviye öğrenciye zordur). Görüntü: `shot4-N-fight` (N. seviye), `fightintro`, `fightuyari`, `fightsel`, `fightmap`.

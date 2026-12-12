@@ -1200,6 +1200,27 @@
     t.logout();
   }
 
+  // Cümle Kurma: sonraki cümlede yer bulunamazsa balonlar haritadaki yerine döner, üst üste gelmez
+  function cumleYeriTest() {
+    var ayni = 0, ust = 0, n = 0;
+    Grades.set(4);
+    LEVELS.forEach(function (lv, i) {
+      Game.startLevel(i);
+      var run = Game.run, bs = run.phaseBubbles[2] || [], ilk = bs.map(function (b) { return b.cx + ',' + b.cy; }).join();
+      run.world.enemies = []; run.world.shots = [];
+      Game._test.setupPhase(2);                              // yakına taşır
+      if (!run.spotCache || !bs.length) return;
+      n++;
+      run.spotCache.spots = [];                              // bu kez uygun yer yok
+      Game._test.setupPhase(2);
+      if (bs.map(function (b) { return b.cx + ',' + b.cy; }).join() === ilk) ayni++;
+      run.assign.forEach(function (a, x) { run.assign.forEach(function (c, y) {
+        if (y > x && a.bubble.cy === c.bubble.cy && Math.abs(a.bubble.cx - c.bubble.cx) < (a.bubble.w + c.bubble.w) / 2) ust++;
+      }); });
+    });
+    log('cumle yeri: ' + (n === LEVELS.length) + '/' + (ayni === n) + ' ust uste=' + ust);
+  }
+
   // 10 seviye: hedef, cümle tekrarı, renk doğruluğu, manzara; her seviyeyi basit bir oyuncu gerçek girdiyle oynar
   function fightLevelTests(ad) {
     var t = Game._test, hedef = [], bg = {}, bad = [], oyun = [], eski = tohumla(11), kayit;
@@ -3202,7 +3223,7 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); efektTests(); animTests(); kiyafetTests(); hayvanTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); oynaHayvan(); sentenceSpanTests(4); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); efektTests(); animTests(); kiyafetTests(); hayvanTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); oynaHayvan(); sentenceSpanTests(4); cumleYeriTest(); }
       catch (e) { log("ISTISNA " + e.stack); }
       speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(dolapServerTest).then(fightTests).then(dolapTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;

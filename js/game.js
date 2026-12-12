@@ -948,6 +948,13 @@
     var sent = run.sentences[run.sIndex];
     var bubbles = run.phaseBubbles[2] || [];
     run.built = 0;
+    // Önceki cümlede taşınan balonlar haritadaki yerine döner: yer bulunamazsa (compactSentence) taşınmış ve taşınmamış
+    // balonlar üst üste gelmesin
+    bubbles.forEach(function (b) {
+      if (!b.yer0) b.yer0 = { cx: b.cx, cy: b.cy };
+      b.cx = b.yer0.cx; b.cy = b.yer0.cy;
+      b.x = b.cx - b.w / 2; b.y = b.cy - b.h / 2;
+    });
     var lower = sent.tokens.map(function (t) { return t.toLowerCase(); });
     var extra = shuffle(uniqueWords(run.theme.words).filter(function (w) {
       return w.en.indexOf(' ') < 0 && lower.indexOf(w.en.toLowerCase()) < 0;
