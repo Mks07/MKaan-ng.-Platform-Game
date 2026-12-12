@@ -1082,7 +1082,7 @@
 
   // Kelime Canavarı (4. sınıf dövüşü)
   function fightTests() {
-    var o = [], I = window.Input, $ = function (id) { return document.getElementById(id); };
+    var o = [], I = window.Input, t = Game._test, AD = "DENEME DOVUS", $ = function (id) { return document.getElementById(id); };
     function hidden(id) { return $(id).classList.contains("hidden"); }
     function login(g, name) {
       $("menu-student" + g).click();
@@ -1091,72 +1091,176 @@
     }
     function drop(token) {
       var F = Fight.state;
-      F.drops.push({ token: token, x: F.p.x, y: F.p.y - 16, vx: 0, vy: 0, w: 60, h: 32, landed: true, life: 10, gone: false });
+      F.drops.push({ token: token, x: F.p.x, y: F.p.y - 16, w: 60, h: 32, life: 10, gone: false });
       step(1);
     }
-    function shoot() {
+    function shoot(good, token) {
       var F = Fight.state;
-      F.shots.push({ text: "word", x: F.p.x, y: F.p.y - 40, vx: 0, vy: 0, g: 0, w: 60, h: 30, kind: "low", spin: 0 });
+      F.shots.push({ text: token || "word", token: token || null, good: !!good, x: F.p.x, y: F.p.y - 40, vx: 0, vy: 0, g: 0, w: 60, h: 30, kind: "low", spin: 0 });
       step(1);
+    }
+    function cards() { return [].slice.call(document.querySelectorAll("#fightsel-grid .level-card")); }
+    function bitir() { // kalan cümleleri kurar
+      var F = Fight.state, guard = 0;
+      while (!F.over && guard++ < 300) drop(F.sentences[F.sIndex].tokens[F.built]);
+      step(140);
     }
     login(5, STUDENTS[0]);
     o.push("5. sinif buton=" + !hidden("map-fight-row"));
     $("map-back").click();
-    login(4, STUDENTS_4[0]);
-    o.push("4. sinif buton=" + !hidden("map-fight-row"));
+    SaveData.removeUser(AD, 4);
+    t.enterStudent(AD, 4);
+    o.push("4. sinif buton=" + !hidden("map-fight"));
     $("map-fight").click();
-    o.push("secim=" + Game.state + "/" + document.querySelectorAll("#fightsel-grid .level-card").length);
-    document.querySelectorAll("#fightsel-grid .level-card")[2].click();
-    var F = Fight.state;
-    o.push("dovus=" + Game.state + " can=" + F.p.lives + " yumruk butonu=" + !hidden("btn-punch") + " cumle=" + (F.sentences.length >= 3));
-    Fight._calm();
+    o.push("secim=" + Game.state + "/" + cards().length + "/" + cards().filter(function (c) { return c.disabled; }).length);
+    t.startFight(1); // kilitli seviye açılmaz
+    o.push("kilitli=" + Game.state);
+    t.openFightSelect();
+    cards()[0].click();
+    o.push("anlatim=" + Game.state + "/" + UI.currentScreen + "/" + $("fightintro-goal").textContent.slice(0, 1) + "/" + $("fightintro-lives").textContent.slice(0, 2));
     step(60);
+    o.push("bekler=" + (Fight.state.t === 0));
+    $("fightintro-start").click();
+    var F = Fight.state, c = F.sentences[0];
+    o.push("dovus=" + Game.state + "/" + F.level + " can=" + F.p.lives + " hedef=" + F.goal + "/" + F.sentences.length + " yumruk butonu=" + !hidden("btn-punch"));
+    Fight._calm(); step(60);
     o.push("sakin=" + F.shots.length);
-    // Yumruk: canavara yakınken can azalır, kelime düşer
-    F.m.x = 700; F.p.x = 700 - 90; F.p.face = 1;
-    // Düşen kelime rastgele hızla oyuncunun üstüne inebilir (toplanır: drops=0, yanlışsa can -1); oyuncu vuruştan sonra uzaklaşır
-    I.punchPressed = true; step(1); F.p.x = 200; step(60);
-    o.push("yumruk=" + (Fight.MONSTER_HP - F.m.hp) + "/" + F.drops.length);
-    // Uzaktan yumruk boşa gider
-    F.drops = []; F.p.x = 200; var hp0 = F.m.hp;
+    // Yumruk: canavar sersemler, canı azalmaz; sersemken atmaz, ardından hemen yeniden sersemlemez; uzaktan boşa gider
+    F.m.x = 700; F.p.x = 610; F.p.face = 1;
+    I.punchPressed = true; step(1);
+    var sersem = F.m.stunT > 1;
+    F.m.throwT = 0; step(60);
+    sersem = sersem && F.shots.length === 0; F.m.throwT = 1e9;
+    step(45);
+    var bitti = F.m.stunT <= 0; F.p.x = F.m.x - 90; F.p.face = 1;
+    I.punchPressed = true; step(5);
+    o.push("yumruk=" + sersem + "/" + bitti + "/" + (F.m.stunT <= 0) + "/" + (Fight.MONSTER_HP - F.m.hp));
+    F.p.x = 200; F.m.stunCd = 0;
     I.punchPressed = true; step(30);
-    o.push("uzak=" + (hp0 - F.m.hp));
-    // Doğru kelime cümleyi ilerletir, yanlış kelime can götürür
-    var c = F.sentences[F.sIndex % F.sentences.length];
-    drop(c.tokens[0]);
-    o.push("dogru=" + F.built + " can=" + F.p.lives);
-    drop("zzz");
-    o.push("yanlis=" + F.built + " can=" + F.p.lives);
-    step(90);
-    shoot();
-    o.push("carpan=" + F.p.lives);
-    step(90);
-    // Cümleleri bitir: her cümle canavarı zayıflatır
-    var guard = 0, before = F.m.hp;
-    while (!F.over && guard++ < 40) {
-      c = F.sentences[F.sIndex % F.sentences.length];
-      var s0 = F.sIndex;
-      drop(c.tokens[F.built]);
-      if (F.sIndex !== s0 && !F.over && F.sIndex === 1) o.push("cumle=" + (before - F.m.hp) + "/" + F.learned.length);
+    o.push("uzak=" + (F.m.stunT <= 0));
+    // Yumruk kırmızıyı kırar, yeşile dokunmaz
+    function yumrukla(good) {
+      F.shots = [{ text: "word", token: good ? c.tokens[1] : null, good: good, x: F.p.x + 70, y: Fight.GROUND - 45, vx: 0, vy: 0, g: 0, w: 60, h: 30, kind: "low", spin: 0 }];
+      F.p.face = 1; I.punchPressed = true; step(1);
+      var n = F.shots.length; F.shots = []; step(30);
+      return n;
     }
-    o.push("kazandi=" + F.over);
-    step(140);
-    o.push("son=" + Game.state + "/" + UI.currentScreen + "/" + /yendin/.test($("end-title").textContent) + " kelime=" + $("end-words").children.length + " buton=" + hidden("btn-punch"));
-    // Tekrar, duraklat, devam, haritaya dönüş
+    o.push("kirar=" + yumrukla(false) + "/" + yumrukla(true));
+    // Sıradaki yeşil cümleyi ilerletir (yerde ve havada), sırası gelmemiş yeşil yerinde kalır, kırmızı can götürür
+    drop(c.tokens[0]);
+    shoot(true, c.tokens[1]);
+    o.push("yesil=" + F.built + "/" + F.p.lives);
+    F.built = 0; F.drops = [];
+    // Sıra hatası: ilki uyarı, üstünde durmak yeniden sayılmaz, ikinci basışta can gider; havada değerse sayılmaz
+    F.built = 0; F.drops = []; F.p.invuln = 0;
+    shoot(true, c.tokens[1]); F.shots = [];
+    var hava = F.early;
+    drop(c.tokens[1]);
+    o.push("uyari=" + hava + "/" + F.early + "/" + F.p.lives + "/" + (F.warnT > 0) + "/" + F.built + "/" + F.drops.length);
+    step(90);
+    var dur = F.p.lives, px = F.p.x;
+    F.p.x = px + 150; step(2); F.p.x = px; step(1);
+    o.push("sirasiz=" + dur + "/" + F.p.lives + "/" + F.built);
+    F.drops = []; step(90);
+    shoot(false);
+    o.push("kirmizi=" + F.p.lives + "/" + F.wrong);
+    step(90);
+    // Cümle canavarı zayıflatır; hedef sayıda cümle seviyeyi geçirir
+    var once = F.sIndex, guard = 0;
+    while (F.sIndex === once && guard++ < 9) drop(c.tokens[F.built]);
+    o.push("cumle=" + Math.round(Fight.MONSTER_HP - F.m.hp) + "/" + F.learned.length + "/" + F.over);
+    bitir();
+    o.push("kazandi=" + F.over + "/" + F.learned.length);
+    o.push("son=" + Game.state + "/" + UI.currentScreen + "/" + /Seviye 1 ge/.test($("end-title").textContent) + " kelime=" + $("end-words").children.length + " buton=" + hidden("btn-punch") + " kayit=" + JSON.stringify(SaveData.load().canavar));
+    // Tekrar, sonraki seviye, duraklat, devam
     $("end-retry").click();
-    o.push("tekrar=" + Game.state + "/" + (Fight.state.m.hp === Fight.MONSTER_HP));
+    o.push("tekrar=" + Game.state + "/" + Fight.state.level + "/" + (Fight.state.m.hp === Fight.MONSTER_HP));
+    Fight._calm(); bitir();
+    $("end-next").click();
+    o.push("sonraki=" + Game.state + "/" + Fight.state.level + "/" + Fight.state.goal);
     Game.pause();
     o.push("duraklat=" + Game.state + "/" + UI.currentScreen);
     $("pause-resume").click();
     o.push("devam=" + Game.state);
     // Kaybetme
     Fight._calm(); Fight.state.p.lives = 1; Fight.state.p.invuln = 0;
-    shoot(); step(140);
+    shoot(false); step(140);
     o.push("kaybetti=" + Game.state + "/" + UI.currentScreen + "/" + /canavar/i.test($("over-title").textContent));
     $("over-map").click();
     o.push("harita=" + Game.state + " yumruk butonu=" + hidden("btn-punch"));
-    $("map-back").click();
+    t.openFightSelect();
+    o.push("acik=" + cards().filter(function (x) { return !x.disabled; }).length);
     log("kelime canavari: " + o.join(" "));
+    fightLevelTests(AD);
+    SaveData.removeUser(AD, 4);
+    t.logout();
+    // Müzeyyen Hoca'da bütün seviyeler açık
+    t.enterHoca(4); t.openFightSelect();
+    log("kelime canavari hoca: " + Game.state + "/" + cards().filter(function (x) { return !x.disabled; }).length);
+    t.logout();
+  }
+
+  // 10 seviye: hedef, cümle tekrarı, renk doğruluğu, manzara; her seviyeyi basit bir oyuncu gerçek girdiyle oynar
+  function fightLevelTests(ad) {
+    var t = Game._test, hedef = [], bg = {}, bad = [], oyun = [], eski = tohumla(11), kayit;
+    try {
+      for (var i = 0; i < Fight.LEVELS.length; i++) {
+        if (i) SaveData.setFight(i, 1);
+        t.showMap(); t.openFightSelect(); t.startFight(i);
+        var F = Fight.state, set = {};
+        if (Game.state !== "fight" || F.level !== i) { bad.push("acilmadi " + (i + 1)); continue; }
+        hedef.push(F.goal);
+        bg[Fight.LEVELS[i].bg] = 1;
+        if (!Arkaplan.ciz(Engine.ctx, Fight.LEVELS[i].bg, { time: 1, ust: 100 })) bad.push("manzara " + (i + 1));
+        F.sentences.forEach(function (c) { set[c.en] = 1; });
+        if (F.sentences.length !== F.goal || Object.keys(set).length !== F.goal) bad.push("cumle " + (i + 1));
+        F.p.lives = F.p.maxLives = 60; // basit oyuncu kaç can harcıyor ölçülür; seviye bitirilebiliyor mu denetlenir
+        var r = oyna(F);
+        oyun.push((i + 1) + ":" + r.son + "/" + Math.round(F.t) + "sn/-" + F.wrong + "-" + Math.max(0, F.early - 1));
+        if (r.son !== "win" || F.learned.length !== F.goal) bad.push("bitmedi " + (i + 1));
+        if (r.renk) bad.push("renk " + (i + 1) + " " + r.renk);
+        step(140);
+      }
+      kayit = SaveData.load();
+    } finally { eski(); }
+    o2();
+    function o2() {
+      var B = Birlestir, m = B.merge({ canavar: { 1: 1, 2: 3 } }, { canavar: { 1: 2, 3: 1 } });
+      log("kelime canavari seviye: hedef=" + hedef.join() + " manzara=" + Object.keys(bg).length + " sorun=" + (bad.join(";") || "yok") +
+        " kayit=" + Object.keys(kayit.canavar).length + "/" + (UI.currentScreen === "levelend" && document.getElementById("end-next").classList.contains("hidden")) +
+        " birlestir=" + JSON.stringify(m.canavar) + " sinir=" + JSON.stringify(B.sanitize({ canavar: { 1: 9, 11: 2, 4: 0, x: 1, 5: -2 } }).canavar) + " eski=" + JSON.stringify(B.sanitize({ unlocked: 2 }).canavar));
+      log("kelime canavari oyun: " + oyun.join(" "));
+    }
+    // Sıradaki yeşile yürür, yoldaki öbür yeşillerin üstünden zıplar; yaklaşan alçak kırmızının üstünden zıplar
+    function oyna(F) {
+      var n = 0, renk = "", I = window.Input;
+      while (Game.state === "fight" && !F.over && n++ < 60 * 900) {
+        var c = F.sentences[F.sIndex], p = F.p, need = c.tokens[F.built];
+        var low = c.tokens.map(function (x) { return x.toLowerCase(); });
+        F.shots.forEach(function (s) {
+          var var1 = s.text.toLowerCase().split(/[^a-z']+/).some(function (x) { return low.indexOf(x) >= 0; });
+          if (var1 !== s.good && !s.gone) renk = s.text;
+        });
+        var h = F.drops.concat(F.shots.filter(function (s) { return s.good; })).filter(function (d) { return d.token === need; })[0];
+        var hx = h ? (h.tx == null ? h.x : h.tx) : 250, dx = hx - p.x;
+        var tehlike = F.shots.some(function (s) { return !s.good && s.kind === "low" && s.x > p.x && s.x - s.w / 2 - p.x < 110; });
+        // Yoldaki sırası gelmemiş yeşilin üstünden zıplar; havadayken onun üstüne inmemek için yürümeyi sürdürür
+        var yon = dx < 0 ? -1 : 1;
+        tehlike = tehlike || (Math.abs(dx) > 8 && F.drops.some(function (d) {
+          var u = (d.x - p.x) * yon - d.w / 2;
+          return d.token !== need && u > -d.w && u < 34;
+        }));
+        // Tepesine düşen kırmızıdan kaçar
+        var dusen = F.shots.filter(function (s) { return !s.good && s.kind === "arc" && s.vy > 0 && Math.abs(s.tx - p.x) < s.w / 2 + 30 && s.y > 180; })[0];
+        if (dusen) { dx = p.x >= dusen.tx && p.x < 440 || p.x < 80 ? 99 : -99; }
+        I.left = dx < -8; I.right = dx > 8;
+        I.jumpPressed = tehlike && p.onGround; I.jump = tehlike || !p.onGround;
+        step(1);
+        if (n % 600 === 0) window.__r(Engine.ctx);
+      }
+      I.left = I.right = I.jump = I.jumpPressed = false;
+      return { son: F.over, renk: renk };
+    }
   }
 
   // Söz zincirlerinin ilerlemesi için n mikro görev bekler
@@ -3140,27 +3244,35 @@
       SaveData.removeUser(kAd, 4);
       return;
     }
-    // Kelime Canavarı: fightmap (haritadaki buton), fightsel (ünite seçimi), fight (dövüş anı). Ad etiketi "OYUNCU" yapılır.
-    if (sc === "fightmap" || sc === "fightsel" || sc === "fight") {
+    // Kelime Canavarı: fightmap (haritadaki buton), fightsel (seviye seçimi; shot4-N: ilk N-1 seviye geçilmiş), fight (N. seviyede dövüş anı). Ad etiketi "OYUNCU" yapılır.
+    if (sc === "fightmap" || sc === "fightsel" || sc === "fight" || sc === "fightintro" || sc === "fightuyari") {
       Grades.set(4);
       document.getElementById("menu-student4").click();
       document.getElementById("student-name").value = STUDENTS_4[0];
       document.getElementById("student-form").dispatchEvent(new Event("submit", { cancelable: true }));
       document.getElementById("map-user").textContent = "· 👤 OYUNCU (4. Sınıf)";
+      if (sc === "fightsel") for (var sg = 1; sg < idx + 1; sg++) SaveData.setFight(sg, 1 + sg % 3);
       if (sc !== "fightmap") Game._test.openFightSelect();
-      if (sc === "fight") {
+      if (sc === "fightintro") {
+        for (var si = 1; si <= idx; si++) SaveData.setFight(si, 3);
+        Game._test.startFight(idx, true);
+        Fight.state.name = "OYUNCU";
+      }
+      if (sc === "fight" || sc === "fightuyari") {
+        for (var sv = 1; sv <= idx; sv++) SaveData.setFight(sv, 3);
         Game._test.startFight(Math.max(0, idx));
         var F = Fight.state;
         F.name = "OYUNCU";
         step(200);
         Fight._calm();
         F.p.x = 380; F.p.y = Fight.GROUND - 60; F.p.vy = -100; F.p.onGround = false; F.p.punchT = 0.1; F.p.face = 1; F.p.invuln = 0;
-        F.built = 1;
-        var c = F.sentences[F.sIndex % F.sentences.length];
-        F.shots = [{ text: "classroom", x: 560, y: Fight.GROUND - 40, vx: 0, vy: 0, g: 0, w: 120, h: 30, kind: "low", spin: 0 },
-                   { text: "ruler", x: 460, y: Fight.GROUND - 220, vx: 0, vy: 0, g: 0, w: 74, h: 30, kind: "arc", spin: 0.6 }];
-        F.drops = [{ token: c.tokens[1], x: 230, y: Fight.GROUND - 16, w: 70, h: 32, landed: true, life: 9, gone: false },
-                   { token: "board", x: 120, y: Fight.GROUND - 16, w: 80, h: 32, landed: true, life: 9, gone: false }];
+        var c = F.sentences[0];
+        F.learned = [c]; F.m.hp = Fight.MONSTER_HP * (1 - 1 / F.goal); F.built = 1;
+        F.shots = [{ text: "classroom", x: 560, y: Fight.GROUND - 40, vx: 0, vy: 0, g: 0, w: 136, h: 30, kind: "low", spin: 0 },
+                   { text: "ruler", x: 500, y: Fight.GROUND - 190, vx: 0, vy: 0, g: 0, w: 92, h: 30, kind: "arc", spin: 0.6 },
+                   { text: c.tokens[c.tokens.length - 1], token: c.tokens[c.tokens.length - 1], good: true, x: 270, y: Fight.GROUND - 130, vx: 0, vy: 0, g: 0, w: 100, h: 30, kind: "arc", spin: 0.4 }];
+        F.drops = [{ token: c.tokens[1], x: 200, y: Fight.GROUND - 16, w: 90, h: 32, life: 9, gone: false }];
+        if (sc === "fightuyari") { F.early = 1; F.warnT = 3; }
       }
       window.__r(Engine.ctx);
       return;

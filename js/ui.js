@@ -21,6 +21,7 @@
     talk: 'screen-talk',
     feedback: 'screen-feedback',
     fightsel: 'screen-fightsel',
+    fightintro: 'screen-fightintro',
     dolap: 'screen-dolap'
   };
   var lastReport = null; // CSV için son rapor verisi: [{ grade, label, levels, rows }]
@@ -234,6 +235,8 @@
     bind('map-back', 'onMapBack');
     bind('map-fight', 'onFightOpen');
     bind('fightsel-back', 'onFightBack');
+    bind('fightintro-back', 'onFightBack');
+    bind('fightintro-start', 'onFightIntroClose');
     bind('map-dolap', 'onDolapOpen');
     bind('dolap-back', 'onDolapClose');
     var dl = $('dolap-liste');
@@ -410,6 +413,10 @@
   }
   function levelLabel(lv) { return lv.label || String(lv.id); }
 
+  // Kelime Canavarı: geçilen seviye ve toplam yıldız
+  function countFights(m) { return Object.keys(m || {}).filter(function (k) { return m[k] > 0; }).length; }
+  function sumFights(m) { return Object.keys(m || {}).reduce(function (t, k) { return t + (+m[k] || 0); }, 0); }
+
   function summarize(r, levels) {
     var s = r.data || {};
     var stars = s.stars || {};
@@ -426,6 +433,7 @@
              lastPlayed: s.lastPlayed, lastLogin: s.lastLogin, starMap: stars, unlocked: s.unlocked || 1,
              said: countSay(s.say, 2), heard: countSay(s.say, 1),
              talked: countSay(s.konus, 2), listened: countSay(s.konus, 1),
+             fights: countFights(s.canavar), fightStars: sumFights(s.canavar),
              falls: totalFalls, fallMap: falls, hard: hardWords(s.yanlis, 5) };
   }
 
@@ -531,7 +539,7 @@
       var thead = el('thead');
       var hr = el('tr');
       var heads = ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Düşme', 'Zorlandığı kelimeler', 'Son oynama', 'Cihaz'];
-      if (group.speech) heads.splice(8, 0, 'Telaffuz', 'Konuşma');
+      if (group.speech) heads.splice(8, 0, 'Telaffuz', 'Konuşma', 'Kelime Canavarı');
       heads.forEach(function (h) {
         hr.appendChild(el('th', null, h));
       });
@@ -570,6 +578,7 @@
         tr.appendChild(hw);
         if (group.speech) tr.appendChild(el('td', null, m.said + m.heard ? '🎤 ' + m.said + (m.heard ? ' · 🎧 ' + m.heard : '') : '—'));
         if (group.speech) tr.appendChild(el('td', null, m.talked + m.listened ? '🗣 ' + m.talked + (m.listened ? ' · 👂 ' + m.listened : '') : '—'));
+        if (group.speech) tr.appendChild(el('td', null, m.fights ? '👊 ' + m.fights + '. seviye · ★ ' + m.fightStars : '—'));
         tr.appendChild(el('td', 'r-date', m.plays ? fmtDate(m.lastPlayed) : (m.lastLogin ? 'Giriş: ' + fmtDate(m.lastLogin) : 'Henüz oynamadı')));
         tr.appendChild(deviceCell(r));
         levels.forEach(function (lv) {
@@ -596,7 +605,7 @@
       });
       if (!rows.length) {
         var etr = el('tr'), etd = el('td', null, 'Bu cihazda henüz ' + group.label + ' öğrencisi giriş yapmadı.');
-        etd.colSpan = levels.length + 13;
+        etd.colSpan = levels.length + 14;
         etr.appendChild(etd);
         tbody.appendChild(etr);
       }
@@ -620,14 +629,14 @@
     [levels].concat(lastReport.map(function (g) { return g.levels; })).forEach(function (list) {
       list.forEach(function (lv) { var k = levelLabel(lv); if (!seen[k]) { seen[k] = true; cols.push(k); } });
     });
-    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Düşme', 'Zorlandığı kelimeler', 'Telaffuz (söyledi)', 'Telaffuz (dinledi)', 'Konuşma (konuştu)', 'Konuşma (dinledi)', 'Son oynama', 'Son giriş'];
+    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Düşme', 'Zorlandığı kelimeler', 'Telaffuz (söyledi)', 'Telaffuz (dinledi)', 'Konuşma (konuştu)', 'Konuşma (dinledi)', 'Kelime Canavarı (seviye)', 'Kelime Canavarı (yıldız)', 'Son oynama', 'Son giriş'];
     cols.forEach(function (k) { head.push('B' + k + ' yıldız'); });
     cols.forEach(function (k) { head.push('B' + k + ' düşme'); });
     var lines = [head];
     lastReport.forEach(function (g) { g.rows.forEach(function (r) {
       var m = summarize(r, g.levels), byLabel = {};
       g.levels.forEach(function (lv) { byLabel[levelLabel(lv)] = lv; });
-      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.falls, m.hard.join(', '), m.said, m.heard, m.talked, m.listened, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
+      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.falls, m.hard.join(', '), m.said, m.heard, m.talked, m.listened, m.fights, m.fightStars, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
       cols.forEach(function (k) { var lv = byLabel[k]; row.push(lv ? (m.starMap[lv.id] || m.starMap[String(lv.id)] || 0) : ''); });
       cols.forEach(function (k) { var lv = byLabel[k]; row.push(lv ? (m.fallMap[String(lv.id)] || 0) : ''); });
       lines.push(row);
@@ -912,27 +921,52 @@
     showScreen('teacher');
   }
 
-  // ---------- Kelime Canavarı: ünite seçimi ----------
-  // units: [{ title, titleEn, color }]
-  function showFightSelect(units) {
+  // ---------- Kelime Canavarı: seviye seçimi ----------
+  // levels: [{ title, titleEn, color, goal, stars, locked }]
+  function showFightSelect(levels) {
     setPlaying(false);
     showHUD(false);
-    var grid = $('fightsel-grid');
+    var grid = $('fightsel-grid'), total = 0;
     if (grid) {
       grid.innerHTML = '';
-      (units || []).forEach(function (u, i) {
-        var card = el('button', 'level-card');
+      (levels || []).forEach(function (u, i) {
+        total += u.stars || 0;
+        var card = el('button', 'level-card' + (u.locked ? ' locked' : ''));
         card.type = 'button';
         card.setAttribute('data-index', String(i));
         card.style.setProperty('--c', u.color || '#8e44ad');
+        if (u.locked) {
+          card.disabled = true;
+          card.setAttribute('aria-disabled', 'true');
+        }
+        card.setAttribute('aria-label', 'Seviye ' + (i + 1) + ': ' + (u.title || '') + ', ' + u.goal + ' cümle' + (u.locked ? ' (kilitli)' : ', ' + (u.stars || 0) + ' yıldız'));
         card.appendChild(el('span', 'lc-num', i + 1));
         card.appendChild(el('span', 'lc-name', u.title || ''));
-        card.appendChild(el('span', 'lc-en', u.titleEn || ''));
-        card.appendChild(el('span', 'lc-stars', '👊'));
+        card.appendChild(el('span', 'lc-en', (u.titleEn || '') + ' · ' + u.goal + ' cümle'));
+        if (u.locked) {
+          card.appendChild(el('span', 'lc-lock', '🔒'));
+        } else {
+          var st = el('span', 'lc-stars');
+          starsText(st, u.stars || 0, 3);
+          card.appendChild(st);
+        }
         grid.appendChild(card);
       });
     }
+    var tot = $('fightsel-total');
+    if (tot) tot.textContent = '★ ' + total + ' / ' + (levels || []).length * 3;
     showScreen('fightsel');
+  }
+
+  // Dövüşten önce oyunu anlatan kart. d: { level, goal, lives, color }
+  function showFightIntro(d) {
+    setPlaying(false);
+    $('fightintro-title').textContent = '👊 Seviye ' + d.level;
+    $('fightintro-goal').textContent = d.goal + ' cümle kur';
+    $('fightintro-lives').textContent = d.lives + ' canın';
+    var panel = document.querySelector('#screen-fightintro .panel');
+    if (panel && d.color) panel.style.borderColor = d.color;
+    showScreen('fightintro');
   }
 
   // ---------- Dolabım (4. sınıf) ----------
@@ -1333,7 +1367,7 @@
     if (title) title.textContent = d.reason === 'time' ? 'Süre doldu! ⏰' : d.reason === 'fight' ? 'Kelime Canavarı kazandı! 👾' : 'Az kaldı! 💪';
     if (text) {
       text.textContent = d.reason === 'fight'
-        ? 'Bu sefer canavar kazandı ama sen çok yaklaştın! Uçan kelimelerden zıplayarak kaç, kelimeleri doğru sırayla topla ve tekrar dene.'
+        ? 'Bu sefer canavar kazandı ama sen çok yaklaştın! Kırmızı kelimelerden kaç, yeşil kelimeleri doğru sırayla topla ve tekrar dene.'
         : d.reason === 'time'
         ? 'Sorun değil! Kelimeleri artık daha iyi tanıyorsun. Bir daha denersen daha hızlı olacaksın.'
         : 'Hata yapmak öğrenmenin bir parçası. Doğru cevapları gördün, şimdi tekrar dene. Başarabilirsin!';
@@ -1371,6 +1405,7 @@
     setPlaying: setPlaying,
     setFightMode: setFightMode,
     showFightSelect: showFightSelect,
+    showFightIntro: showFightIntro,
     showDolap: showDolap,
     updateDolap: updateDolap,
     drawDolap: drawDolap,

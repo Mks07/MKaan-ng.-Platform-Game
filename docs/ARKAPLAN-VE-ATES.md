@@ -8,6 +8,9 @@ sarmalanan işlevler eskisi gibi davranır. Yükleme: `js/teacher.js` -> `js/ark
 
 ## Arka plan sahneleri (`js/arkaplan.js`)
 
+`volkan` ve `uzay` yalnız Kelime Canavarı dövüşündedir (`Arkaplan.dovus`); `Arkaplan.sahneler` bölümlerin 8 sahnesidir. Dövüş, sahneyi
+dünya olmadan `Arkaplan.ciz` ile çizer (`ust`: manzara bu kadar yukarı kayar).
+
 - `World.prototype.drawBackground` sarmalanır. `level.bg` yoksa ya da tanınmazsa eski çizim (`baseDrawBackground`) çalışır;
   sahne kurulurken hata olursa da eskisine döner.
 - 8 sahne (`SCENES`): `orman`, `sehir`, `bulut`, `deniz`, `col`, `kar`, `gunbatimi`, `gece`. Bölümlere haritadaki sırayla verilir

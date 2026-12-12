@@ -2106,8 +2106,8 @@
   function syncMusic() {
     var M = window.Music;
     if (!M) return;
-    if (state === 'fight') {
-      M.play(M.trackFor(fightUnit || 0), window.Fight && window.Fight.state && window.Fight.state.m.hp <= 30 ? 1.2 : 1);
+    if (state === 'fight' || state === 'fightIntro') {
+      M.play(M.trackFor(fightLevel || 0), window.Fight && window.Fight.state && window.Fight.state.m.hp <= 30 ? 1.2 : 1);
     } else if (state === 'fightEnd') {
       M.play(null);
     } else if ((state === 'playing' || state === 'teacher' || state === 'feedback' || state === 'news') && run) {
@@ -2148,6 +2148,9 @@
       } else if (state === 'teacher' && run) {
         run.teacherTime += dt;
         if (run.teacherTime > 0.5 && (inputFlag('pausePressed') || inputFlag('jumpPressed'))) closeTeacher();
+      } else if (state === 'fightIntro') {
+        introTime += dt;
+        if (introTime > 0.5 && (inputFlag('pausePressed') || inputFlag('jumpPressed'))) beginFight();
       } else if (state === 'news' && run) {
         run.newsTime += dt;
         if (run.newsTime > 0.5 && (inputFlag('pausePressed') || inputFlag('jumpPressed'))) closeNews();
@@ -2176,7 +2179,7 @@
     ctx = ctx || (window.Engine && window.Engine.ctx);
     if (!ctx) return;
     try {
-      if (state === 'fight' || state === 'fightEnd' || (state === 'paused' && pausedFrom === 'fight')) {
+      if (state === 'fight' || state === 'fightIntro' || state === 'fightEnd' || (state === 'paused' && pausedFrom === 'fight')) {
         api('Fight', 'draw', [ctx]);
         return;
       }
@@ -2197,7 +2200,14 @@
   }
 
   // ---------- Kelime Canavarı (4. sınıf, js/fight.js) ----------
-  var fightUnit = null;
+  // Seviyeler Fight.LEVELS; n. seviye ilk n ünitenin cümle ve kelimelerini kullanır. Sonuç kayitta `canavar` alanında.
+  var fightLevel = null;
+  function fightGoal(i) { return (C.FIGHT_GOAL || 5) + i * (C.FIGHT_GOAL_STEP || 0); }
+  // Önceki seviye geçildiyse açık; Müzeyyen Hoca'da hepsi açık
+  function fightOpen(i, kayit) {
+    if (!window.Fight || !window.Fight.LEVELS[i]) return false;
+    return i === 0 || isHoca || ((kayit || loadSave()).canavar || {})[String(i)] > 0;
+  }
   function fightAvailable() { return !!(gradeData().teacher && window.Fight && currentStudent); }
 
   function openFightSelect() {
@@ -2205,33 +2215,62 @@
     if (timeLeftToday() <= 0) { timeUp(); return; }
     state = 'fightSelect';
     run = null;
-    UI.showFightSelect((window.THEMES || []).map(function (t) { return { title: t.title, titleEn: t.titleEn, color: t.color }; }));
+    var kayit = loadSave(), themes = window.THEMES || [];
+    UI.showFightSelect(window.Fight.LEVELS.map(function (l, i) {
+      return { title: l.ad, titleEn: l.en, color: (themes[i % themes.length] || {}).color, goal: fightGoal(i),
+               stars: (kayit.canavar || {})[String(i + 1)] || 0, locked: !fightOpen(i, kayit) };
+    }));
   }
 
-  function startFight(i) {
-    var theme = (window.THEMES || [])[i];
-    if (!theme || !fightAvailable()) { showMap(); return; }
+  // intro: önce oyunu anlatan kart (seviye seçiminden girince); dövüş kart kapanınca başlar
+  function startFight(i, intro) {
+    var themes = window.THEMES || [], theme = themes[i % themes.length];
+    if (!theme || !fightAvailable() || !fightOpen(i)) { showMap(); return; }
     if (timeLeftToday() <= 0) { timeUp(); return; }
-    var src = ((window.SENTENCES || {})[theme.id] || {}).build || [];
-    var sents = shuffle(src.map(parseSentence).filter(function (s) { return s && s.tokens.length >= 2 && s.tokens.length <= 6; }));
-    fightUnit = i;
+    // Cümleler: önce bu ünitenin hepsi, kalanı önceki ünitelerden; kurulma sırası karışık, tekrar yok
+    function sents(t) {
+      return shuffle((((window.SENTENCES || {})[t.id] || {}).build || []).map(parseSentence)
+        .filter(function (s) { return s && s.tokens.length >= 2 && s.tokens.length <= 6; }));
+    }
+    var goal = fightGoal(i), older = [], words = [];
+    themes.slice(0, i + 1).forEach(function (t, n) {
+      words = words.concat(t.words);
+      if (n < i) older = older.concat(sents(t));
+    });
+    var list = shuffle(sents(theme).concat(shuffle(older)).slice(0, goal));
+    fightLevel = i;
     run = null;
     window.Fight.start({
-      sentences: sents,
-      words: uniqueWords(theme.words).map(function (w) { return w.en; }),
-      lives: isHoca ? (C.HOCA_LIVES || 30) : (C.FIGHT_LIVES || 5),
+      level: i,
+      goal: goal,
+      sentences: list,
+      words: uniqueWords(words).map(function (w) { return w.en; }),
+      lives: isHoca ? (C.HOCA_LIVES || 30) : (C.FIGHT_LIVES || 15),
       name: displayName(currentStudent),
       color: theme.color
     });
     inputReset();
     UI.showScreen(null);
     UI.showHUD(false);
+    if (intro && hasFn(UI, 'showFightIntro')) {
+      state = 'fightIntro';
+      introTime = 0;
+      UI.showFightIntro({ level: i + 1, goal: goal, lives: window.Fight.state.p.lives, color: theme.color });
+      return;
+    }
+    beginFight();
+  }
+
+  var introTime = 0;
+  function beginFight() {
+    inputReset();
+    UI.showScreen(null);
     state = 'fight';
     UI.setFightMode(true);
     UI.setPlaying(true);
   }
 
-  var FIGHT_SOUNDS = { hit: 'stomp', smash: 'brick', thud: 'land', hurt: 'hurt', wrong: 'wrong', jump: 'jump', land: 'land' };
+  var FIGHT_SOUNDS = { hit: 'stomp', smash: 'brick', thud: 'land', hurt: 'hurt', wrong: 'wrong', early: 'wrong', jump: 'jump', land: 'land' };
   function updateFight(dt) {
     if (inputFlag('pausePressed')) { pause(); return; }
     var I = window.Input || {};
@@ -2247,21 +2286,23 @@
   }
 
   function endFight(result) {
-    var f = window.Fight.state, theme = (window.THEMES || [])[fightUnit] || {};
+    var f = window.Fight.state, theme = (window.THEMES || [])[fightLevel] || {};
     state = 'fightEnd';
     inputReset();
     UI.setFightMode(false);
     flushPlayTime();
     if (result === 'win') {
       var lost = f.p.maxLives - f.p.lives;
-      var stars = lost === 0 ? 3 : lost <= 2 ? 2 : 1;
+      var stars = lost <= 3 ? 3 : lost <= 8 ? 2 : 1;
+      if (hasFn(window.SaveData, 'setFight')) window.SaveData.setFight(fightLevel + 1, stars);
+      syncNow();
       for (var si = 0; si < stars; si++) S('star', si);
       UI.showLevelEnd({
-        title: 'Kelime Canavarını yendin! 🏆',
+        title: fightOpen(fightLevel + 1) ? 'Seviye ' + (fightLevel + 1) + ' geçildi! 🏆' : 'Bütün canavarları yendin! 🏆',
         stars: stars,
         score: f.learned.length * 100 + f.p.lives * 20,
         words: f.learned.slice(),
-        hasNext: false,
+        hasNext: fightOpen(fightLevel + 1),
         color: theme.color
       });
     } else {
@@ -2432,11 +2473,11 @@
     onPause: function () { pause(); },
     onResume: function () { resume(); },
     onRestart: function () {
-      if (state === 'paused' && pausedFrom === 'fight') { startFight(fightUnit); return; }
+      if (state === 'paused' && pausedFrom === 'fight') { startFight(fightLevel); return; }
       if (run) startLevel(run.index);
     },
     onRetry: function () {
-      if (state === 'fightEnd') { startFight(fightUnit); return; }
+      if (state === 'fightEnd') { startFight(fightLevel); return; }
       if (run) startLevel(run.index);
     },
     onDolapOpen: function () { openDolap(); },
@@ -2444,8 +2485,10 @@
     onDolapSec: function (id) { dolapSec(id); },
     onFightOpen: function () { openFightSelect(); },
     onFightBack: function () { showMap(); },
-    onFightStart: function (i) { if (state === 'fightSelect') startFight(i); },
+    onFightStart: function (i) { if (state === 'fightSelect') startFight(i, true); },
+    onFightIntroClose: function () { if (state === 'fightIntro') beginFight(); },
     onNext: function () {
+      if (state === 'fightEnd') { startFight(fightLevel + 1); return; }
       if (!run) return;
       var n = run.index + 1;
       if (isOpen((window.LEVELS || [])[n])) startLevel(n); else showMap();

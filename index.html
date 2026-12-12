@@ -154,16 +154,35 @@
       </div>
     </section>
 
-    <!-- Kelime Canavarı: ünite seçimi (4. sınıf) -->
+    <!-- Kelime Canavarı: seviye seçimi (4. sınıf) -->
     <section id="screen-fightsel" class="screen hidden">
       <div class="panel panel-wide">
         <div class="panel-head">
           <button id="fightsel-back" class="btn btn-small btn-gray" type="button">◀ Harita</button>
           <h2 class="panel-title">👊 Kelime Canavarı</h2>
-          <span class="map-total"></span>
+          <span id="fightsel-total" class="map-total"></span>
         </div>
-        <p class="fight-howto">Canavar İngilizce kelimeler fırlatır: zıpla ya da kaç! <b>👊 F / X</b> ile yumruk at. Yumrukla düşen kelimeleri <b>doğru sırayla</b> topla, cümleyi kur. Yanlış kelime ve çarpan kelime bir can götürür.</p>
+        <p class="fight-howto">Bir seviyeyi geçince sonraki açılır. Her seviyede 2 cümle daha kurarsın!</p>
         <div id="fightsel-grid" class="map-grid"></div>
+      </div>
+    </section>
+
+    <!-- Kelime Canavarı: dövüşten önce oyunun anlatımı -->
+    <section id="screen-fightintro" class="screen hidden">
+      <div class="panel panel-news" role="dialog" aria-labelledby="fightintro-title">
+        <h2 id="fightintro-title" class="panel-title">👊 Seviye 1</h2>
+        <ul class="news-list fight-rules">
+          <li>🎯 Canavarı yenmek için <b id="fightintro-goal">5 cümle kur</b>. Cümlenin Türkçesi yukarıda yazar.</li>
+          <li><b class="fr-ok">✓ Yeşil</b> kelimeler cümlede var. Onları <b>cümledeki sırayla</b> topla.</li>
+          <li>⚠️ Sırayı bozarsan önce uyarı alırsın, <b>sonra her seferinde canın gider</b>. Sırası gelmeyen kelimenin üstünden zıpla!</li>
+          <li><b class="fr-no">✗ Kırmızı</b> kelimeler cümlede yok, çarparsa canın gider. Kaç, zıpla ya da <b>👊 (F / X)</b> ile kır.</li>
+          <li>💫 Canavara yumruk atarsan kısa süre sersemler, kelime atamaz.</li>
+          <li>❤️ <b id="fightintro-lives">15 canın</b> var. Bol şans!</li>
+        </ul>
+        <div class="btn-row">
+          <button id="fightintro-start" class="btn btn-big btn-green" type="button">Başla ▶</button>
+          <button id="fightintro-back" class="btn btn-blue" type="button">🗺 Harita</button>
+        </div>
       </div>
     </section>
 

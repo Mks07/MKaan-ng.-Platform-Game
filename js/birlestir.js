@@ -13,6 +13,7 @@
   "use strict";
 
   var MAX_LEVEL = 40, MAX_DEV = 40, MAX_COUNT = 100000, MAX_SCORE = 1000000, MAX_DAY = 86400;
+  var MAX_FIGHT = 10; // Kelime Canavarı seviyesi (js/fight.js LEVELS)
   var MAX_WORDS = 30; // yanlış kelime listesinin en çok kaydı
 
   function toInt(v, lo, hi) {
@@ -29,6 +30,12 @@
     Object.keys(src).forEach(function (k) {
       if (/^\d{1,2}$/.test(k) && +k >= 1 && +k <= MAX_LEVEL) out[k] = toInt(src[k], 0, hi);
     });
+    return out;
+  }
+  // Kelime Canavarı: seviye (1-10) -> yıldız (1-3)
+  function fights(src) {
+    var m = map(src, 3), out = {};
+    Object.keys(m).forEach(function (k) { if (+k <= MAX_FIGHT && m[k] > 0) out[+k] = m[k]; });
     return out;
   }
   function maxMap(a, b) {
@@ -175,6 +182,7 @@
       unlocked: 1, stars: {}, best: {},
       say: {},                                   // telaffuz: bölüm -> 2 söyledi, 1 dinleyerek geçti
       konus: {},                                 // konuşma: bölüm -> 2 konuşarak, 1 dinleyerek geçti
+      canavar: {},                               // Kelime Canavarı: seviye -> yıldız
       tries: {}, falls: {}, plays: 0, wins: 0, mistakes: 0, // dev'den hesaplanır
       yanlis: {},                                // yanlış yapılan kelimeler (words)
       lastPlayed: null, lastLogin: null,         // ISO tarih
@@ -194,6 +202,7 @@
     d.best = map(obj.best, MAX_SCORE);
     d.say = map(obj.say, 2);
     d.konus = map(obj.konus, 2);
+    d.canavar = fights(obj.canavar);
     d.lastPlayed = iso(obj.lastPlayed);
     d.lastLogin = iso(obj.lastLogin);
     d.epoch = toInt(obj.epoch, 0, MAX_COUNT);
@@ -220,6 +229,7 @@
     d.best = maxMap(a.best, b.best);
     d.say = maxMap(a.say, b.say);
     d.konus = maxMap(a.konus, b.konus);
+    d.canavar = maxMap(a.canavar, b.canavar);
     d.lastPlayed = later(a.lastPlayed, b.lastPlayed);
     d.lastLogin = later(a.lastLogin, b.lastLogin);
     d.gun = mergeDay(a.gun, b.gun);

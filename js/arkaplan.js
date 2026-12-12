@@ -677,11 +677,115 @@
           } }
         ]
       };
+    },
+
+    // Yalnız Kelime Canavarı dövüşünde (bölümlerde ve müzikte yoktur; js/fight.js LEVELS)
+    volkan: function (s, R) {
+      var koz = [];
+      for (var i = 0; i < 26; i++) koz.push({ x: between(R, 0, W), y: between(R, 0, H), v: between(R, 20, 55), ph: between(R, 0, TAU), r: between(R, 1.2, 3) });
+      return {
+        sky: [[0, "#2A1230"], [0.3, "#5B1F3A"], [0.7, "#B4452F"], [1, "#F08A3C"]],
+        floats: [
+          { sp: spriteCloud(s, "rgba(70,40,60,0.75)", "rgba(45,25,45,0.7)"), n: 8, y0: -300, y1: 120, k: 0.15, f: 0.45, drift: 7, sc0: 0.8, sc1: 1.5 }
+        ],
+        steps: [
+          { top: 150, bottom: 420, k: 0.1, f: 0.3, fill: "#5A2A36", draw: function (g) {
+            // Yanardağ: kesik koni, krater ve akan lav
+            [[250, 330, 190], [690, 420, 235]].forEach(function (p) {
+              var x = p[0], w = p[1], h = p[2], gy = 410;
+              g.fillStyle = "#6E3340";
+              g.beginPath();
+              g.moveTo(x - w / 2, gy); g.quadraticCurveTo(x - 46, gy - h * 0.5, x - 34, gy - h);
+              g.lineTo(x + 34, gy - h); g.quadraticCurveTo(x + 46, gy - h * 0.5, x + w / 2, gy);
+              g.closePath(); g.fill();
+              g.fillStyle = "#FF9A3D";
+              g.beginPath(); g.ellipse(x, gy - h, 34, 7, 0, 0, TAU); g.fill();
+              g.strokeStyle = "#FF7A2E"; g.lineWidth = 9; g.lineCap = "round"; g.lineJoin = "round";
+              g.beginPath();
+              g.moveTo(x - 10, gy - h + 4); g.lineTo(x - 18, gy - h * 0.66); g.lineTo(x - 4, gy - h * 0.42); g.lineTo(x - 22, gy - h * 0.15);
+              g.moveTo(x + 14, gy - h + 4); g.lineTo(x + 22, gy - h * 0.72);
+              g.stroke();
+              g.strokeStyle = "#FFD36B"; g.lineWidth = 3;
+              g.beginPath();
+              g.moveTo(x - 10, gy - h + 4); g.lineTo(x - 18, gy - h * 0.66); g.lineTo(x - 4, gy - h * 0.42);
+              g.stroke();
+            });
+            ridge(g, 400, [[2, 10, 0.6], [5, 5, 1.2]], "#5A2A36", 420);
+          } },
+          { top: 360, bottom: 505, k: 0.3, f: 0.45, fill: "#43202C", draw: function (g) {
+            ridge(g, 450, [[3, 20, 0.2], [7, 9, 1.9]], "#43202C", 505);
+          } },
+          { fx: function (ctx, v) {
+            // Yükselen közler
+            ctx.fillStyle = "#FFC163";
+            for (var i = 0; i < koz.length; i++) {
+              var p = koz[i];
+              ctx.globalAlpha = 0.45 + 0.4 * Math.sin(v.time * 3 + p.ph);
+              ctx.beginPath();
+              ctx.arc(mod(p.x + Math.sin(v.time + p.ph) * 16, W), mod(p.y - v.time * p.v, H), p.r, 0, TAU);
+              ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          } }
+        ]
+      };
+    },
+
+    uzay: function (s, R) {
+      var stars = spriteStars(s, 131);
+      var gezegen = makeCanvas(260, 170, s, function (g) {
+        g.save();
+        g.translate(130, 85); g.rotate(-0.28);
+        g.strokeStyle = "#F3D9A4"; g.lineWidth = 9;
+        g.beginPath(); g.ellipse(0, 0, 112, 26, 0, 0, TAU); g.stroke();
+        g.fillStyle = "#E39A6B";
+        g.beginPath(); circle(g, 0, 0, 58); g.fill();
+        g.fillStyle = "#F0B98C"; g.fillRect(-54, -20, 108, 9);
+        g.fillStyle = "#CC7F56"; g.fillRect(-52, 16, 104, 8);
+        g.strokeStyle = "#F3D9A4";
+        g.beginPath(); g.ellipse(0, 0, 112, 26, 0, 0, Math.PI); g.stroke();
+        g.restore();
+      });
+      var dunya = makeCanvas(110, 110, s, function (g) {
+        g.fillStyle = "#4C9BE8"; g.beginPath(); circle(g, 55, 55, 50); g.fill();
+        g.save(); g.beginPath(); circle(g, 55, 55, 50); g.clip();
+        g.fillStyle = "#6CC27A";
+        g.beginPath(); g.ellipse(36, 40, 24, 15, 0.5, 0, TAU); g.ellipse(76, 68, 20, 24, -0.3, 0, TAU); g.ellipse(48, 92, 18, 9, 0, 0, TAU); g.fill();
+        g.fillStyle = "rgba(255,255,255,0.75)";
+        g.beginPath(); g.ellipse(64, 26, 26, 5, 0.2, 0, TAU); g.ellipse(30, 70, 22, 4, -0.1, 0, TAU); g.fill();
+        g.restore();
+      });
+      return {
+        sky: [[0, "#0B0A24"], [0.3, "#171240"], [1, "#43307A"]],
+        sun: { sp: gezegen, x: 690, y: 190 },
+        floats: [{ sp: dunya, n: 1, y0: 190, y1: 200, k: 0, f: 0.2, drift: 0, sc0: 0.9, sc1: 0.9, bob: 4 }],
+        pre: function (ctx, v) {
+          for (var y = 0; y < H; y += 320) for (var x = 0; x < W; x += 480) ctx.drawImage(stars.cv, x, y, 480, 320);
+          // Ara sıra geçen kayan yıldız
+          var t = mod(v.time, 7);
+          if (t < 1) {
+            ctx.strokeStyle = "rgba(255,255,255," + (1 - t).toFixed(2) + ")";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(180 + t * 420, 70 + t * 110); ctx.lineTo(130 + t * 420, 57 + t * 110); ctx.stroke();
+          }
+        },
+        steps: [
+          { top: 340, bottom: 440, k: 0.1, f: 0.3, fill: "#6F6796", draw: function (g) {
+            ridge(g, 400, [[2, 16, 0.4], [5, 7, 1.7]], "#6F6796", 440);
+          } },
+          { top: 390, bottom: 505, k: 0.3, f: 0.45, fill: "#8E87B0", draw: function (g) {
+            ridge(g, 458, [[2, 12, 2.0], [3, 7, 0.9]], "#8E87B0", 505);
+            g.fillStyle = "#7B739F";
+            for (var x = 50; x < TW - 60; x += between(R, 90, 150)) { g.beginPath(); g.ellipse(x, between(R, 474, 492), between(R, 16, 32), between(R, 4, 7), 0, 0, TAU); g.fill(); }
+          } }
+        ]
+      };
     }
   };
 
   // --- Önbellek: yalnız geçerli sahne tutulur; sahne ya da ekran yoğunluğu değişince yeniden kurulur ---
   var cache = null;
+  var DOVUS = ["volkan", "uzay"];
 
   function cacheScale() {
     var d = (window.Engine && window.Engine.dpr) || window.devicePixelRatio || 1;
@@ -771,6 +875,15 @@
     if (by < H) { ctx.fillStyle = L.fill; ctx.fillRect(0, by, W, H - by); }
   }
 
+  // Dünyasız sahne (Kelime Canavarı). v: { time, cam, ust }; ust: manzara bu kadar yukarı çizilir (zemini yüksek sahneler)
+  function ciz(ctx, bg, v) {
+    if (!SCENES.hasOwnProperty(bg)) return false;
+    var sc;
+    try { sc = getScene(bg); } catch (e) { cache = null; return false; }
+    drawScene(ctx, sc, { cam: v.cam || 0, up: 0, time: v.time || 0 }, v.ust || 0);
+    return true;
+  }
+
   World.prototype.drawBackground = function (ctx, themeColor) {
     var bg = this.level && this.level.bg;
     if (!bg || !SCENES.hasOwnProperty(bg)) return baseDrawBackground.call(this, ctx, themeColor);
@@ -780,12 +893,16 @@
       return baseDrawBackground.call(this, ctx, themeColor);
     }
     var v = { cam: this.camera.x, up: this.maxCameraY() - this.camera.y, time: this.time || 0 };
+    drawScene(ctx, sc, v, 0);
+  };
 
+  function drawScene(ctx, sc, v, ust) {
     drawSky(ctx, sc, v.up);
     if (sc.pre) sc.pre(ctx, v);
+    if (ust) { ctx.save(); ctx.translate(0, -ust); }
     if (sc.sun) {
       var sp = sc.sun.sp;
-      var sx = sc.sun.x - v.cam * 0.02, sy = sc.sun.y + v.up * 0.08;
+      var sx = sc.sun.x - v.cam * 0.02, sy = sc.sun.y + v.up * 0.08 + (sc.sun.y < 220 ? ust : 0);
       if (sy - sp.h / 2 < H) ctx.drawImage(sp.cv, sx - sp.w / 2, sy - sp.h / 2, sp.w, sp.h);
     }
     for (var i = 0; i < sc.floats.length; i++) drawFloats(ctx, sc.floats[i], v);
@@ -794,10 +911,13 @@
       if (L.fx) L.fx(ctx, v);
       else drawStrip(ctx, L, v);
     }
-  };
+    if (ust) ctx.restore();
+  }
 
   window.Arkaplan = {
-    sahneler: Object.keys(SCENES),
+    sahneler: Object.keys(SCENES).filter(function (k) { return DOVUS.indexOf(k) < 0; }), // bölüm manzaraları
+    dovus: DOVUS.slice(),   // yalnız dövüşte kullanılanlar
+    ciz: ciz,
     temizle: function () { cache = null; }
   };
 })();

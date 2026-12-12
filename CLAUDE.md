@@ -86,7 +86,7 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/kiyafet.js` | 4. sınıf kıyafet kataloğu, açılması, seçimi ve çizimi (`Kiyafet`) |
 | `js/hayvan.js` | 4. sınıf evcil hayvanı: takip, tepki, yardım (`Hayvan`) |
 | `js/telaffuz.js` | Ses tanıma ile telaffuz (`Telaffuz`) |
-| `js/fight.js` | Kelime Canavarı çöp adam dövüşü (`Fight`) |
+| `js/fight.js` | Kelime Canavarı: 10 seviyeli çöp adam dövüşü (`Fight`) |
 | `js/ui.js` | DOM ekranları, HUD, rapor (`UI`) |
 | `js/game.js` | Durum makinesi ve oyun kuralları (`Game`) |
 | `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |

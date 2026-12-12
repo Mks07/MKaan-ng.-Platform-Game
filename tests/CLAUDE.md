@@ -87,7 +87,9 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   başka öğrenciye ve daha yeni yenilikte yine açılır, `sinif` süzgeci. `step` açık kartı kapatır. Görüntü: `shot-1-news`.
 - `readTests`: okuma desteği (`okuma destegi` satırı), sahte `speechSynthesis` ile (`fakeSpeech`, okunanlar `metin@hız`, `endSpeech` bitirir):
   telaffuz öncesi normal + yavaş, okurken mikrofon açılmaz, 🔊 / 🐢 düğmeleri, HUD hedef kutusuna tıklama, ses kapalı ve speechSynthesis yokken sessizlik.
-- `fightTests`: Kelime Canavarı (`kelime canavari` satırı). Görüntü sahneleri: `shot4-1-fight`, `fightsel`, `fightmap`.
+- `fightTests`: Kelime Canavarı. `kelime canavari` kurallar ve akış (`uyari=havada/basış/can/uyarı/kurulan/yerde`), `kelime canavari seviye` 10 seviyenin hedefi, manzarası,
+  kaydı, `kelime canavari hoca` açık seviye. `kelime canavari oyun`: basit oyuncu her seviyeyi oynar; `3:win/90sn/-4-0` = süre, kırmızıdan giden can, sıra hatasından giden can
+  (ölçü için 60 canla başlar; toplam 15'i aşıyorsa seviye öğrenciye zordur). Görüntü: `shot4-N-fight` (N. seviye), `fightintro`, `fightuyari`, `fightsel`, `fightmap`.
 - `fireTests`: 1. bölüm dünyasında elle konan ateşçi (`Ates.makeShooter`) ile `world.update`; duvar için küçük harita (`ates` satırı).
 - `difficultyTests`: `Grades.get(4).levels` alanları bölümden bölüme (`zorluk` satırı). `hardLevelTests`: zor bölüm kilidi ve ilerleme (`zor bolum`).
 - `talkTests`: konuşma aşaması, sahte tanıyıcı ve sahte `speechSynthesis` ile (içerik, eşleştirme, akış, dinleyerek geçme, kayıt);

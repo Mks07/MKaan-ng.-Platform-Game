@@ -4,6 +4,7 @@
 // sinif: isteğe bağlı, ör. [4]; yoksa iki sınıfa da gösterilir.
 // Ayrıntı: docs/OYUN-AKISI.md ("Yenilikler kutusu").
 window.YENILIKLER = [
+  { id: 15, tarih: "2026-12-12", sinif: [4], metin: "👊 Kelime Canavarı artık 10 seviye! Yeşil kelimeleri doğru sırayla topla, kırmızılardan kaç; her seviyede yeni bir yer seni bekliyor." },
   { id: 14, tarih: "2026-12-12", sinif: [4], metin: "🎒 Dolabım açıldı! Yıldız topla, şapka, pelerin ve evcil hayvan kazan; hayvanın takılınca sana doğru balonu gösterir." },
   { id: 13, tarih: "2026-12-12", sinif: [4], metin: "✨ Artık kar, yağmur ve ateşböcekleri var! Doğru cevapta konfeti, bölüm sonunda havai fişek seni bekliyor." },
   { id: 12, tarih: "2026-12-11", sinif: [4], metin: "🗣 Yeni: Telaffuzdan sonra küçük mor canavar sana soru soruyor; dinle ve cümleyle cevap ver!" },

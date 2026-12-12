@@ -128,13 +128,16 @@ Günlük süre sınırı:
   çıkarılır, o gün yeniden giremez. Gün gece yarısı (cihazın saatiyle) yenilenir.
 
 Kelime Canavarı (yalnız 4. sınıf):
-- Bölüm haritasındaki "👊 Kelime Canavarı ile dövüş" butonuyla açılır; ünite seçilir.
-- Canavar o ünitenin İngilizce kelimelerini fırlatır; çarpan kelime bir can götürür.
-  Öğrenci zıplayarak ya da kaçarak korunur, F / X tuşu ya da 👊 butonuyla yumruk atar.
-- Her yumrukta canavardan bir kelime düşer. Ekranda Türkçesi yazan cümle, yerdeki
-  kelimeler doğru sırayla toplanarak kurulur; yanlış kelime de bir can götürür.
-- Canavarın canı bitince kazanılır. Öğrencinin 5 canı vardır (Müzeyyen Hoca 30).
-  Sonuç rapora yazılmaz; oynanan süre günlük 1,5 saate sayılır.
+- Bölüm haritasındaki "👊 Kelime Canavarı ile dövüş" butonuyla açılır. 10 seviye vardır; bir seviyeyi
+  geçen sonrakini açar (Müzeyyen Hoca girişinde hepsi açıktır). Her seviyenin arka planı farklıdır.
+- 1. seviye 5 cümleyle geçilir, her seviyede 2 cümle artar (10. seviye 23 cümle).
+  1. seviye 1. ünitenin, 10. seviye 10 ünitenin cümlelerini sorar.
+- Canavar kelime fırlatır. Yeşil ✓ kelimeler cümlede vardır; öğrenci onları cümledeki
+  sırayla toplar. Kırmızı ✗ kelimeler cümlede yoktur; çarparsa bir can gider.
+- Sırası gelmemiş yeşile basan öğrenci ilk seferinde uyarılır, sonra her seferinde can kaybeder.
+- F / X tuşu ya da 👊 butonu kırmızıyı kırar, canavarı kısa süre sersemletir.
+- Dövüşten önce kuralları anlatan bir kart çıkar. Öğrencinin 15 canı vardır (Müzeyyen Hoca 30).
+- Raporda "Kelime Canavarı" sütunu geçilen seviyeyi ve yıldızı gösterir; oynanan süre günlük 1,5 saate sayılır.
 
 Dolabım (yalnız 4. sınıf; 5. sınıfta yoktur):
 - Bölüm haritasındaki "🎒 Dolabım" butonuyla açılır. Öğrenci topladığı yıldızlarla
@@ -241,7 +244,7 @@ Aşamalarda:
   bölümün başlangıç canını aşmaz. Yanlış balon seriyi sıfırlar. Kelime
   Canavarı dövüşünde ve bonus/sarmaşık sorularında bu kural yoktur.
 - Can sayısı: 5. sınıf 10; 4. sınıfta 1-4. bölümler 10, 5-10. bölümler 15,
-  11-20. bölümler 20 can. Müzeyyen Hoca girişi 30, Kelime Canavarı dövüşü 5 can.
+  11-20. bölümler 20 can. Müzeyyen Hoca girişi 30, Kelime Canavarı dövüşü 15 can.
 - Canlar bitse ya da süre dolsa bile ceza yoktur; "Tekrar dene" ile bölüm
   yeniden başlar.
 

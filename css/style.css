@@ -618,7 +618,7 @@ html.rotated .app {
   transform-origin: 0 0;
   transform: rotate(90deg);
 }
-html.rotated .screen, html.rotated .end-words, html.rotated .panel, html.rotated .report-wrap, html.rotated .dolap-liste { touch-action: pan-x pan-y; }
+html.rotated .screen, html.rotated .end-words, html.rotated .panel, html.rotated .report-wrap, html.rotated .dolap-liste, html.rotated .fight-rules { touch-action: pan-x pan-y; }
 
 /* ---------- Sınıf girişleri ve rapor sekmeleri ---------- */
 .login-note { margin: 0; font-size: 17px; line-height: 1.35; color: #3d4380; text-align: left; }
@@ -694,6 +694,22 @@ html.h-520 .teacher-part .speak-btn { min-width: 38px; min-height: 32px; font-si
 .map-fight-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; margin: 0 0 12px; }
 .map-fight-row .btn { font-size: clamp(18px, calc(2 * var(--vw)), 24px); }
 .fight-howto { margin: 0 0 12px; font-size: clamp(16px, calc(1.8 * var(--vw)), 20px); font-weight: 700; color: #3d4380; line-height: 1.35; }
+#fightsel-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fight-rules { list-style: none; padding-left: 18px; }
+.fight-rules .fr-ok, .fight-rules .fr-no { padding: 1px 8px; border-radius: 8px; border: 2px solid; }
+.fight-rules .fr-ok { color: #1b6e26; background: #d7f5d9; border-color: #2e9e3a; }
+.fight-rules .fr-no { color: #a91d1a; background: #ffdfe0; border-color: #e53935; }
+/* Yer yetmezse yalnız kurallar kayar, Başla düğmesi hep görünür */
+#screen-fightintro .panel { display: flex; flex-direction: column; max-height: calc(96 * var(--vh)); }
+#screen-fightintro .panel > * { flex: none; }
+#screen-fightintro .fight-rules { flex: 0 1 auto; min-height: 60px; overflow-y: auto; }
+html.w-700.h-520 #screen-fightintro .panel { padding-top: 6px; padding-bottom: 8px; }
+html.w-700.h-520 #screen-fightintro .panel-title { font-size: 20px; margin: 0; }
+html.w-700.h-520 #screen-fightintro .fight-rules { margin: 4px 0; }
+html.w-700.h-520 #screen-fightintro .fight-rules li { font-size: 14px; margin: 1px 0; }
+html.w-700.h-520 #screen-fightintro .btn { min-height: 40px; padding: 4px 18px; font-size: 18px; }
+html.h-520 .fight-rules { padding-left: 12px; }
+html.h-520 .fight-rules li { font-size: 15px; line-height: 1.3; }
 html.h-520 .map-fight-row { margin-bottom: 6px; }
 html.h-520 .map-fight-row .btn { min-height: 40px; padding: 4px 14px; font-size: 16px; }
 html.h-520 .fight-howto { font-size: 14px; margin-bottom: 6px; }

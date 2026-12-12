@@ -122,6 +122,13 @@
       return SaveData.save(d);
     },
 
+    // Kelime Canavarı (4. sınıf): seviye (1-10) -> yıldız, en iyisi kalır
+    setFight: function (level, stars) {
+      var d = SaveData.load(), k = String(toInt(level, 0));
+      d.canavar[k] = Math.max(d.canavar[k] || 0, toInt(stars, 0));
+      return SaveData.save(d);
+    },
+
     // Dolap (4. sınıf): takılanların tamamı, { yuva: eşya id }. {} hepsini çıkarır; nesne değilse kayıt değişmez
     setDolap: function (secim) {
       var d = SaveData.load();

@@ -27,7 +27,9 @@ window.CONFIG = {
   RESPAWN_BACK: 10,      // çukura düşünce bu kadar oyun saniyesi önceki güvenli yerden devam (s)
   STREAK_LIFE: 5,        // art arda bu kadar doğru cevap +1 can (bölümün başlangıç canını aşmaz)
   HOCA_LIVES: 30,        // Müzeyyen Hoca girişinde can
-  FIGHT_LIVES: 5,        // Kelime Canavarı dövüşünde öğrencinin canı
+  FIGHT_LIVES: 15,       // Kelime Canavarı dövüşünde öğrencinin canı
+  FIGHT_GOAL: 5,         // Kelime Canavarı 1. seviyede kurulacak cümle
+  FIGHT_GOAL_STEP: 2,    // sonraki her seviyede eklenen cümle
   DAILY_LIMIT: 5400,     // öğrencinin günlük oyun süresi (s), 1,5 saat
   DAILY_WARN: 300,       // süre bitmeden bu kadar önce uyarı (s)
   LEVEL_TIME: 240,       // her bölümün süresi (s), 5. sınıf

@@ -53,6 +53,8 @@ Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`
 - Dolap (`.panel-dolap`, dosya sonunda) dikey flex'tir: başlık ve önizleme durur, yalnız `.dolap-liste` kayar. Aşağıda eşya kaldıkça
   `.dolap-govde.devam` (solan kenar ve ▼; `dolapDevam`). Kart durumu sınıfla değil `aria-pressed` / `aria-disabled` ile boyanır.
   Tek eşyalı yuva (`.dolap-yuva.tek`) bir sütun kaplar, yan yana dizilir; `w-700`'de 4 yerine 3 sütun.
+- Seviye seçimi (`#fightsel-grid`) her boyutta 5 sütundur. Dövüş anlatımı (`#screen-fightintro`) `.panel-news` ve `.news-list` kullanır;
+  dikey flex: yalnız `.fight-rules` kayar, "Başla" hep görünür (640x320'de bak).
 - Yeni kayan alan `html.rotated ... { touch-action: pan-x pan-y }` listesine de eklenir; yoksa dik telefonda kaymaz.
 - Sayfa genelinde metin seçimi ve `touch-action` kapalıdır; `.screen` kaydırma için `touch-action: pan-y` verir.
 

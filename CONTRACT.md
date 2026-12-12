@@ -112,11 +112,12 @@ markLogin()  setSound(bool)  reset()       loadUser(ad, sinif)  resetUser(ad, si
 addPlayTime(saniye, "YYYY-AA-GG")  playedToday("YYYY-AA-GG", ad?, sinif?) -> saniye   // ad yoksa giriş yapan
 removeUser(ad, sinif)  listUsers(sinif) -> [ad]  mergeUser(ad, sinif, kayit)
 setDolap({ yuva: id }) -> kayit   // bütün seçimi yazar, {} hepsini çıkarır; nesne değilse kayıt değişmez
-kayit = { unlocked, stars, best, sound, say, konus, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin,
+kayit = { unlocked, stars, best, sound, say, konus, canavar, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin,
           epoch, dev: { cihaz: { plays, wins, mistakes, tries, falls } }, gun: { tarih, dev: { cihaz: saniye } },
           yanlis: { en: { n: toplam yanlış, k: 1 tekrar bekliyor | 0, lv: bölüm id, t: ISO } },   // en çok 30 kelime
           dolap: { s: { yuva: eşya id }, t: ISO | null } }   // takılanlar; t: son seçim, null: hiç seçilmedi
 // plays, wins, mistakes, tries, falls (bölüm -> çukura düşme): dev toplamı
+// canavar (Kelime Canavarı, 4. sınıf): { seviye 1-10: yıldız 1-3 }
 // say (telaffuz), konus (konuşma): { bölüm id: 2 söyleyerek / konuşarak | 1 dinleyerek }
 ```
 
@@ -144,13 +145,16 @@ POST /api/kayit { op: "sync", id, data, cihaz?, etiket? } | { op: "report", pw }
 ## Fight (Kelime Canavarı)
 
 ```
-start({ sentences: [{ tokens, punct, en, tr }], words: [en], lives, name, color }) -> durum
+start({ level (0-9), goal, sentences: [{ tokens, punct, en, tr }], words: [en], lives, name, color }) -> durum
 update(dt, { left, right, jump, jumpPressed, punchPressed }) -> null | "win" | "lose"   // sonuç sahnesi bitince
-draw(ctx)  takeEvents() -> [{ type, data }]   state   GROUND  MONSTER_HP  PUNCH_DMG  SENTENCE_DMG   _calm()  // test
-olay türleri: throw punch hit smash thud hurt jump land collect(kelime) wrong(gereken) sentence(cümle) win lose
+draw(ctx)  takeEvents() -> [{ type, data }]   state   GROUND  MONSTER_HP
+LEVELS = [{ bg, ad, en, zemin: [üst, toprak] }]   // 10 seviye; bg: Arkaplan.sahneler ya da Arkaplan.dovus
+_calm()  _throw()  // test
+olay türleri: throw punch hit smash thud hurt jump land collect(kelime) early(kelime: ilk sıra hatası) wrong(kelime: sonraki sıra hatası) sentence(cümle) win lose
 Input.punch  Input.punchPressed   (F, X, J, btn-punch)
-UI.showFightSelect([{ title, titleEn, color }])  UI.setFightMode(bool)  UI.showMap(..., { fight })
-handlers: onFightOpen, onFightBack, onFightStart(i)
+UI.showFightSelect([{ title, titleEn, color, goal, stars, locked }])  UI.showFightIntro({ level, goal, lives, color })  UI.setFightMode(bool)  UI.showMap(..., { fight })
+handlers: onFightOpen, onFightBack, onFightStart(i), onFightIntroClose
+SaveData.setFight(seviye 1-10, yıldız)   kayit.canavar = { seviye: 1-3 }   // en iyisi kalır
 ```
 
 ## Telaffuz
@@ -198,6 +202,7 @@ sahneler -> [sahne adı]                                      // grades.js BGS i
 
 ```
 Arkaplan.sahneler -> [sahne adı]   Arkaplan.temizle()   // önbelleği boşaltır
+Arkaplan.dovus -> ["volkan", "uzay"]   Arkaplan.ciz(ctx, sahne, { time, cam, ust }) -> bool   // dünyasız çizim (Kelime Canavarı)
 Ates.Shot(cx, cy, yon)  Ates.makeShooter(canavar, bekleme)  Ates.canShoot(canavar) -> bool
 Ates.inRange(world, canavar) -> bool  Ates.fireFrom(world, canavar) -> Shot  Ates.update(world, dt)
 Shot: x y w h dir vx life t alive fade trail  update(dt, world)  draw(ctx)  die()
