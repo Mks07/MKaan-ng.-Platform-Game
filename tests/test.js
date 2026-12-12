@@ -1221,6 +1221,166 @@
     log('cumle yeri: ' + (n === LEVELS.length) + '/' + (ayni === n) + ' ust uste=' + ust);
   }
 
+  // Sokak Kahramanı (4. sınıf, js/sokak.js): akış, yanlış kişi, saldırı, turlar; basit oyuncu baştan sona oynar
+  function sokakTests() {
+    var o = [], I = window.Input, t = Game._test, AD = 'DENEME SOKAK', $ = function (id) { return document.getElementById(id); }, eski = tohumla(5);
+    function yuru(n) { I.right = true; step(n); I.right = false; }
+    function yanina(e, uzak) { S().p.x = e.x - (uzak || 50); S().p.face = 1; }
+    function S() { return Sokak.state; }
+    function yumruk() { I.punchPressed = true; step(1); step(22); }
+    try {
+      SaveData.removeUser(AD, 4);
+      t.enterStudent('DENEME BES', 5);
+      var bes = $('map-fight-row').classList.contains('hidden') || $('map-sokak').classList.contains('hidden');
+      t.logout(); t.enterStudent(AD, 4);
+      $('map-sokak').click();
+      o.push('5. sinif gizli=' + bes + ' anlatim=' + Game.state + '/' + !$('rules-sokak').classList.contains('hidden') + '/' + $('rules-fight').classList.contains('hidden'));
+      $('fightintro-start').click();
+      o.push('basla=' + Game.state + '/' + S().p.lives + '/' + S().turlar.length + '/' + S().kisimlar.map(function (k) { return k.sayi; }).join(''));
+      // Turlar: hedef tek, tarife yalnız o uyuyor; eşyalar 20 kurulumda da tutarlı
+      var bad = [], iki = 0;
+      for (var q = 0; q < 20; q++) {
+        Sokak.start({ lives: 15 });
+        S().turlar.slice(0, 6).forEach(function (r, i) {
+          var ad = Sokak._adi(r.hedef, r.renkli), uyan = r.liste.filter(function (e) { return Sokak._adi(e, r.renkli) === ad; });
+          if (uyan.length !== 1 || uyan[0] !== r.hedef) bad.push('hedef ' + i);
+          if (r.liste.length !== (i < 2 ? 3 : 4)) bad.push('sayi ' + i);
+          if (r.renkli && r.liste.filter(function (e) { return e.esya === r.hedef.esya; }).length === 2) iki++;
+          if (/a (?=[aeiou])|an (?=[^aeiou])/.test(Sokak._tarif(r).replace('Find the one with ', ''))) bad.push('a/an ' + Sokak._tarif(r));
+        });
+        if (new Set(S().turlar.slice(0, 6).map(function (r) { return r.hedef.esya; })).size !== 6) bad.push('tekrar');
+        // Park: tarife yalnız hedef uyar; iki özellikli turda ikisi de gerekir. Market: istenenler rafta, raf 5 ve tekrarsız
+        S().turlar.slice(6, 11).forEach(function (r, i) {
+          var uyan = r.liste.filter(function (e) { return e.oz === r.hedef.oz && e.boy === r.hedef.boy; });
+          if (uyan.length !== 1 || r.liste.length !== (i ? 4 : 3)) bad.push('park ' + i);
+          if (r.boylu && (r.liste.filter(function (e) { return e.oz === r.hedef.oz; }).length < 2 || r.liste.filter(function (e) { return e.boy === r.hedef.boy; }).length < 2)) bad.push('park tek ozellik ' + i);
+          if (!/^(He is (tall|short)\. )?He (has|is) [a-z ]+\. Find him!$/.test(Sokak._tarif(r))) bad.push(Sokak._tarif(r));
+        });
+        S().turlar[11].siparis.forEach(function (m) {
+          if (m.raf.length !== 5 || new Set(m.raf).size !== 5 || m.istek.some(function (y) { return m.raf.indexOf(y) < 0; })) bad.push('raf');
+        });
+        var gx = 0; S().turlar.forEach(function (r) { if (r.x <= gx) bad.push('yol'); gx = r.x; });
+      }
+      o.push('tur=' + (bad.join(';') || 'ok') + '/' + iki);
+      t.startSokak(); Sokak._calm();
+      yuru(70); step(150);
+      var r = S().turlar[0], kotu = S().enemies.filter(function (e) { return !e.hedef; })[0], iyi = S().enemies.filter(function (e) { return e.hedef; })[0];
+      S().enemies.forEach(function (e, i) { e.x = e.yer = S().turlar[0].x + 330 + i * 170; }); step(1);
+      yanina(kotu); yumruk();
+      o.push('yanlis1=' + S().p.lives + '/' + S().hata + '/' + (S().warnT > 0) + '/' + S().trGoster + '/' + /^No! I have /.test(kotu.laf));
+      step(70); yanina(kotu); yumruk();
+      o.push('yanlis2=' + S().p.lives + '/' + S().hata);
+      step(90); S().p.x = S().cam + 60; yumruk();
+      o.push('uzak=' + S().hata + '/' + iyi.hp);
+      var g = 0;
+      while (S().tur === 0 && g++ < 9) { yanina(iyi); yumruk(); }
+      o.push('dogru=' + g + '/' + S().tur + '/' + S().learned.length + '/' + S().seri);
+      step(170);
+      o.push('para=' + S().para + ' kacan=' + S().enemies.length);
+      // Saldırı: ünlem, yerdeyken vurur, zıplayınca vurmaz
+      yuru(170); step(120); S().p.x = S().turlar[1].x + 300; S().p.invuln = 0;
+      function saldiri(zipla) {
+        var e = S().enemies[0], c0;
+        S().p.invuln = 0; S().saldirT = 1e9;
+        S().enemies.forEach(function (q) { if (q !== e && q.durum !== 'gel') q.durum = 'dur'; }); // araya başka saldırı girmesin
+        e.x = S().p.x + 50; e.face = -1; e.durum = 'uyar'; e.dT = 0.1; c0 = S().p.lives;
+        if (zipla) { I.jumpPressed = true; I.jump = true; }
+        step(30); I.jump = false; step(40);
+        return c0 - S().p.lives;
+      }
+      o.push('saldiri=' + saldiri(false) + '/' + saldiri(true));
+      Game.pause(); $('pause-restart').click();
+      o.push('yeniden=' + Game.state + '/' + S().tur + '/' + S().p.lives);
+      S().p.lives = 1; Sokak._calm(); yuru(70); step(150); S().p.x = S().turlar[0].x + 300; saldiri(false); step(120);
+      o.push('kaybetti=' + Game.state + '/' + UI.currentScreen);
+      $('over-retry').click();
+      // Kısımlar tek tek: market (yanlış para götürür, doğru can verir), patron (can: vurulmaz, can't: vurulur), kaldığı yerden devam
+      function git(k) { Sokak.start({ lives: 15, kisim: k, para: 20 }); Sokak._calm(); yuru(70); step(60); }
+      git(2);
+      var M = S(), mt = M.turlar[11], yan = M.raf.filter(function (q) { return mt.istek.indexOf(q.y) < 0; })[0], dog = M.raf.filter(function (q) { return mt.istek.indexOf(q.y) >= 0; })[0];
+      M.p.lives = 10; M.p.x = yan.x; yumruk();
+      o.push('market=' + M.asama + '/' + M.p.lives + '/' + M.para + '/' + M.trGoster + '/' + /^No, that is /.test(M.satici));
+      step(70); M.p.x = dog.x; yumruk();
+      o.push('al=' + M.p.lives + '/' + M.para + '/' + M.learned.length); step(90);
+      o.push('sira=' + mt.sira);
+      git(3); step(200);
+      var P = S(), b = P.boss, g2 = 0;
+      while (b.durum !== 'soyle' && g2++ < 400) step(1);
+      P.p.x = b.x - 90; P.p.face = 1; yumruk();
+      o.push('patron=' + /^I can [a-z]+!$/.test(b.soz) + '/' + b.hp);
+      // Saldırılar tek tek: cevap vermeyen / doğru kaçan / (nota) zıplayan oyuncunun kaybettiği can
+      P.p.maxLives = P.p.lives = 999;
+      function hamle(fiil, ne) {
+        b.x = b.yer; P.p.x = b.x - 300; P.p.invuln = 0; P.itme = 0; P.p.y = Sokak.GROUND; P.dalga = []; P.nota = []; b.y = Sokak.GROUND;
+        b.fiil = fiil; b.soz = 'I can ' + fiil + '!'; b.yorgun = false; b.sayac = 0; b.durum = 'soyle'; b.dT = 0;
+        var c0 = P.p.lives;
+        for (var n = 0; n < 260 && !(n > 20 && b.durum === 'soyle'); n++) {
+          var yakin = P.dalga.concat(P.nota).some(function (q) { var a = (P.p.x - q.x) * (q.v < 0 ? -1 : 1); return a > 0 && a < (fiil === 'jump' ? 75 : 110); });
+          I.jumpPressed = P.p.onGround && ne === 'zipla' && yakin; I.jump = !P.p.onGround || I.jumpPressed;
+          I.right = ne === 'kac' && b.durum === 'hamle' && b.asama >= 2;
+          step(1);
+        }
+        I.right = I.jump = I.jumpPressed = false;
+        return c0 - P.p.lives;
+      }
+      o.push('hamle=' + [hamle('jump', ''), hamle('jump', 'zipla'), hamle('fly', ''), hamle('fly', 'kac'), hamle('sing', ''), hamle('sing', 'zipla')].join(','));
+      g2 = 0; b.sayac = 2; b.durum = 'dinlen'; b.dT = 0.1;
+      while (b.durum !== 'yorgun' && g2++ < 2000) step(1);
+      var cant = /^I can't [a-z]+!$/.test(b.soz);
+      var once = b.hp; P.p.x = b.x - 90; P.p.face = 1; P.itme = 0; step(1);
+      for (g2 = 0; g2 < 6; g2++) { P.p.x = b.x - 90; P.p.face = 1; yumruk(); }
+      o.push("cant=" + cant + '/' + (once - b.hp));
+      // Yenilince ulaşılan kısımdan sürer
+      t.startSokak(false, { kisim: 1, kayip: 3, para: 7 }); P = S(); Sokak._calm(); yuru(70); step(150);
+      P.p.lives = 1; P.p.x = P.turlar[6].x + 300; saldiri(false); step(120);
+      var metin = /Park/.test($('over-text').textContent);
+      $('over-retry').click();
+      o.push('devam=' + Game.state + '/' + S().kisim + '/' + S().kayip + '/' + S().para + '/' + S().p.lives + '/' + metin);
+      // Basit oyuncu baştan sona
+      SaveData.removeUser(AD, 4); t.logout(); t.enterStudent(AD, 4); t.startSokak();
+      var F = S(), n = 0, sn = [], sonK = 0;
+      F.p.lives = F.p.maxLives = 60;
+      while (Game.state === 'fight' && !F.over && n++ < 60 * 600) {
+        var p = F.p, h = null, dx = 0, engel = false, zip = false, vur = false, hizli = 45;
+        if (F.kisim !== sonK) { sn.push(Math.round(F.t)); sonK = F.kisim; }
+        if (F.asama === 'yol') dx = 999;
+        else if (F.asama === 'dovus') {
+          h = F.enemies.filter(function (e) { return e.hedef && e.durum !== 'gel'; })[0];
+          dx = h ? h.x - p.x : 0;
+          engel = h && F.enemies.some(function (e) { var a = (e.x - p.x) * (dx < 0 ? -1 : 1); return e !== h && h.hp === Sokak.HITS && a > -14 && a < Math.abs(dx); });
+          zip = F.enemies.some(function (e) { return e.durum === 'uyar' && e.dT < 0.12 && Math.abs(e.x - p.x) < 100; });
+          vur = !!h && Math.abs(dx) < 70 && !engel;
+        } else if (F.asama === 'market') {
+          h = F.raf.filter(function (q) { return !q.alindi && F.turlar[F.tur].istek.indexOf(q.y) >= 0; })[0];
+          dx = h && !(F.bekle > 0) ? h.x - p.x : 0; hizli = 12;
+          vur = !!h && Math.abs(dx) < 14 && !(F.bekle > 0);
+        } else {
+          var B = F.boss;
+          if (B.durum === 'yorgun') { dx = B.x - p.x; hizli = 80; vur = Math.abs(dx) < 100; }
+          else if (B.fiil === 'fly' && B.asama >= 2 && B.durum === 'hamle') { dx = p.x < F.turlar[F.tur].x + 480 ? 300 : -300; }
+          else if (Math.abs(B.x - p.x) < 160) dx = p.x - F.turlar[F.tur].x < 300 ? 300 : -300;
+          zip = F.dalga.some(function (q) { return Math.abs(q.x - p.x) < 95 && (q.x - p.x) * q.v < 0; });
+        }
+        I.right = dx > hizli || (engel && dx > 0); I.left = dx < -hizli || (engel && dx < 0);
+        I.jumpPressed = p.onGround && zip; I.jump = !p.onGround || zip;
+        I.punchPressed = vur && n % 4 === 0;
+        step(1);
+        if (n % 50 === 0) window.__r(Engine.ctx);
+      }
+      I.left = I.right = I.jump = I.jumpPressed = I.punchPressed = false;
+      var dort = F.learned.length >= 18;
+      step(200);
+      o.push('oyna=' + F.over + '/' + dort + ' son=' + Game.state + '/' + UI.currentScreen + ' kayit=' + JSON.stringify(SaveData.load().sokak));
+      var Bi = Birlestir;
+      o.push('birlestir=' + JSON.stringify(Bi.merge({ sokak: { k: 4, y: 1 } }, { sokak: { k: 2, y: 3 } }).sokak) + JSON.stringify(Bi.sanitize({ sokak: { k: 9, y: -1 } }).sokak) + JSON.stringify(Bi.sanitize({}).sokak));
+      log('sokak: ' + o.join(' '));
+      log('sokak oyuncu: ' + Math.round(F.t) + ' sn (kisim sonlari ' + sn.join(',') + '), can -' + (60 - F.p.lives) + ', yanlis ' + F.hata + ', para ' + F.para);
+      $('end-map').click(); $('map-fight').click(); t.startFight(0);
+      log('sokak sonrasi canavar: ' + Game.state + '/' + Fight.state.t + '/' + Fight.state.level);
+    } catch (e) { log('ISTISNA sokak ' + e.stack); }
+    finally { eski(); I.left = I.right = false; t.logout(); SaveData.removeUser(AD, 4); }
+  }
+
   // 10 seviye: hedef, cümle tekrarı, renk doğruluğu, manzara; her seviyeyi basit bir oyuncu gerçek girdiyle oynar
   function fightLevelTests(ad) {
     var t = Game._test, hedef = [], bg = {}, bad = [], oyun = [], eski = tohumla(11), kayit;
@@ -3225,7 +3385,7 @@
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
       try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); efektTests(); animTests(); kiyafetTests(); hayvanTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); oynaHayvan(); sentenceSpanTests(4); cumleYeriTest(); }
       catch (e) { log("ISTISNA " + e.stack); }
-      speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(dolapServerTest).then(fightTests).then(dolapTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(dolapServerTest).then(fightTests).then(sokakTests).then(dolapTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
@@ -3240,11 +3400,13 @@
     if (sc === "map") { UI.showMap({ unlocked: 6, stars: { 1: 3, 2: 2 } }, "DENEME", Grades.get().label); window.__r(Engine.ctx); return; }
     if (sc === "report") {
       UI.showReport([5, 4].map(function (g) {
-        return { grade: g, label: Grades.get(g).label, levels: Grades.get(g).levels, rows: [{ name: "ÖĞRENCİ " + g, listed: g === 5,
+        return { grade: g, speech: g === 4, label: Grades.get(g).label, levels: Grades.get(g).levels, rows: [{ name: "ÖĞRENCİ " + g, listed: g === 5,
           data: { unlocked: 3, stars: { 1: 3, 2: 1 }, best: { 1: 900 }, plays: 4, wins: 2, mistakes: 3, falls: { 1: 2, 2: 1 },
+          canavar: { 1: 3, 2: 2 }, sokak: { k: 4, y: 2 },
           yanlis: { apple: { n: 3, k: 1, lv: 1, t: "2026-12-01T10:00:00.000Z" }, ruler: { n: 1, k: 0, lv: 2, t: "2026-12-01T10:00:00.000Z" } } } }] };
       }));
       if (m[0] === "shot4") document.getElementById("report-tab4").click();
+      if (idx) document.querySelector("#screen-report table").parentNode.scrollLeft = 760;
       window.__r(Engine.ctx);
       return;
     }
@@ -3294,6 +3456,45 @@
                    { text: c.tokens[c.tokens.length - 1], token: c.tokens[c.tokens.length - 1], good: true, x: 270, y: Fight.GROUND - 130, vx: 0, vy: 0, g: 0, w: 100, h: 30, kind: "arc", spin: 0.4 }];
         F.drops = [{ token: c.tokens[1], x: 200, y: Fight.GROUND - 16, w: 90, h: 32, life: 9, gone: false }];
         if (sc === "fightuyari") { F.early = 1; F.warnT = 3; }
+      }
+      window.__r(Engine.ctx);
+      return;
+    }
+    // Sokak Kahramanı: sokakintro, sokak (N. tur), sokakyanlis, sokakpark (park turu N), sokakmarket, sokakbaslik (N. kısım başı),
+    // sokakpatron (N: 1 söyler, 2 dalga, 3 gölge, 4 nota, 5 yorgun, 6 vuruldu)
+    if (/^sokak/.test(sc)) {
+      Game._test.enterStudent('Deneme', 4);
+      Kiyafet.sec({ bas: 'cap', boyun: 'scarf' });
+      Game._test.startSokak(sc === 'sokakintro');
+      var Sk = Sokak.state;
+      Sokak._calm();
+      function kisimaGit(k) { Sokak.start({ lives: 15, name: 'Deneme', kisim: k, para: 24 }); Sk = Sokak.state; Sokak._calm(); window.Input.right = true; step(70); window.Input.right = false; Sk.baslikT = 0; }
+      if (sc === 'sokakbaslik') { Sk.tur = [5, 6, 11, 12][idx]; Sk.p.x = Sk.kisimlar[idx].bas - 20; Sk.cam = Sk.p.x - 360; if (!idx) { Sk.tur = 0; Sk.p.x = 120; Sk.cam = 0; } window.Input.right = true; step(8); window.Input.right = false; }
+      else if (sc === 'sokakmarket') {
+        kisimaGit(2); step(60);
+        var yn = Sk.raf.filter(function (q) { return Sk.turlar[11].istek.indexOf(q.y) < 0; })[0];
+        Sk.p.x = yn.x; Sk.p.face = 1; step(40);
+        if (idx) { window.Input.punchPressed = true; step(3); }
+      } else if (sc === 'sokakpatron') {
+        kisimaGit(3); step(170);
+        var Pb = Sk.boss; Pb.fiil = ['jump', 'jump', 'fly', 'sing', 'jump', 'sing'][idx]; Pb.soz = (idx === 4 ? "I can't " : 'I can ') + Pb.fiil + '!';
+        Pb.durum = ['soyle', 'dinlen', 'hamle', 'hamle', 'yorgun', 'hamle'][idx]; Pb.dT = 3; Pb.x = Sk.turlar[12].x + 660; Pb.asama = 0; Sk.p.x = Sk.turlar[12].x + 300;
+        if (idx === 1) Sk.dalga.push({ x: Pb.x - 180, v: -400 }, { x: Pb.x + 100, v: 400 });
+        if (idx === 2) { Pb.asama = 1; Pb.y = -80; Pb.x = Sk.p.x + 60; }
+        if (idx === 3 || idx === 5) { Pb.asama = 3; [0, 150].forEach(function (q) { Sk.nota.push({ x: Pb.x - 110 - q, y: Sokak.GROUND - 134, v: -340 }); }); }
+        if (idx === 4) { Sk.p.x = Pb.x - 110; Pb.hp = 5; window.Input.punchPressed = true; }
+        if (idx === 5) { Sk.ipucu = ['I can sing! = Şarkı söyleyebilirim!', 'Notalar yukarıdan geçer: zıplama!']; Sk.ipucuT = 3; }
+        step(1);
+      } else if (sc === 'sokakpark') {
+        kisimaGit(1); Sk.tur = 6 + Math.min(4, idx); Sk.cam = Sk.turlar[Sk.tur].x; Sk.p.x = Sk.cam + 190; Sk.enemies = []; Sk.asama = 'yol'; step(170);
+        var yk = Sk.enemies.filter(function (e) { return !e.hedef; })[0]; yk.laf = Sokak._cevap(yk, Sk.turlar[Sk.tur]); yk.lafT = 2;
+      } else if (sc !== 'sokakintro') {
+        Sk.tur = Math.max(0, Math.min(5, idx)); Sk.cam = Sk.turlar[Sk.tur].x; Sk.p.x = Sk.cam + 190;
+        step(170);
+        var kt = Sk.enemies.filter(function (e) { return !e.hedef; })[0], he = Sk.enemies.filter(function (e) { return e.hedef; })[0];
+        Sk.p.x = he.x - 62; Sk.p.face = 1; window.Input.punchPressed = true; step(2);
+        kt.durum = 'uyar'; kt.dT = 1;
+        if (sc === 'sokakyanlis') { Sk.hata = 1; Sk.warnT = 3; Sk.trGoster = true; kt.laf = 'No! I have ' + Sokak._adi(kt, Sk.turlar[Sk.tur].renkli) + '!'; kt.lafT = 2; }
       }
       window.__r(Engine.ctx);
       return;

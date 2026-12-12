@@ -38,6 +38,11 @@
     Object.keys(m).forEach(function (k) { if (+k <= MAX_FIGHT && m[k] > 0) out[+k] = m[k]; });
     return out;
   }
+  // Sokak Kahramanı: { k: bitirilen kısım 0-4, y: yıldız 0-3 }
+  function sokak(src) {
+    src = src && typeof src === "object" ? src : {};
+    return { k: toInt(src.k, 0, 4), y: toInt(src.y, 0, 3) };
+  }
   function maxMap(a, b) {
     var out = {}, k;
     for (k in a) if (own(a, k)) out[k] = a[k];
@@ -183,6 +188,7 @@
       say: {},                                   // telaffuz: bölüm -> 2 söyledi, 1 dinleyerek geçti
       konus: {},                                 // konuşma: bölüm -> 2 konuşarak, 1 dinleyerek geçti
       canavar: {},                               // Kelime Canavarı: seviye -> yıldız
+      sokak: { k: 0, y: 0 },                     // Sokak Kahramanı: bitirilen kısım, yıldız
       tries: {}, falls: {}, plays: 0, wins: 0, mistakes: 0, // dev'den hesaplanır
       yanlis: {},                                // yanlış yapılan kelimeler (words)
       lastPlayed: null, lastLogin: null,         // ISO tarih
@@ -203,6 +209,7 @@
     d.say = map(obj.say, 2);
     d.konus = map(obj.konus, 2);
     d.canavar = fights(obj.canavar);
+    d.sokak = sokak(obj.sokak);
     d.lastPlayed = iso(obj.lastPlayed);
     d.lastLogin = iso(obj.lastLogin);
     d.epoch = toInt(obj.epoch, 0, MAX_COUNT);
@@ -230,6 +237,7 @@
     d.say = maxMap(a.say, b.say);
     d.konus = maxMap(a.konus, b.konus);
     d.canavar = maxMap(a.canavar, b.canavar);
+    d.sokak = { k: Math.max(a.sokak.k, b.sokak.k), y: Math.max(a.sokak.y, b.sokak.y) };
     d.lastPlayed = later(a.lastPlayed, b.lastPlayed);
     d.lastLogin = later(a.lastLogin, b.lastLogin);
     d.gun = mergeDay(a.gun, b.gun);

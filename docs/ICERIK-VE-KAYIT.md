@@ -124,7 +124,7 @@ Oyundaki süre `js/stages.js`'ten gelir: bütün bölümlerde `LEVEL_TIME` (`doc
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
 | `kelimeKosusu.yenilik.` + sınıf + `.` + ad | öğrencinin (ya da Müzeyyen Hoca'nın) gördüğü son yenilik id'si (`js/game.js` yazar) |
 
-Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, konus, canavar, gun, yanlis, dolap }`
+Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, konus, canavar, sokak, gun, yanlis, dolap }`
 (`stars`, `best`, `tries`, `falls`, `say`, `konus` bölüm id'sine göre; 4. sınıfın zor bölümleri 21-25;
 `say` telaffuz, `konus` konuşma sonucu: 2 söyleyerek / konuşarak, 1 dinleyerek; `falls` çukura düşme sayısı; tarihler ISO metni; `gun`: `{ tarih: "YYYY-AA-GG", dev: { cihaz: saniye } }` günlük oyun süresi).
 
@@ -133,6 +133,7 @@ Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, la
 - `setLevelResult` en iyi yıldız ve puanı tutar, sonraki bölümü açar (`unlockTo`: zor bölüm kuralı, `docs/OYUN-AKISI.md`).
   `unlocked` bir sayıdır ve normal bölüm id'sini gösterir; zor bölüm onu `unlockTo`'ya taşır (22-26'ya değil).
 - `setFight` Kelime Canavarı seviyesinin yıldızını `canavar` alanına yazar (seviye 1-10), en iyisi kalır. Bölüm yıldızına ve Dolabım'a sayılmaz.
+- `setSokak` Sokak Kahramanı'nda bitirilen kısmı (`k` 0-4) ve yıldızı (`y` 0-3) `sokak` alanına yazar, en iyisi kalır. Raporda "🥋 3/4" ya da "🥋 4/4 · ★ 2"; CSV'de iki sütun.
 - `setTalk` konuşma sonucunu yazar, en iyisi kalır. Alanı olmayan eski kayıt boş `konus` alır.
 - `recordAttempt` bitirince ve kaybedince çağrılır; haritaya çıkmak ya da yeniden başlatmak deneme sayılmaz.
   Denemedeki düşme sayısını cihaz sayacına bölüm başına ekler (`dev[cihaz].falls`).

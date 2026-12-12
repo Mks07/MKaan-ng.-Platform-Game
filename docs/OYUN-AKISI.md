@@ -34,7 +34,7 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
   Kayıtta zaten ilerde olan öğrencide (`unlocked > after`) zor bölüm açıktır ve açık bölümleri kapanmaz.
   Alanlar (`id` 21-25, `label` "Z1".."Z5", `after`, `unlockTo`) ve zorluk: `docs/HARITA-VE-FIZIK.md`.
 - Harita kartında zor bölümün numarası yerine ⭐ rozet ve altın çerçeve vardır (`.level-card.hard`).
-- 4. sınıfta bölüm kartlarının üstünde "👊 Kelime Canavarı ile dövüş" ve "🎒 Dolabım 5/14" düğmeleri vardır (`#map-fight-row`);
+- 4. sınıfta bölüm kartlarının üstünde "👊 Kelime Canavarı", "🥋 Sokak Kahramanı" (`docs/SOKAK-KAHRAMANI.md`) ve "🎒 Dolabım 5/14" düğmeleri vardır (`#map-fight-row`);
   her biri ayrı gizlenebilir. Dolap: `docs/KIYAFET-VE-HAYVAN.md`, "Dolap ekranı".
 - Bölüm sonundaki "Sonraki" haritadaki sıradaki bölümü açar (`levels[run.index + 1]`); kilitliyse düğme gizlenir (`hasNext`),
   `onNext` de kilidi yeniden denetler ve kilitliyse haritaya döner.

@@ -26,6 +26,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `Bulut` | `js/bulut.js` |
 | `Telaffuz` | `js/telaffuz.js` |
 | `Fight` | `js/fight.js` |
+| `Sokak` | `js/sokak.js` |
 | `Sound` | `js/audio.js` |
 | `Music` | `js/music.js` |
 | `Ekran` | `js/ekran.js` |
@@ -112,12 +113,13 @@ markLogin()  setSound(bool)  reset()       loadUser(ad, sinif)  resetUser(ad, si
 addPlayTime(saniye, "YYYY-AA-GG")  playedToday("YYYY-AA-GG", ad?, sinif?) -> saniye   // ad yoksa giriş yapan
 removeUser(ad, sinif)  listUsers(sinif) -> [ad]  mergeUser(ad, sinif, kayit)
 setDolap({ yuva: id }) -> kayit   // bütün seçimi yazar, {} hepsini çıkarır; nesne değilse kayıt değişmez
-kayit = { unlocked, stars, best, sound, say, konus, canavar, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin,
+kayit = { unlocked, stars, best, sound, say, konus, canavar, sokak, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin,
           epoch, dev: { cihaz: { plays, wins, mistakes, tries, falls } }, gun: { tarih, dev: { cihaz: saniye } },
           yanlis: { en: { n: toplam yanlış, k: 1 tekrar bekliyor | 0, lv: bölüm id, t: ISO } },   // en çok 30 kelime
           dolap: { s: { yuva: eşya id }, t: ISO | null } }   // takılanlar; t: son seçim, null: hiç seçilmedi
 // plays, wins, mistakes, tries, falls (bölüm -> çukura düşme): dev toplamı
 // canavar (Kelime Canavarı, 4. sınıf): { seviye 1-10: yıldız 1-3 }
+// sokak (Sokak Kahramanı, 4. sınıf): { k: bitirilen kısım 0-4, y: yıldız 0-3 }
 // say (telaffuz), konus (konuşma): { bölüm id: 2 söyleyerek / konuşarak | 1 dinleyerek }
 ```
 
@@ -155,6 +157,17 @@ Input.punch  Input.punchPressed   (F, X, J, btn-punch)
 UI.showFightSelect([{ title, titleEn, color, goal, stars, locked }])  UI.showFightIntro({ level, goal, lives, color })  UI.setFightMode(bool)  UI.showMap(..., { fight })
 handlers: onFightOpen, onFightBack, onFightStart(i), onFightIntroClose
 SaveData.setFight(seviye 1-10, yıldız)   kayit.canavar = { seviye: 1-3 }   // en iyisi kalır
+```
+
+## Sokak (Sokak Kahramanı)
+
+```
+start({ lives, name, kisim, kayip, para, learned })   // son dördü isteğe bağlı: ulaşılan kısımdan (0-3) devam
+update, draw, takeEvents, state: Fight ile aynı
+olay türleri: say(cümle) kisim(biten 1-4) gate right hit kick down coin heart throw windup early wrong hurt punch jump land win lose
+GROUND  HITS  ESYA  RENK  KISIM  YIYECEK  GORUNUS  PATRON_CAN  FIYAT   _calm() _tarif(tur) _tarifTr(tur) _adi(eşya, renkli) _cevap(rakip, tur)   // test
+SaveData.setSokak(biten kısım 1-4, yıldız 0-3)   // en iyisi kalır
+UI.showMap(..., { sokak })   UI.showFightIntro({ sokak: true, lives, color })   handler: onSokakOpen
 ```
 
 ## Telaffuz

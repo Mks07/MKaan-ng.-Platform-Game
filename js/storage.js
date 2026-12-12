@@ -129,6 +129,13 @@
       return SaveData.save(d);
     },
 
+    // Sokak Kahramanı (4. sınıf): k bitirilen kısım (0-4), y yıldız (0-3); en iyisi kalır
+    setSokak: function (kisim, stars) {
+      var d = SaveData.load();
+      d.sokak = { k: Math.max(d.sokak.k, toInt(kisim, 0)), y: Math.max(d.sokak.y, toInt(stars, 0)) };
+      return SaveData.save(d);
+    },
+
     // Dolap (4. sınıf): takılanların tamamı, { yuva: eşya id }. {} hepsini çıkarır; nesne değilse kayıt değişmez
     setDolap: function (secim) {
       var d = SaveData.load();

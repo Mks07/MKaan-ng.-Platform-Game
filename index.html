@@ -132,7 +132,8 @@
           <span id="map-total" class="map-total"></span>
         </div>
         <div id="map-fight-row" class="map-fight-row hidden">
-          <button id="map-fight" class="btn btn-orange" type="button">👊 Kelime Canavarı ile dövüş</button>
+          <button id="map-fight" class="btn btn-orange" type="button">👊 Kelime Canavarı</button>
+          <button id="map-sokak" class="btn btn-green" type="button">🥋 Sokak Kahramanı</button>
           <button id="map-dolap" class="btn btn-blue" type="button">🎒 Dolabım</button>
         </div>
         <div id="map-grid" class="map-grid"></div>
@@ -171,13 +172,21 @@
     <section id="screen-fightintro" class="screen hidden">
       <div class="panel panel-news" role="dialog" aria-labelledby="fightintro-title">
         <h2 id="fightintro-title" class="panel-title">👊 Seviye 1</h2>
-        <ul class="news-list fight-rules">
+        <ul id="rules-fight" class="news-list fight-rules">
           <li>🎯 Canavarı yenmek için <b id="fightintro-goal">5 cümle kur</b>. Cümlenin Türkçesi yukarıda yazar.</li>
           <li><b class="fr-ok">✓ Yeşil</b> kelimeler cümlede var. Onları <b>cümledeki sırayla</b> topla.</li>
           <li>⚠️ Sırayı bozarsan önce uyarı alırsın, <b>sonra her seferinde canın gider</b>. Sırası gelmeyen kelimenin üstünden zıpla!</li>
           <li><b class="fr-no">✗ Kırmızı</b> kelimeler cümlede yok, çarparsa canın gider. Kaç, zıpla ya da <b>👊 (F / X)</b> ile kır.</li>
           <li>💫 Canavara yumruk atarsan kısa süre sersemler, kelime atamaz.</li>
           <li>❤️ <b id="fightintro-lives">15 canın</b> var. Bol şans!</li>
+        </ul>
+        <ul id="rules-sokak" class="news-list fight-rules hidden">
+          <li>🗺 4 yer var: <b>Sokak, Park, Market, Patron</b>. Canın biterse bulunduğun yerden devam edersin.</li>
+          <li>🔊 Yukarıdaki İngilizce cümleyi dinle ve oku: <b>Find the one with a hat!</b></li>
+          <li>👊 <b>Doğru kişiyi</b> bul, <b>F / X</b> ile vur. Sarı halka kime vuracağını gösterir. Zıplarken vurursan tekme atarsın.</li>
+          <li>⚠️ Yanlış kişiye vurursan önce uyarı alırsın, <b>sonra her seferinde canın gider</b>.</li>
+          <li>❗ Başında <b>ünlem</b> çıkan rakip vurmak üzeredir: zıpla ya da kaç!</li>
+          <li>🪙 Paraları topla, markette yiyecek alıp can kazan. ❤️ <b id="sokak-lives">15 canın</b> var.</li>
         </ul>
         <div class="btn-row">
           <button id="fightintro-start" class="btn btn-big btn-green" type="button">Başla ▶</button>
@@ -416,6 +425,7 @@
   <script src="js/hayvan.js"></script>
   <script src="js/telaffuz.js"></script>
   <script src="js/fight.js"></script>
+  <script src="js/sokak.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
 </body>

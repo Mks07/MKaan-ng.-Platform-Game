@@ -50,6 +50,7 @@ Toplu içerik değişikliği tek kayıttır.
 | Konuşma aşaması, canavar soru-cevap | `docs/KONUSMA.md` | `js/game.js`, `js/telaffuz.js`, `data/konusma4.js` |
 | Sarmaşık | `docs/SARMASIK.md` | `js/vine.js`, `js/game.js` |
 | Kelime Canavarı dövüşü (4. sınıf) | `docs/KELIME-CANAVARI.md` | `js/fight.js`, `js/game.js` |
+| Sokak Kahramanı (4. sınıf) | `docs/SOKAK-KAHRAMANI.md` | `js/sokak.js`, `js/game.js` |
 | Arka plan sahnesi, ateş atan canavar (4. sınıf) | `docs/ARKAPLAN-VE-ATES.md` | `js/arkaplan.js`, `js/ates.js`, `js/grades.js` |
 | Görsel efekt, karakter canlandırması, bölüm sonu kutlaması (4. sınıf) | `docs/EFEKTLER.md` | `js/efekt.js`, `js/entities.js`, `js/ui.js` |
 | Kıyafet, evcil hayvan, hayvanın yardımı, Dolabım (4. sınıf) | `docs/KIYAFET-VE-HAYVAN.md` | `js/kiyafet.js`, `js/hayvan.js`, `js/entities.js`, `js/game.js`, `js/ui.js` |
@@ -87,6 +88,7 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/hayvan.js` | 4. sınıf evcil hayvanı: takip, tepki, yardım (`Hayvan`) |
 | `js/telaffuz.js` | Ses tanıma ile telaffuz (`Telaffuz`) |
 | `js/fight.js` | Kelime Canavarı: 10 seviyeli çöp adam dövüşü (`Fight`) |
+| `js/sokak.js` | Sokak Kahramanı: sokak, park, market, patron (`Sokak`) |
 | `js/ui.js` | DOM ekranları, HUD, rapor (`UI`) |
 | `js/game.js` | Durum makinesi ve oyun kuralları (`Game`) |
 | `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |

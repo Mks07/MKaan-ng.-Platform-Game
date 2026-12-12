@@ -58,6 +58,7 @@ Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün c
 
 - Yıldız, puan, açılan bölüm: büyük olan. Tarih: sonraki olan.
 - Kelime Canavarı (`canavar`): seviye başına büyük yıldız; `sanitize` yalnız 1-10. seviyeyi ve 1-3 yıldızı tutar.
+- Sokak Kahramanı (`sokak`): kısım ve yıldızın ayrı ayrı büyüğü; `sanitize` kısmı 0-4, yıldızı 0-3 ile sınırlar.
 - Telaffuz (`say`) ve konuşma (`konus`): bölüm başına büyük olan (2 konuşarak, 1 dinleyerek). `sanitize` değeri 0-2'ye,
   anahtarı bölüm id'sine (1-40) sınırlar; tanımadığı alanı atar.
 - Açılan bölüm büyük olan kaldığı için `unlocked` hiç yanlışlıkla büyütülmemelidir (zor bölümün id'si 21-25'tir; `unlockTo`,

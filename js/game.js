@@ -445,7 +445,7 @@
     dolapYukle();
     var note = isHoca ? '❤️ ' + lives0() + ' can' : '⏳ Bugün kalan: ' + fmtMinutes(timeLeftToday());
     if (hasFn(UI, 'setFightMode')) UI.setFightMode(false);
-    UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable(), dolap: dolapSayac() });
+    UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable(), sokak: fightAvailable() && !!window.Sokak, dolap: dolapSayac() });
   }
 
   // ---------- Dolabım (4. sınıf; js/kiyafet.js, UI.showDolap) ----------
@@ -2114,7 +2114,8 @@
     var M = window.Music;
     if (!M) return;
     if (state === 'fight' || state === 'fightIntro') {
-      M.play(M.trackFor(fightLevel || 0), window.Fight && window.Fight.state && window.Fight.state.m.hp <= 30 ? 1.2 : 1);
+      if (arena === 'sokak') M.play(M.trackFor(3), 1.1);
+      else M.play(M.trackFor(fightLevel || 0), window.Fight && window.Fight.state && window.Fight.state.m.hp <= 30 ? 1.2 : 1);
     } else if (state === 'fightEnd') {
       M.play(null);
     } else if ((state === 'playing' || state === 'teacher' || state === 'feedback' || state === 'news') && run) {
@@ -2187,7 +2188,7 @@
     if (!ctx) return;
     try {
       if (state === 'fight' || state === 'fightIntro' || state === 'fightEnd' || (state === 'paused' && pausedFrom === 'fight')) {
-        api('Fight', 'draw', [ctx]);
+        api(arena === 'sokak' ? 'Sokak' : 'Fight', 'draw', [ctx]);
         return;
       }
       if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'news' || state === 'speech' || state === 'talk' || state === 'feedback' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
@@ -2209,6 +2210,15 @@
   // ---------- Kelime Canavarı (4. sınıf, js/fight.js) ----------
   // Seviyeler Fight.LEVELS; n. seviye ilk n ünitenin cümle ve kelimelerini kullanır. Sonuç kayitta `canavar` alanında.
   var fightLevel = null;
+  // fight durumlarını iki oyun paylaşır: 'fight' Kelime Canavarı (js/fight.js), 'sokak' Sokak Kahramanı (js/sokak.js)
+  var arena = 'fight';
+  // devam: yenilince Sokak Kahramanı ulaşılan kısımdan sürer (giden can yıldıza sayılır)
+  function arenaYeniden(devam) {
+    if (arena !== 'sokak') { startFight(fightLevel); return; }
+    var f = window.Sokak.state, o = null;
+    if (devam && f && f.over === 'lose') o = { kisim: f.kisim, kayip: f.kayip + f.p.maxLives - Math.max(0, f.p.lives), para: f.para, learned: f.learned };
+    startSokak(false, o);
+  }
   function fightGoal(i) { return (C.FIGHT_GOAL || 5) + i * (C.FIGHT_GOAL_STEP || 0); }
   // Önceki seviye geçildiyse açık; Müzeyyen Hoca'da hepsi açık
   function fightOpen(i, kayit) {
@@ -2246,6 +2256,7 @@
     });
     var list = shuffle(sents(theme).concat(shuffle(older)).slice(0, goal));
     fightLevel = i;
+    arena = 'fight';
     run = null;
     window.Fight.start({
       level: i,
@@ -2268,6 +2279,24 @@
     beginFight();
   }
 
+  // Sokak Kahramanı: tek bölüm, 4 kısım; biten kısım ve yıldız kayıtta `sokak` alanında
+  var SOKAK_RENK = '#34A853';
+  function startSokak(intro, devam) {
+    if (!fightAvailable() || !window.Sokak) { showMap(); return; }
+    if (timeLeftToday() <= 0) { timeUp(); return; }
+    arena = 'sokak';
+    run = null;
+    var o = { lives: isHoca ? (C.HOCA_LIVES || 30) : (C.FIGHT_LIVES || 15), name: displayName(currentStudent) };
+    for (var k in devam || {}) o[k] = devam[k];
+    window.Sokak.start(o);
+    UI.showHUD(false);
+    if (!intro) { beginFight(); return; }
+    inputReset();
+    state = 'fightIntro';
+    introTime = 0;
+    UI.showFightIntro({ sokak: true, lives: window.Sokak.state.p.lives, color: SOKAK_RENK });
+  }
+
   var introTime = 0;
   function beginFight() {
     inputReset();
@@ -2277,13 +2306,17 @@
     UI.setPlaying(true);
   }
 
-  var FIGHT_SOUNDS = { hit: 'stomp', smash: 'brick', thud: 'land', hurt: 'hurt', wrong: 'wrong', early: 'wrong', jump: 'jump', land: 'land' };
+  var FIGHT_SOUNDS = { hit: 'stomp', smash: 'brick', thud: 'land', hurt: 'hurt', wrong: 'wrong', early: 'wrong', kick: 'stomp', right: 'correct', down: 'brick', coin: 'collect', heart: 'grow', throw: 'shoot', windup: 'tick', jump: 'jump', land: 'land' };
   function updateFight(dt) {
     if (inputFlag('pausePressed')) { pause(); return; }
     var I = window.Input || {};
-    var r = window.Fight.update(dt, { left: !!I.left, right: !!I.right, jump: !!I.jump, jumpPressed: !!I.jumpPressed, punchPressed: !!I.punchPressed });
-    window.Fight.takeEvents().forEach(function (e) {
+    var A = arena === 'sokak' ? window.Sokak : window.Fight;
+    var r = A.update(dt, { left: !!I.left, right: !!I.right, jump: !!I.jump, jumpPressed: !!I.jumpPressed, punchPressed: !!I.punchPressed });
+    A.takeEvents().forEach(function (e) {
       if (FIGHT_SOUNDS[e.type]) S(FIGHT_SOUNDS[e.type]);
+      else if (e.type === 'kisim') { if (hasFn(window.SaveData, 'setSokak')) window.SaveData.setSokak(e.data, 0); S('gate'); }
+      else if (e.type === 'gate') S('gate');
+      else if (e.type === 'say') S('speak', e.data, 'en-US', 0.85);
       else if (e.type === 'collect') { S('correct'); S('speak', e.data, 'en-US'); }
       else if (e.type === 'sentence') { S('gate'); S('speak', e.data, 'en-US'); }
       else if (e.type === 'win') S('win');
@@ -2293,6 +2326,7 @@
   }
 
   function endFight(result) {
+    if (arena === 'sokak') { endSokak(result); return; }
     var f = window.Fight.state, theme = (window.THEMES || [])[fightLevel] || {};
     state = 'fightEnd';
     inputReset();
@@ -2315,6 +2349,20 @@
     } else {
       UI.showGameOver({ reason: 'fight', color: theme.color });
     }
+  }
+
+  function endSokak(result) {
+    var f = window.Sokak.state;
+    state = 'fightEnd';
+    inputReset();
+    UI.setFightMode(false);
+    flushPlayTime();
+    if (result !== 'win') { syncNow(); UI.showGameOver({ reason: 'sokak', color: SOKAK_RENK, kisim: window.Sokak.KISIM[f.kisim].ad }); return; }
+    var lost = f.kayip + f.p.maxLives - f.p.lives, stars = lost <= 5 ? 3 : lost <= 12 ? 2 : 1;
+    if (hasFn(window.SaveData, 'setSokak')) window.SaveData.setSokak(4, stars);
+    syncNow();
+    for (var si = 0; si < stars; si++) S('star', si);
+    UI.showLevelEnd({ title: 'Sokağın kahramanısın! 🥋', stars: stars, score: f.para * 10 + f.p.lives * 20, words: f.learned.slice(), hasNext: false, color: SOKAK_RENK });
   }
 
   // ---------- Müzeyyen Hoca girişi ----------
@@ -2480,16 +2528,17 @@
     onPause: function () { pause(); },
     onResume: function () { resume(); },
     onRestart: function () {
-      if (state === 'paused' && pausedFrom === 'fight') { startFight(fightLevel); return; }
+      if (state === 'paused' && pausedFrom === 'fight') { arenaYeniden(); return; }
       if (run) startLevel(run.index);
     },
     onRetry: function () {
-      if (state === 'fightEnd') { startFight(fightLevel); return; }
+      if (state === 'fightEnd') { arenaYeniden(true); return; }
       if (run) startLevel(run.index);
     },
     onDolapOpen: function () { openDolap(); },
     onDolapClose: function () { closeDolap(); },
     onDolapSec: function (id) { dolapSec(id); },
+    onSokakOpen: function () { startSokak(true); },
     onFightOpen: function () { openFightSelect(); },
     onFightBack: function () { showMap(); },
     onFightStart: function (i) { if (state === 'fightSelect') startFight(i, true); },
@@ -2578,7 +2627,7 @@
     closeNews: closeNews,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
-    _test: { setupPhase: setupPhase, handleBubble: handleBubble, dogruBalon: dogruBalon, soruKey: soruKey, winLevel: winLevel,startFight: startFight, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, enterStudent: enterStudent, enterHoca: enterHoca, logout: logout, showMap: showMap, syncNow: syncNow, openDolap: openDolap, closeDolap: closeDolap, dolapSec: dolapSec, timeLeftToday: timeLeftToday, today: today },
+    _test: { setupPhase: setupPhase, handleBubble: handleBubble, dogruBalon: dogruBalon, soruKey: soruKey, winLevel: winLevel,startFight: startFight, startSokak: startSokak, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, enterStudent: enterStudent, enterHoca: enterHoca, logout: logout, showMap: showMap, syncNow: syncNow, openDolap: openDolap, closeDolap: closeDolap, dolapSec: dolapSec, timeLeftToday: timeLeftToday, today: today },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

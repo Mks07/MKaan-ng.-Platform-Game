@@ -88,6 +88,9 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `readTests`: okuma desteği (`okuma destegi` satırı), sahte `speechSynthesis` ile (`fakeSpeech`, okunanlar `metin@hız`, `endSpeech` bitirir):
   telaffuz öncesi normal + yavaş, okurken mikrofon açılmaz, 🔊 / 🐢 düğmeleri, HUD hedef kutusuna tıklama, ses kapalı ve speechSynthesis yokken sessizlik.
 - `cumleYeriTest` (`cumle yeri`): uygun yer yokken balonlar haritadaki yerinde, üst üste gelen 0.
+- `sokakTests`: Sokak Kahramanı. `tur=ok/40` 20 kurulumda hedef tek ve renkli turlarda aynı eşyadan iki; `yanlis1/2=can/hata`; `saldiri=yerde/zıplarken` kaybedilen can.
+  `hamle=` patronun saldırılarında giden can: dalga (duran, zıplayan), uçuş (duran, kaçan), nota (duran, zıplayan). `sokak oyuncu` basit oyuncunun süresi ve kaybı.
+  Görüntü: `shot4-N-sokak` (N. tur), `sokakyanlis`, `sokakintro`, `sokakbaslik` (N. kısım), `sokakpark` (N. tur), `sokakmarket` (2: yanlış), `sokakpatron` (1-6).
 - `fightTests`: Kelime Canavarı. `kelime canavari` kurallar ve akış (`uyari=havada/basış/can/uyarı/kurulan/yerde`), `kelime canavari seviye` 10 seviyenin hedefi, manzarası,
   kaydı, `kelime canavari hoca` açık seviye. `kelime canavari oyun`: basit oyuncu her seviyeyi oynar; `3:win/90sn/-4-0` = süre, kırmızıdan giden can, sıra hatasından giden can
   (ölçü için 60 canla başlar; toplam 15'i aşıyorsa seviye öğrenciye zordur). Görüntü: `shot4-N-fight` (N. seviye), `fightintro`, `fightuyari`, `fightsel`, `fightmap`.

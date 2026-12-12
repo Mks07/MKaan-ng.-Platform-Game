@@ -128,7 +128,7 @@ Günlük süre sınırı:
   çıkarılır, o gün yeniden giremez. Gün gece yarısı (cihazın saatiyle) yenilenir.
 
 Kelime Canavarı (yalnız 4. sınıf):
-- Bölüm haritasındaki "👊 Kelime Canavarı ile dövüş" butonuyla açılır. 10 seviye vardır; bir seviyeyi
+- Bölüm haritasındaki "👊 Kelime Canavarı" butonuyla açılır. 10 seviye vardır; bir seviyeyi
   geçen sonrakini açar (Müzeyyen Hoca girişinde hepsi açıktır). Her seviyenin arka planı farklıdır.
 - 1. seviye 5 cümleyle geçilir, her seviyede 2 cümle artar (10. seviye 23 cümle).
   1. seviye 1. ünitenin, 10. seviye 10 ünitenin cümlelerini sorar.
@@ -138,6 +138,16 @@ Kelime Canavarı (yalnız 4. sınıf):
 - F / X tuşu ya da 👊 butonu kırmızıyı kırar, canavarı kısa süre sersemletir.
 - Dövüşten önce kuralları anlatan bir kart çıkar. Öğrencinin 15 canı vardır (Müzeyyen Hoca 30).
 - Raporda "Kelime Canavarı" sütunu geçilen seviyeyi ve yıldızı gösterir; oynanan süre günlük 1,5 saate sayılır.
+
+Sokak Kahramanı (yalnız 4. sınıf):
+- Haritadaki "🥋 Sokak Kahramanı" butonuyla açılır. Tek bölümdür, art arda dört yer vardır:
+  1 Sokak : "Find the one with a hat!" Kıyafetine bakıp doğru kişiyi bulur ve yener.
+  2 Park  : "He is tall. He has a beard." Görünüşüne bakıp doğru kişiyi bulur.
+  3 Market: "I want some milk, please." Doğru yiyeceği alır; topladığı parayla can kazanır.
+  4 Patron: "I can jump!" derse korunur, "I can't jump!" derse vurur.
+- Yanlış kişiye vurursa ilkinde uyarı alır, sonra can kaybeder. Markette yanlış yiyecek can değil para götürür.
+- 15 can vardır. Can biterse öğrenci baştan değil, bulunduğu yerin başından devam eder.
+- Raporda "Sokak Kahramanı" sütunu biten yeri (ör. 3/4) ve bölüm bitince yıldızı gösterir.
 
 Dolabım (yalnız 4. sınıf; 5. sınıfta yoktur):
 - Bölüm haritasındaki "🎒 Dolabım" butonuyla açılır. Öğrenci topladığı yıldızlarla

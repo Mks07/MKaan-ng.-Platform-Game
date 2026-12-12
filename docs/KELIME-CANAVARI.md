@@ -4,7 +4,7 @@ Kod: `js/fight.js` (`Fight`: sahne, kurallar, çizim), `js/game.js` (açma, sevi
 
 ## Giriş ve seviyeler
 
-- Yalnız 4. sınıfta (`Grades.get().teacher`): haritada "👊 Kelime Canavarı ile dövüş" butonu (`map-fight`, `fightAvailable`).
+- Yalnız 4. sınıfta (`Grades.get().teacher`): haritada "👊 Kelime Canavarı" butonu (`map-fight`, `fightAvailable`).
 - `openFightSelect`: 10 seviye kartı (`screen-fightsel`, `Fight.LEVELS`). Bir seviye geçilince sonraki açılır (`fightOpen`); Müzeyyen Hoca'da hepsi açık.
 - Hedef cümle: `FIGHT_GOAL` (5) + her seviyede `FIGHT_GOAL_STEP` (2); 10. seviye 23 cümle (`fightGoal`).
 - `startFight(i, intro)`: n. seviye ilk n ünitenin `build` cümlelerini (`parseSentence`, 2-6 kelime) ve kelimelerini kullanır. Önce kendi

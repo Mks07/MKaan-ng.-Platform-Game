@@ -43,6 +43,7 @@
 | 15b5 | `js/hayvan.js` | `Hayvan`; `World` (`update`, `updateEntering`, `respawnPlayer`, `drawPlayer`) sarmalar (4. sınıf) |
 | 15c | `js/telaffuz.js` | `Telaffuz` |
 | 15d | `js/fight.js` | `Fight` |
+| - | `js/sokak.js` | `Sokak`; `fight.js`'ten hemen sonra, `game.js`'ten önce |
 | 16 | `js/ui.js` | `UI` |
 | 17 | `js/game.js` | `Game`; `DOMContentLoaded`'da `Game.boot` |
 
