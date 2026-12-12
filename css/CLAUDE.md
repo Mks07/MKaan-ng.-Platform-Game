@@ -40,8 +40,10 @@ Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`
 - Yenilikler kartı (`.panel-news`, `.news-list`; oyun içinde) `.howto` kurallarının hemen altındadır; telefon boyutu `h-520` bölümünde.
 - `.hud-target.long` ve `.hud-target.xlong` birkaç kez tanımlı; çakışan özellikte en sondaki geçerlidir.
   Bu sınıfları `renderTarget` metin uzunluğuna göre verir.
+- `.hud-target.resim`: resim sorusu (4. sınıf), yalnız emojiyi büyütür.
 - Zor bölüm kartı (`.level-card.hard`: altın çerçeve, `.lc-num` içinde ⭐) bölüm haritası bölümünde, `.lc-lock`'tan hemen sonradır;
   rapor başlığındaki zor bölüm `.lv-head.lv-hard`. Kilitli zor kart `.locked` da alır.
+- Yarım kalan bölüm (4. sınıf): `.lc-devam`, kartta `.lc-en`'in yerine geçer. Köşeye alma: küçük telefonda numarayı örter.
 - Konuşma kartı (`#screen-talk`) kendi kuralları dışında `.panel-teacher` ile telaffuzun `.speech-msg`, `.speech-offer`, `.speech-note`
   kurallarını kullanır; telaffuz stillerini değiştirmek konuşmayı da değiştirir. Canavarın yüz ifadesi `.talk-monster.mood-*` sınıfıyla
   (SVG içinde `.tm-mouth`, `.tm-brow` gizle/göster); telefon boyutu dosya sonunda `h-520` ve `w-600` kurallarıyla.

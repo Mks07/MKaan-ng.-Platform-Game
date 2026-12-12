@@ -45,7 +45,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 ## Veri
 
 ```js
-THEMES    = [{ id, title, titleEn, color, words: [{ en, tr, emoji? }] }]
+THEMES    = [{ id, title, titleEn, color, words: [{ en, tr, emoji?, resimYok? }] }]   // resimYok: 4. sınıf, resim sorusunda sorulmaz
 THEMES_4  = THEMES + temada tips: [{ en, ceviri, tr }]   // ceviri: en'in Türkçesi, tr: açıklama
 SENTENCES = { temaId: { fill: [{ s: "... ___ ...", a, tr }], build: [{ en, tr }] } }
 STUDENTS = [ad]   ENEMY_NAMES = [ad]
@@ -80,6 +80,8 @@ hard, after, unlockTo           // zor bölümde hard: true, after: 2k (kapı b�
                                 // ünite 1-5'in 2. normal bölümünde unlockTo: null; öbür bölümlerde alan yok
 speechCount                     // telaffuz kelime sayısı: min(10, p + 2)
 talkCount                       // konuşma soru sayısı: p < 7: 1, p < 14: 2, sonra 3
+turler: ["tr2en"|"resim"|"dinle"|"en2tr"]   // Kelime Eşleştirme soru türleri; yoksa mixed kuralı
+harfCount                       // Harfleri topla kelime sayısı: p < 2: 0, p < 14: 1, sonra 2
 teacherSpots: [{ col, row }]   // row: bulut satırı
 timeLimit                       // CONFIG.LEVEL_TIME_4; n >= LEVEL_TIME_4_FROM: + LEVEL_TIME_4_EXTRA + (n - LEVEL_TIME_4_FROM) * LEVEL_TIME_4_STEP
 lives                           // n >= CONFIG.LIVES_MID_FROM: LIVES_MID; n >= LIVES_LATE_FROM: LIVES_LATE (yoksa alan yok, CONFIG.LIVES)
@@ -113,9 +115,11 @@ markLogin()  setSound(bool)  reset()       loadUser(ad, sinif)  resetUser(ad, si
 addPlayTime(saniye, "YYYY-AA-GG")  playedToday("YYYY-AA-GG", ad?, sinif?) -> saniye   // ad yoksa giriş yapan
 removeUser(ad, sinif)  listUsers(sinif) -> [ad]  mergeUser(ad, sinif, kayit)
 setDolap({ yuva: id }) -> kayit   // bütün seçimi yazar, {} hepsini çıkarır; nesne değilse kayıt değişmez
+setDevam(levelId, { p, e, r, s, z } | null) -> kayit   // yarım kalan bölüm; verilmeyen alan kalır, null siler   getDevam(levelId) -> { p, e, r, s, z, t } | null
 kayit = { unlocked, stars, best, sound, say, konus, canavar, sokak, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin,
           epoch, dev: { cihaz: { plays, wins, mistakes, tries, falls } }, gun: { tarih, dev: { cihaz: saniye } },
           yanlis: { en: { n: toplam yanlış, k: 1 tekrar bekliyor | 0, lv: bölüm id, t: ISO } },   // en çok 30 kelime
+          devam: { bölüm id: { p: biten aşama 1-3 | 0 silindi, e: yanlış, r: rapora yazılmış yanlış, s: puan, z: kalan sn, t: ISO } },   // 4. sınıf
           dolap: { s: { yuva: eşya id }, t: ISO | null } }   // takılanlar; t: son seçim, null: hiç seçilmedi
 // plays, wins, mistakes, tries, falls (bölüm -> çukura düşme): dev toplamı
 // canavar (Kelime Canavarı, 4. sınıf): { seviye 1-10: yıldız 1-3 }
@@ -334,7 +338,8 @@ snapCamera()  updateCamera(dt)  cameraTarget()  cameraTargetY()  maxCameraY()
 ```
 init(handlers)  showScreen(ad|null)  currentScreen  showError(metin)  blurActive()
 showMenu()  showLogin("student"|"admin", { grade, label, open, byNumber, count })  showLoginError(tur, metin)
-showMap(kayit, ad, sinifAdi, not?, { fight, dolap: { acik, toplam } | null }?)   // dolap yoksa "Dolabım" düğmesi gizli
+showDevam({ ad, dan: "2. aşamadan", yanlis, color })
+showMap(kayit, ad, sinifAdi, not?, { fight, dolap: { acik, toplam } | null, devam?: { bölüm id: "2. aşama" } }?)   // dolap yoksa "Dolabım" düğmesi gizli
 showDolap({ secim, yildiz, enCok, avatar, hepsi? })   // hepsi: bütün eşyalar açık (Müzeyyen Hoca)
 updateDolap({ secim, yildiz, hepsi? })   // yalnız kartların durumu; kaydırma yeri korunur
 drawDolap(t)                      // önizleme; Game.render her karede çağırır, t: sn
@@ -346,21 +351,21 @@ showTeacher({ title, unit, hint, tip: { en, ceviri, tr }|null, color })
 showSettings({ sound, music, touch })  updateSettings({ sound, music, touch })  showSettingsMessage(metin)
 showHUD(acik, renk)
 updateHUD({ lives, maxLives, score, time|null, progress, stage, target })
-   target = { key, kind: "ask"|"hint"|"flag", label, word, sub, emoji, text, say, sayLang } | null
+   target = { key, kind: "ask"|"hint"|"flag", label, word, sub, emoji, text, say, sayLang, resim } | null
    // say varsa (yalnız "ask") kutu 🔊 gösterir, dokununca Sound.speak(say, sayLang) okur
 showPause()
 showLevelEnd({ title?, stars, score, timeBonus, best, words, hasNext, color, fx?, yeni?: [{ en, tr }] })   // fx: kutlama; yeni: dolapta açılan eşyalar
-showGameOver({ reason: "lives"|"time", color })
+showGameOver({ reason: "lives"|"time", color, devam?: "2. aşamadan" })   // devam: ana düğme devam eder, "Baştan" görünür
 setTouchEnabled(bool)  setPlaying(bool)
 ```
 
 `handlers`: `onFeedbackSend(metin)`, `onFeedbackSkip`, `onStudentLogin(ad, sifre)`, `onStudentLoginOpen(sinif)`, `onTeacherClose`, `onNewsClose`, `onSpeechHear`, `onSpeechSlow`, `onSpeechMic`, `onSpeechFallback`, `onSpeechPick(i)`, `onTalkHear`, `onTalkMic`, `onTalkFallback`, `onTalkPick(i)`, `onTalkSay(i)`, `onAdminLoginOpen`, `onLoginBack`, `onAdminLogin`, `onReportBack`, `onReportRefresh`, `onResetAll`,
 `onResetStudent(ad, sinif)`, `onOpenSettings`, `onCloseSettings`, `onMapBack`, `onSelectLevel`, `onPause`, `onResume`, `onRestart`,
-`onDolapOpen`, `onDolapClose`, `onDolapSec(id)` (kilitli eşyada da gelir), `onRetry`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
+`onDolapOpen`, `onDolapClose`, `onDolapSec(id)` (kilitli eşyada da gelir), `onRetry`, `onBastan`, `onDevam`, `onDevamBastan`, `onNext`, `onToMap`, `onSoundToggle`, `onMusicToggle`, `onTouchToggle` (kullanılmayan: `onPlay`, `onReset`).
 
 ## Game
 
-`boot()`, `startLevel(index)`, `pause()`, `resume()`, `closeTeacher()`, `closeNews()`, `closeFeedback()`, `removeOldNumbers()`, salt okunur `state` ve `run`.
+`boot()`, `startLevel(index, devam?)` (devam: `SaveData.getDevam` kaydı; yoksa baştan başlar ve yarım kaydı siler), `pause()`, `resume()`, `closeTeacher()`, `closeNews()`, `closeFeedback()`, `removeOldNumbers()`, salt okunur `state` ve `run`.
 `run.streak` (art arda doğru; `streakLife`), `run.lifeGained` (bu denemede seriyle kazanılan can).
 `run.yardim` (evcil hayvanın yardımı; ilk yanlışa kadar tanımsız): `key` (`soruKey`), `bitti`, `gokte`.
 `run.talk` (konuşma aşaması açılınca): `items: [{ raw, x, q, tr, say, wrong }]`, `spare`, `i`, `wrong`, `silent`, `net`, `mode`, `offer`,

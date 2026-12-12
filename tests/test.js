@@ -483,6 +483,7 @@
   // secim: kıyafet ve hayvan takılı oynanır (oynaHayvan); her balondan sonra ve okul sahnesinde çizilir
   function playLevel(i, secim) {
     if (secim) Kiyafet.sec(secim);
+    var gun = SaveData.load().gun; // giriş yapmış öğrenci günlük süreyi doldurup çıkışa düşmesin: oynanan süre sonda geri alınır
     Game.startLevel(i);
     var run = Game.run, w = run.world, fails = 0, guard = 0, jumpFail = 0;
     var hv = w.hayvan;
@@ -491,7 +492,7 @@
       var want;
       if (run.phase === 0) want = run.assign.filter(function (a) { return a.word.en === run.targets[run.qIndex].en; })[0];
       else if (run.phase === 1) want = run.assign.filter(function (a) { return a.word.en === run.fillQs[run.fIndex].a; })[0];
-      else want = run.assign.filter(function (a) { return a.token === run.sentences[run.sIndex].tokens[run.built]; })[0];
+      else want = run.assign.filter(function (a) { return a.token === run.sentences[run.sIndex].tokens[run.built] && run.resolved.indexOf(a.bubble) < 0; })[0]; // harfler yinelenebilir
       step(260); run.timeLeft = run.timeLimit; var b = want.bubble, gy = groundUnder(w, b), p = w.player, before = run.resolved.length, ph = run.phase, si = run.sIndex;
       if (gy == null) { log("  zemin yok B" + (i+1) + " sutun " + b.cx / T); fails++; break; }
       p.x = b.cx - p.w / 2; p.y = gy - p.h; p.vx = p.vy = 0; p.invuln = 5; p.jumpFromX = null; run.timeLeft = run.timeLimit; step(3);
@@ -512,6 +513,7 @@
       if (w.entering && entered < 0) { entered = f; t0 = run.timeLeft; }
     }
     I.reset();
+    var gd = SaveData.load(); gd.gun = gun; SaveData.save(gd);
     log("oyna" + (Grades.current === 4 ? "4" : "") + (secim ? " hayvan" : "") + " B" + (Grades.current === 4 ? LEVELS[i].label : i + 1) + ": son=" + Game.state + " yanlis=" + errors + " kafaVurulamayan=" + jumpFail + " giris@" + entered + " sure=" + (f - entered) + " kare, zaman durdu=" + (run.timeLeft === t0) + " can=" + run.lives +
       (secim ? " hayvan=" + (w.hayvan ? w.hayvan.tur + "/" + (w.hayvan === hv && hv.tur === secim.hayvan && giyili(w.player, secim)) : "yok") : ""));
   }
@@ -1200,6 +1202,74 @@
     t.logout();
   }
 
+  // Soru türleri (4. sınıf): resim, dinle, harfleri topla
+  function soruTurleriTests() {
+    var t = Game._test, say = {}, bad = [], art = 0, harf = [], run;
+    function kutu() { return document.getElementById("hud-target"); }
+    function kur(i) { Game.startLevel(i); run = Game.run; run.world.enemies = []; run.world.shots = []; step(1); run.noticeTimer = run.hintTimer = 0; }
+    function dogru() { t.handleBubble(t.dogruBalon()); run.noticeTimer = run.hintTimer = 0; step(1); }
+    fakeSpeech(true);
+    Grades.set(4);
+    for (var tur = 0; tur < 3; tur++) LEVELS.forEach(function (lv, i) {
+      kur(i);
+      var B = "B" + lv.label + " ", once = "", gor = {};
+      while (run.phase === 0) {
+        var w = run.targets[run.qIndex], d = run.dir, h = kutu().textContent;
+        say[d] = (say[d] || 0) + 1; gor[d] = 1;
+        if (lv.turler.indexOf(d) < 0) bad.push(B + "izinsiz " + d);
+        if (d === once) art++;
+        once = d;
+        if (d === "resim" && (!w.emoji || w.resimYok || run.assign.some(function (a) { return a.bubble.state === "idle" && a.word !== w && a.word.emoji === w.emoji; }))) bad.push(B + "resim " + w.en);
+        if ((d === "resim" || d === "dinle") && (h.indexOf(w.en) >= 0 || h.indexOf(w.tr) >= 0)) bad.push(B + "kutu cevabi gosteriyor " + w.en);
+        if (d === "resim" && h.indexOf(w.emoji) < 0) bad.push(B + "emoji yok");
+        if (run.assign.some(function (a) { return a.bubble.state === "idle" && run.resolved.indexOf(a.bubble) < 0 && a.bubble.text !== (d === "en2tr" ? a.word.tr : a.word.en); })) bad.push(B + "balon dili " + d);
+        dogru();
+      }
+      if (i && !gor.dinle) bad.push(B + "dinle yok");
+      var n = (run.sentences || []).length; t.setupPhase(2);
+      var hs = run.sentences.filter(function (x) { return x.harf; });
+      if (hs.length !== lv.harfCount) bad.push(B + "harf " + hs.length + "/" + lv.harfCount);
+      if (!tur) harf.push(hs.length);
+      hs.forEach(function (x, k) { if (run.sentences[k] !== x || x.tokens.join("") !== x.en) bad.push(B + "harf sirasi"); });
+    });
+    log("soru turleri: " + (bad.length ? "HATA " + bad.slice(0, 8).join(" | ") : "ok") + " resim=" + (say.resim > 0) + " dinle=" + (say.dinle > 0) + " en2tr=" + (say.en2tr > 0) +
+      " tr2en=" + (say.tr2en > 0) + " harf=" + harf.join(",") + " sayi=" + JSON.stringify(say) + " art arda=" + art);
+
+    // Dinle: kendisi okur, kutuya dokununca yeniden; doğrudan sonra cevap + yeni soru; ses kapanınca yazılıya döner
+    var o = [], k = 0;
+    do { kur(5); } while ((run.dir !== "dinle" || run.targets.length < 3) && k++ < 200);
+    var hedef = run.targets[0].en;
+    spoken = []; step(60); o.push("okundu=" + (spoken.join() === hedef + "@0.9"));
+    spoken = []; kutu().click(); o.push("dokun=" + (spoken.length === 1 && spoken[0].indexOf(hedef + "@") === 0));
+    k = 0;
+    do { kur(5); spoken = []; dogru(); } while (run.dir !== "dinle" && k++ < 200);
+    step(60); o.push("sirayla=" + (spoken.join() === run.targets[0].en + "@0.9," + run.targets[1].en + "@0.8"));
+    Sound.enabled = false; step(2); o.push("ses kapaninca=" + run.dir + "/" + (kutu().textContent.indexOf(run.targets[1].tr) >= 0));
+    var dn = 0; LEVELS.forEach(function (lv, i) { kur(i); while (run.phase === 0) { if (run.dir === "dinle") dn++; dogru(); } });
+    o.push("ses yokken dinle=" + dn);
+    Sound.enabled = true;
+    Grades.set(5); kur(15); o.push("sinif5=" + !!(run.level.turler || run.level.harfCount) + "/" + run.dir.indexOf("2"));
+    Grades.set(4);
+    log("dinle sorusu: " + o.join(" "));
+
+    // Harfleri topla: tekrarlı harf, puan ve seri kelime başına bir kez, yanlış harfte can ve kayıt
+    o = []; kur(2); t.setupPhase(2);
+    run.sentences[0] = { harf: true, tokens: ["b", "o", "o", "k"], punct: "", tr: "kitap", en: "book", word: run.theme.words.filter(function (x) { return x.en === "book"; })[0] };
+    run.sIndex = 0; run.built = 0;
+    var bs = run.phaseBubbles[2];
+    ["b", "o", "o", "k", "x"].forEach(function (c, j) { bs[j].state = "idle"; bs[j].setText(c, null); run.assign[j] = { bubble: bs[j], word: null, token: c }; });
+    run.assign.length = 5; run.resolved = []; run.streak = 0; run.hintTimer = run.noticeTimer = 0;
+    var sc = run.score, can = run.lives, lr = run.learned.length;
+    t.handleBubble(bs[0]); step(1); o.push("kutu=" + (kutu().textContent.indexOf("b _ _ _") >= 0) + "/" + /Harf/.test(document.getElementById("hud-stage").textContent) + "/" + document.getElementById("hud-progress").textContent.replace(/^\S+ /, ""));
+    t.handleBubble(bs[4]); o.push("yanlis=" + (run.lives - can) + "/" + run.errors + "/" + !!run.wrongWords.book);
+    run.streak = 0; t.handleBubble(bs[2]); t.handleBubble(bs[1]); o.push("ara=" + (run.score - sc) + "/" + run.streak);
+    spoken = []; t.handleBubble(bs[3]); o.push("bitti=" + (run.score - sc) + "/" + run.streak + "/" + (run.learned.length - lr) + " okundu=" + (spoken.join() === "book@0.9") + " sirada=" + run.sIndex + "/" + !run.sentences[1].harf);
+    run.hintTimer = run.noticeTimer = 0; step(1); o.push("cumle=" + document.getElementById("hud-progress").textContent.replace(/^\S+ /, ""));
+    log("harf topla: " + o.join(" "));
+    fakeSpeech(false);
+    Game.quitToMap && Game.quitToMap();
+  }
+
   // Cümle Kurma: sonraki cümlede yer bulunamazsa balonlar haritadaki yerine döner, üst üste gelmez
   function cumleYeriTest() {
     var ayni = 0, ust = 0, n = 0;
@@ -1817,6 +1887,97 @@
   }
 
   // Sunucu (api/kayit.js) konuşma kaydını korur ve sınırlar. Sonda çalışır: öbür sunucu testlerinin kayıt sayısını bozmasın.
+  // Kaldığı yerden devam (4. sınıf): kayıt, harita rozeti, devam / baştan, oyun bitti, rapor sayacı, birleştirme
+  function devamTests() {
+    function $(id) { return document.getElementById(id); }
+    var t = Game._test, o = [], ad = "DENEME BİR", run, w, lv = idx4(9);
+    function kayit(i) { return SaveData.getDevam(LEVELS[i === undefined ? lv : i].id); }
+    function sakin() { run = Game.run; w = run.world; w.enemies = []; w.shots = []; step(1); run = Game.run; }
+    function coz(asama) { // sıradaki soruları bilerek aşama bitene dek ilerler
+      for (var g = 0; g < 80 && run.phase === asama && !run.allFound && !run.speech; g++) t.handleBubble(t.dogruBalon());
+    }
+    function kart() { return document.querySelector('#map-grid .level-card[data-index="' + lv + '"]'); }
+    function kapi(k) { return Math.abs(w.spawn.x - ((run.level.gateCols[k] + 2) * T + (T - CONFIG.PLAYER_W) / 2)) < 0.01; }
+    function yerinde() { return Math.abs(w.player.x - w.spawn.x) < 3 && Math.abs(w.camera.x - w.cameraTarget()) < 5; }
+    var rec = function () { var d = SaveData.load(); return d.plays + "," + d.mistakes; };
+    Telaffuz._force(false);
+    SaveData.removeUser(ad, 4);
+    SaveData.setUser(ad, 4); var d0 = SaveData.load(); d0.unlocked = 20; SaveData.save(d0); SaveData.setUser(null);
+    t.enterStudent(ad, 4);
+    // 1. aşama bitmeden kayıt yok
+    kart().click(); o.push("ilk=" + Game.state); sakin();
+    Game.pause(); $("pause-map").click(); o.push("bitmeden=" + !!kayit() + "/" + !!kart().querySelector(".lc-devam"));
+    // 1. aşama bir yanlışla biter, süre azdır; 2. aşamada bir yanlış daha; haritaya çıkılır
+    kart().click(); sakin();
+    function yanlis() { t.handleBubble(run.assign.filter(function (a) { return a.bubble !== t.dogruBalon() && a.bubble.state === "idle" && run.resolved.indexOf(a.bubble) < 0; })[0].bubble); }
+    yanlis(); run.timeLeft = 20; coz(0);
+    var puan = run.score, lim = run.timeLimit, k = kayit();
+    o.push("kayit=" + [k.p, k.e, k.r, k.s === puan, k.z].join("/"));
+    yanlis(); o.push("sonraki yanlis=" + kayit().e);
+    Game.pause(); $("pause-map").click();
+    o.push("rozet=" + (kart().querySelector(".lc-devam") || {}).textContent);
+    kart().click(); o.push("sor=" + Game.state + "/" + UI.currentScreen + "/" + $("devam-et").textContent + "/" + !!Game.run);
+    $("devam-map").click(); o.push("vazgec=" + Game.state + "/" + !!kayit());
+    kart().click(); $("devam-et").click();
+    var yakin = Game.run.world.enemies.filter(function (e) { return Math.abs(e.x - Game.run.world.spawn.x) < 5 * T; }).length;
+    var arkada = Game.run.world.enemies.filter(function (e) { return e.x < Game.run.world.spawn.x; }).length;
+    sakin();
+    o.push("devam=" + Game.state + "/" + run.phase + "/" + kapi(0) + "/" + yerinde() + " can=" + (run.lives === run.level.lives) + " yanlis=" + run.errors + " puan=" + (run.score === puan) +
+      " sure=" + (Math.abs(run.timeLeft - lim * 2 / 3) < 1) + " canavar=" + yakin + "/" + (arkada > 0));
+    o.push("geride=" + w.gates[0].open + "/" + w.gates[1].open + "/" + w.stars.filter(function (s) { return !s.taken && s.x < w.spawn.x; }).length + "/" + run.bonus.length + "/" + run.vine + "/" + !!w.vine);
+    var once = w.checkpointHit, pu = w.popups.length; step(30); o.push("kontrol sessiz=" + (!once && pu === 0));
+    // 2. aşama biter, canlar biter: rapora bir kez yazılır, düğme devam eder
+    coz(1); o.push("iki=" + kayit().p);
+    var r0 = rec(); run.lives = 1; yanlis();
+    o.push("oyun bitti=" + Game.state + "/" + $("over-retry").textContent + "/" + !$("over-bastan").classList.contains("hidden") + " rapor=" + r0 + ">" + rec() + " e/r=" + kayit().e + "/" + kayit().r);
+    $("over-retry").click(); sakin();
+    o.push("surdu=" + run.phase + "/" + kapi(1) + "/" + yerinde() + "/" + run.errors + "/" + (run.lives === run.level.lives));
+    log("devam: " + o.join(" ")); o = [];
+    // 3. aşama biter: telaffuza gelindi; çık, dön: telaffuz açılır
+    function Sahte() { this.start = this.abort = function () { }; }
+    Telaffuz._force(true, Sahte);
+    coz(2); o.push("uc=" + kayit().p + "/" + !!run.speech);
+    t.showMap(); o.push("rozet=" + (kart().querySelector(".lc-devam") || {}).textContent);
+    kart().click(); $("devam-et").click(); sakin();
+    for (var f = 0; f < 300 && Game.state === "playing"; f++) step(1);
+    o.push("telaffuz=" + Game.state + "/" + $("hud-progress").textContent.indexOf("0/0") + "/" + $("hud-progress").textContent.indexOf("1/0") + " kapi=" + kapi(1));
+    Telaffuz._force(false); t.showMap();
+    o.push("telaffuzsuz=" + (kart().querySelector(".lc-devam") || {}).textContent);
+    kart().click(); $("devam-et").click(); sakin();
+    o.push("okul=" + run.allFound + "/" + w.flag.open);
+    r0 = rec(); t.winLevel();
+    o.push("kazandi=" + r0 + ">" + rec() + " yildiz=" + SaveData.load().stars[LEVELS[lv].id] + " silindi=" + !kayit() + "/" + SaveData.load().devam[LEVELS[lv].id].p);
+    // Baştan başlama siler
+    t.showMap(); kart().click(); sakin(); coz(0); t.showMap(); kart().click(); $("devam-bastan").click(); sakin();
+    o.push("bastan=" + run.phase + "/" + !!kayit() + "/" + run.errors + "/" + run.score);
+    coz(0); Game.pause(); $("pause-restart").click(); sakin(); o.push("yeniden=" + run.phase + "/" + !!kayit());
+    // Çıkış ve yeniden giriş korur; 5. sınıfta kayıt yok
+    coz(0); t.logout(); t.enterStudent(ad, 4); o.push("cikis=" + !!kayit()); t.logout();
+    Grades.set(5); Game.startLevel(0); sakin(); coz(0); o.push("sinif5=" + run.phase + "/" + JSON.stringify(SaveData.load().devam[LEVELS[0].id] || null));
+    t.showMap(); SaveData.removeUser(ad, 4);
+    log("devam sonu: " + o.join(" ")); o = [];
+
+    var B = Birlestir, A1 = { p: 1, e: 2, r: 1, s: 300, z: 90, t: DT1 }, A2 = { p: 2, e: 2, r: 2, s: 500, z: 60, t: DT2 }, S0 = { p: 0, e: 0, r: 0, s: 0, z: 0, t: DT2 };
+    function bir(a, b) { return JSON.stringify(B.merge({ devam: a }, { devam: b }).devam); }
+    o.push("sonraki=" + (bir({ 3: A1 }, { 3: A2 }) === JSON.stringify({ 3: A2 }) && bir({ 3: A2 }, { 3: A1 }) === JSON.stringify({ 3: A2 })));
+    o.push("silme=" + (bir({ 3: A1 }, { 3: S0 }) === JSON.stringify({ 3: S0 })) + " ayri=" + (bir({ 3: A1 }, { 4: A2 }) === JSON.stringify({ 3: A1, 4: A2 })));
+    o.push("eski=" + bir(undefined, undefined) + " alansiz=" + (bir({ 3: A1 }, undefined) === JSON.stringify({ 3: A1 })));
+    o.push("bozuk=" + JSON.stringify(B.sanitize({ devam: { 3: { p: 9, e: -4, r: 7, s: "x", z: 1e9, t: DT1 }, 77: A1, 4: { p: 1, t: "x" }, x: A1, 5: null } }).devam));
+    o.push("sifirlama=" + JSON.stringify(B.merge({ epoch: 1 }, { devam: { 3: A1 } }).devam));
+    var srv = window.__srv, id = B.idFor(STUDENTS_4[STUDENTS_4.length - 1], 4);
+    log("devam birlestir: " + o.join(" "));
+    function call(data) {
+      return new Promise(function (ok) {
+        var res = { setHeader: function () { }, end: function (x) { ok({ status: res.statusCode, body: JSON.parse(x) }); } };
+        srv.handler({ method: "POST", headers: { "x-real-ip": "d1" }, body: { op: "sync", id: id, data: data } }, res);
+      });
+    }
+    return call({}).then(function (r) { return call({ epoch: r.body.data.epoch, devam: { 3: A1, 4: A2 } }); })
+      .then(function (r) { return call({ epoch: r.body.data.epoch, devam: { 3: S0 } }); })
+      .then(function (r) { return call({ epoch: r.body.data.epoch }); }) // eski istemci alanı göndermez
+      .then(function (r) { log("devam sunucu: " + r.status + " " + r.body.data.devam[3].p + "/" + r.body.data.devam[4].p + "/" + r.body.data.devam[4].s); });
+  }
+
   function talkServerTest() {
     var srv = window.__srv, id = Birlestir.idFor(STUDENTS_4[STUDENTS_4.length - 1], 4);
     function call(data) {
@@ -3360,13 +3521,11 @@
   function oynaHayvan() {
     var takim = [{ bas: "cap", boyun: "scarf", sirt: "cape" }, { bas: "crown", yuz: "glasses", ayak: "boots" }, { bas: "hat", sirt: "backpack" },
       { bas: "wizard-hat", sirt: "golden-cape", ayak: "boots" }];
-    // Giriş yapmış öğrenci (önceki testten) günlük süreyi doldurup çıkışa düşmesin: oynanan süre geri alınır
-    var gun = SaveData.load().gun;
+
     LEVELS.forEach(function (_, i) {
       var s = JSON.parse(JSON.stringify(takim[(i + Math.floor(i / 4)) % 4])); // 4 bölümde bir kayar: her hayvan her takımla
       s.hayvan = HAYVANLAR[i % 4];
       playLevel(i, s);
-      var d = SaveData.load(); d.gun = gun; SaveData.save(d);
     });
     Kiyafet.sec({});
   }
@@ -3383,9 +3542,9 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); efektTests(); animTests(); kiyafetTests(); hayvanTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); oynaHayvan(); sentenceSpanTests(4); cumleYeriTest(); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); efektTests(); animTests(); kiyafetTests(); hayvanTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); oynaHayvan(); sentenceSpanTests(4); cumleYeriTest(); soruTurleriTests(); }
       catch (e) { log("ISTISNA " + e.stack); }
-      speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(dolapServerTest).then(fightTests).then(sokakTests).then(dolapTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(dolapServerTest).then(fightTests).then(sokakTests).then(dolapTests).then(devamTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
@@ -3397,7 +3556,9 @@
     if (m[0] === "shot4") Grades.set(4);
     if (m[3] === "dik") Ekran.force(true);
     if (sc === "login") { UI.showLogin("student", { grade: 4, label: "4. Sınıf", byNumber: true, count: 13 }); window.__r(Engine.ctx); return; }
-    if (sc === "map") { UI.showMap({ unlocked: 6, stars: { 1: 3, 2: 2 } }, "DENEME", Grades.get().label); window.__r(Engine.ctx); return; }
+    if (sc === "map") { UI.showMap({ unlocked: 6, stars: { 1: 3, 2: 2 } }, "DENEME", Grades.get().label, "", m[0] === "shot4" ? { devam: { 21: "2. aşama", 5: "Telaffuz" } } : null); window.__r(Engine.ctx); return; }
+    if (sc === "devam") { UI.showDevam({ ad: LEVELS[idx].name, dan: "2. aşamadan", yanlis: 2, color: THEMES[0].color }); window.__r(Engine.ctx); return; }
+    if (sc === "devambitti") { UI.showGameOver({ reason: "lives", color: THEMES[0].color, devam: "2. aşamadan" }); window.__r(Engine.ctx); return; }
     if (sc === "report") {
       UI.showReport([5, 4].map(function (g) {
         return { grade: g, speech: g === 4, label: Grades.get(g).label, levels: Grades.get(g).levels, rows: [{ name: "ÖĞRENCİ " + g, listed: g === 5,
@@ -3407,6 +3568,20 @@
       }));
       if (m[0] === "shot4") document.getElementById("report-tab4").click();
       if (idx) document.querySelector("#screen-report table").parentNode.scrollLeft = 760;
+      window.__r(Engine.ctx);
+      return;
+    }
+    if (sc === "resim" || sc === "dinle" || sc === "harf") { // soru türleri (4. sınıf)
+      var dene = 0, ry;
+      do {
+        Game.startLevel(idx); ry = Game.run; ry.world.enemies = []; ry.world.shots = [];
+        if (sc === "harf") Game._test.setupPhase(2);
+      } while (sc !== "harf" && ry.dir !== sc && dene++ < 300);
+      if (Game.state === "news") Game.closeNews();
+      var hb = Game._test.dogruBalon(), hg = groundUnder(ry.world, hb);
+      if (sc === "harf") { Game._test.handleBubble(hb); hb = Game._test.dogruBalon(); hg = groundUnder(ry.world, hb); }
+      ry.world.player.x = hb.cx - 60; ry.world.player.y = hg - ry.world.player.h; ry.world.player.name = "";
+      ry.noticeTimer = 0; ry.world.snapCamera(); step(40); ry.noticeTimer = 0; step(1);
       window.__r(Engine.ctx);
       return;
     }

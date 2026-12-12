@@ -74,3 +74,5 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0054](0054-cumle-balonu-ust-uste.md) | 2026-12-12 | Cümle Kurma'da sonraki cümlenin balonları üst üste gelebiliyordu (nadir) | Tamamlandı |
 | [0055](0055-sokak-kahramani-1.md) | 2026-12-12 | Sokak Kahramanı, 1. kısım: tarifi anla, kıyafetinden doğru kişiyi bul | Tamamlandı |
 | [0056](0056-sokak-kahramani-2-4.md) | 2026-12-12 | Sokak Kahramanı: park, market, patron; kaldığı yerden devam, kayıt ve rapor | Tamamlandı |
+| [0057](0057-yeni-soru-turleri.md) | 2026-12-12 | 4. sınıfta yeni soru türleri: resme bak, dinle ve bul, harfleri topla | Tamamlandı |
+| [0058](0058-kaldigi-yerden-devam.md) | 2026-12-12 | 4. sınıfta bölüme kaldığı aşamadan devam (çıkış ve oyun bitti sonrası), ortak kayıt | Tamamlandı |

@@ -33,12 +33,15 @@ My Day (g4day), Fun with Science (g4science), Jobs (g4jobs), My Clothes (g4cloth
 Food and Drinks (g4food). Ünite başına 2 bölüm (1-20) ve ünite 1-5'e birer "⭐ Zor" bölüm (Z1-Z5, id 21-25): 25 bölüm
 `js/grades.js` içinde üretilir, haritalar 5. sınıfınkilerin genişletilmiş kopyasıdır. Zor bölüm kendi ünitesinin içeriğini sorar.
 Haritadaki sıra ve kilit: `docs/OYUN-AKISI.md`, "Harita ve kilit".
-`data/words4.js` temada ayrıca `tips` taşır: `{ en, ceviri, tr }` (İngilizce cümle, Türkçesi, açıklama).
+`data/words4.js` temada ayrıca `tips` taşır: `{ en, ceviri, tr }` (İngilizce cümle, Türkçesi, açıklama). Kelimede `resimYok: true`:
+emojisi tek başına anlaşılmaz ya da ünitedeki başka kelimeyle karışır (ör. lunch / dinner); resim sorusunda sorulmaz.
 
 4. sınıfta soru sayıları 5. sınıf değerlerinden alınmaz; `buildLevels4` normal bölümlere haritadaki sıraya (p = 0..24) göre
 doğrusal eğriyle (`lerp`) yazar, azalmaz. Zor bölüm kendinden sonraki normal bölümün değerlerinden biraz zordur (`wordCount` +1,
 `fillCount` +1 en çok 4, `buildCount` +1 en çok 3, `buildDistractors` ve `mixed` aynı). `wordCount`, ilk aşama bölgesindeki balon
 sayısının 1 eksiğini geçmez (en az bir yanlış seçenek kalsın). `mixed` sıra 13'ten (10. bölüm) başlar.
+Soru türleri (`turler`): p 0'da `tr2en` ve `resim`, p 1'den `dinle`, p 13'ten `en2tr` de. `harfCount` (Harfleri topla): p 0-1'de 0, p 2-13'te 1, sonra 2.
+Nasıl sorulduğu: `docs/OYUN-AKISI.md`, "Üç aşama".
 Süre, can, ateş, canavar hızı, manzara, müzik: `docs/HARITA-VE-FIZIK.md`.
 Değerlerin kendisi `buildLevels4` içindedir; uçları `zorluk` test satırı gösterir (`tests/CLAUDE.md`).
 
@@ -124,7 +127,7 @@ Oyundaki süre `js/stages.js`'ten gelir: bütün bölümlerde `LEVEL_TIME` (`doc
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
 | `kelimeKosusu.yenilik.` + sınıf + `.` + ad | öğrencinin (ya da Müzeyyen Hoca'nın) gördüğü son yenilik id'si (`js/game.js` yazar) |
 
-Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, konus, canavar, sokak, gun, yanlis, dolap }`
+Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, konus, canavar, sokak, gun, yanlis, dolap, devam }`
 (`stars`, `best`, `tries`, `falls`, `say`, `konus` bölüm id'sine göre; 4. sınıfın zor bölümleri 21-25;
 `say` telaffuz, `konus` konuşma sonucu: 2 söyleyerek / konuşarak, 1 dinleyerek; `falls` çukura düşme sayısı; tarihler ISO metni; `gun`: `{ tarih: "YYYY-AA-GG", dev: { cihaz: saniye } }` günlük oyun süresi).
 
@@ -145,6 +148,9 @@ Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, la
   Yalnız seçim yazılır; açık eşyalar yıldızdan hesaplanır (`docs/KIYAFET-VE-HAYVAN.md`). `setDolap` bütün seçimi yazar.
   `sanitize` tanımadığı eşyayı ve yanlış yuvayı atar (`ESYA`); tarihi ya da seçimi bozuksa alanı boşaltır. Alanı olmayan eski kayıt boş `dolap` alır.
   Raporda ve CSV'de yoktur. Sıfırlama seçimi de siler.
+- `devam`: 4. sınıfta yarım kalan bölümler, bölüm id -> `{ p: biten aşama 1-3 | 0 silindi, e: yanlış, r: e'nin rapora yazılmış kısmı, s: puan,
+  z: kalan saniye, t: ISO }`. `setDevam(id, veri)` verilen alanları yazar, `null` siler (`p: 0` kalır); `getDevam(id)` yarım kalanı ya da `null` verir.
+  Oyundaki kullanımı `docs/OYUN-AKISI.md`, "Kaldığı yerden devam". Raporda ve CSV'de yoktur. Alanı olmayan eski kayıt boş alır.
 - Kayıt önce tarayıcıda tutulur; sitede veritabanıyla eşitlenir (`docs/ORTAK-KAYIT.md`).
 
 **Tema değişikliğinin etkisi:** kayıt bölüm id'siyle tutulur; bir bölümün teması değişince eski yıldız o id'de kalır.

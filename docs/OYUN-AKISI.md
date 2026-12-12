@@ -5,12 +5,13 @@ Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-
 ## Durumlar
 
 `boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `news`, `speech`, `talk`, `feedback`, `levelEnd`, `gameOver`;
-Dolabım (4. sınıf): `dolap`; Kelime Canavarı (4. sınıf): `fightSelect`, `fightIntro`, `fight`, `fightEnd` (`docs/KELIME-CANAVARI.md`). Duraklatınca `pausedFrom` nereye dönüleceğini tutar.
+Yarım kalan bölüm sorusu (4. sınıf): `devamSor`; Dolabım (4. sınıf): `dolap`; Kelime Canavarı (4. sınıf): `fightSelect`, `fightIntro`, `fight`, `fightEnd` (`docs/KELIME-CANAVARI.md`). Duraklatınca `pausedFrom` nereye dönüleceğini tutar.
 Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
 
 ```
 menu -> login -> map (öğrenci) | report (öğretmen)      menu <-> settings
 map <-> dolap (Dolabım, yalnız 4. sınıf)
+map -> devamSor -> startLevel     // yarım kalan bölüm, yalnız 4. sınıf
 map -> startLevel -> playing <-> paused      playing <-> teacher (ipucu kartı)
 startLevel -> news (yenilikler kartı, görülmemiş yenilik varsa) -> playing
 playing -> speech (telaffuz) -> talk (konuşma) -> playing (okul açık)     // yalnız 4. sınıf
@@ -40,6 +41,21 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
   `onNext` de kilidi yeniden denetler ve kilitliyse haritaya döner.
 - Bölümün kendi id'si kayıtta (`stars`, `best`, `falls`, `say`, `konus`), yanlış kelimede (`yanlis.lv`) ve öneride (`Bulut.feedback`)
   kullanılır; zor bölüm orada 21-25 olarak görünür.
+
+## Kaldığı yerden devam (yalnız 4. sınıf)
+
+- Aşama bitince (`phaseDone`, üçüncüden sonra `openFlag`; `devamYaz`) bölümün yarım kaydı yazılır ve eşitlenir: kayıtta `devam`
+  (`docs/ICERIK-VE-KAYIT.md`). Haritaya dönmek, çıkış, sekmeyi kapatmak, günlük sürenin dolması ve oyunun bitmesi kaydı silmez.
+  Aşama içindeki ilerleme saklanmaz: öğrenci o aşamanın başından sürdürür.
+- Kaydı siler: bölümü bitirmek (`winLevel`) ve bölümü baştan başlatmak (`startLevel` ikinci değişkensiz; duraklattaki "Yeniden başla" da).
+- Haritada kartın İngilizce adının yerinde "▶ 2. aşama", "▶ 3. aşama", "▶ Telaffuz" (telaffuz kapalıysa "▶ Okul") yazar. Karta basınca ya da
+  bölüm sonundan "Sonraki" ile gelince `openDevam` sorar: Devam et / Baştan başla / Harita (P ya da Esc de harita).
+- Oyun bittiyse ve kayıt varsa ana düğme "▶ 2. aşamadan devam et", yanında "↻ Baştan" olur.
+- Devam (`devamKur`): biten aşamaların kapıları açık, oyuncu son kapının sağında, can tam. Puan ve **yanlış sayısı taşınır** (yarıda bırakmak
+  yıldızı kurtarmaz; `markWrong` sayıyı hemen yazar). Süre, aşama bittiğinde kalan süredir ama en az kalan aşama başına bölüm süresinin 1/3'üdür.
+  Geride kalan yıldızlar, bonus soruları ve sarmaşık kapalıdır (puan iki kez toplanmaz); yakındaki canavarlar kaldırılır.
+  Üç aşama bitmişse telaffuzdan başlar.
+- Oyun bitince yazılan yanlışlar (`run.raporlu`, kayıtta `r`) sonraki `recordAttempt`'te yeniden sayılmaz.
 
 ## Giriş
 
@@ -85,7 +101,7 @@ Tema bul, `World.fromLevel`, `checkWorld`, balonları `level.regions` ile `phase
 `run` alanları: `index`, `level`, `theme`, `color`, `world`, `phases`, `phase`, `phaseBubbles`, `assign`;
 aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sentences`, `sIndex`, `built`;
 `learned`, `lives`, `score`, `errors`, `timeLimit`, `timeLeft`, `hintTimer`, `hintText`, `noticeTimer`, `noticeText`,
-`allFound`, `resolved`, `wrongLock`, `falls` (çukura düşme), `wrongWords` (bu denemede yanlış yapılan `en`), `yardim` (hayvanın yardımı).
+`allFound`, `resolved`, `wrongLock`, `falls` (çukura düşme), `geride` (önceden bitmiş aşama), `raporlu`, `devamVar` (kaldığı yerden devam), `wrongWords` (bu denemede yanlış yapılan `en`), `yardim` (hayvanın yardımı).
 
 ## Üç aşama (`setupPhase`, `handleBubble`)
 
@@ -97,6 +113,22 @@ aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sent
 
 - `distractors` alanı okunmaz; aşama 1'de çeldirici sayısını haritadaki balon sayısı belirler.
 - `mixed` yalnız aşama 1'i etkiler: her soruda yön rastgele seçilir, `refreshBubbleTexts` metinleri çevirir.
+- **Soru türleri (4. sınıf, `level.turler`; `turSec`):** aşama 1'de her sorunun türü `run.dir`'dir. `mixed` 4. sınıfta okunmaz.
+
+  | Tür | Hedef kutusu | Balonlar | Koşul (`turUygun`) |
+  |---|---|---|---|
+  | `tr2en` | Türkçe kelime | İngilizce | - |
+  | `en2tr` | İngilizce kelime | Türkçe | - |
+  | `resim` | "Resimdeki ne?" ve büyük emoji | İngilizce | emoji var, `resimYok` değil, kalan balonlarda aynı emojili başka kelime yok |
+  | `dinle` | "Dinle ve bul", kelime yazmaz | İngilizce | `Sound.canSpeak()` |
+
+  En az sorulmuş uygun tür seçilir; başka seçenek varsa tür art arda gelmez. Temada varsa hedeflerin en az ikisi resimlidir (`resimOne`).
+  Dinle sorusu oyun sürerken okunur (`updateDinle`; kart açıkken değil), kutuya dokununca yinelenir; doğru cevaptan hemen sonra geliyorsa
+  cevap ve yeni soru art arda okunur. Ses kapanırsa soru `tr2en`'e döner. Kutu cevabı ya da Türkçesini yazmamalıdır.
+- **Harfleri topla (4. sınıf, `level.harfCount`; `harfSorulari`):** Cümle Kurma'nın başında 3-6 harfli kelimelerin harfleri sırayla toplanır.
+  `run.sentences` içinde `{ harf: true, tokens: harfler, word }` olarak durur; balon yerleşimi cümleyle aynıdır. Çeldirici harf sayısı
+  `buildDistractors` + 1 (balon yeterse). Yinelenen harfin hangi balonu seçilse olur. Puan ve seri kelime bitince **bir kez** sayılır; yanlış harf
+  öbür yanlışlar gibidir (can, `errors`, `noteWord`). HUD'da aşama adı "Harfleri Topla", sayaç "Kelime 1/1".
 - Aşama 2'de cevabı temanın `en` değerleriyle birebir eşleşmeyen soru elenir.
 - Aşama 3'te `parseSentence` sondaki noktalama işaretini ayırır, tekrarlı kelimesi olan cümleyi eler. En az 2 kelime,
   en çok (bölge balon sayısı - `buildDistractors`). Her cümlede `setupSentence` balonları yeniden dağıtır.
@@ -194,7 +226,7 @@ sahne bitince ve `startLevel`'da geri açılır.
 
 ## Ekranlar ve HUD
 
-- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, settings, pause, levelend, gameover, teacher, speech, talk, feedback, fightsel, fightintro, dolap.
+- Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, devam, settings, pause, levelend, gameover, teacher, speech, talk, feedback, fightsel, fightintro, dolap.
   `UI.showScreen(null)` hepsini kapatır.
 - `pushHUD` oyun sürerken her adımda `UI.updateHUD` çağırır. Hedef şeridi önceliği: okula gir > ipucu > bildirim > soru.
 - Can: `LIVES`; 4. sınıfta `LIVES_MID_FROM`. bölümden `LIVES_MID`, `LIVES_LATE_FROM`. bölümden `LIVES_LATE` (`level.lives`, `buildLevels4`); Müzeyyen Hoca girişinde `HOCA_LIVES` (`lives0(level)`). Kelime Canavarı dövüşü `FIGHT_LIVES`. Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).

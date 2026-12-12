@@ -22,7 +22,8 @@
     feedback: 'screen-feedback',
     fightsel: 'screen-fightsel',
     fightintro: 'screen-fightintro',
-    dolap: 'screen-dolap'
+    dolap: 'screen-dolap',
+    devam: 'screen-devam'
   };
   var lastReport = null; // CSV için son rapor verisi: [{ grade, label, levels, rows }]
   var lastFeedback = []; // raporun öneriler sekmesi: [{ date, name, grade, level, text }]
@@ -262,6 +263,10 @@
     bind('end-map', 'onToMap');
     bind('over-retry', 'onRetry');
     bind('over-map', 'onToMap');
+    bind('over-bastan', 'onBastan');
+    bind('devam-et', 'onDevam');
+    bind('devam-bastan', 'onDevamBastan');
+    bind('devam-map', 'onToMap');
     bind('btn-pause', 'onPause');
 
     var s = $('set-sound');
@@ -667,6 +672,7 @@
 
   // note: kullanıcı adının yanında kısa bilgi (ör. bugün kalan süre); opts.fight: Kelime Canavarı butonu;
   // opts.dolap: { acik, toplam } "Dolabım" butonu (4. sınıf); yoksa gizli
+  // opts.devam: { bölüm id: "2. aşama" } yarım kalan bölümün rozeti
   function showMap(save, userName, gradeLabel, note, opts) {
     save = save || {};
     var fr = $('map-fight-row');
@@ -687,7 +693,7 @@
     if (grid) {
       grid.innerHTML = '';
       var levels = window.LEVELS || [];
-      var starsMap = save.stars || {};
+      var starsMap = save.stars || {}, yarim = (opts && opts.devam) || {};
       var totalStars = 0;
       for (var i = 0; i < levels.length; i++) {
         var lv = levels[i];
@@ -705,11 +711,12 @@
           card.disabled = true;
           card.setAttribute('aria-disabled', 'true');
         }
-        card.setAttribute('aria-label', 'Bölüm ' + levelLabel(lv) + ': ' + (lv.name || '') + (locked ? ' (kilitli)' : ', ' + stars + ' yıldız'));
+        card.setAttribute('aria-label', 'Bölüm ' + levelLabel(lv) + ': ' + (lv.name || '') + (locked ? ' (kilitli)' : ', ' + stars + ' yıldız' + (yarim[lv.id] ? ', yarım kaldı: ' + yarim[lv.id] : '')));
 
         card.appendChild(el('span', 'lc-num', lv.hard ? '⭐' : lv.id)); // zor bölüm: numara yerine yıldız rozeti
         card.appendChild(el('span', 'lc-name', lv.name || theme.title || ('Bölüm ' + lv.id)));
-        card.appendChild(el('span', 'lc-en', theme.titleEn || ''));
+        if (!locked && yarim[lv.id]) card.appendChild(el('span', 'lc-devam', '▶ ' + yarim[lv.id])); // yarım kaldı: İngilizce adın yerine
+        else card.appendChild(el('span', 'lc-en', theme.titleEn || ''));
         if (locked) {
           card.appendChild(el('span', 'lc-lock', '🔒'));
         } else {
@@ -824,7 +831,7 @@
     if (!box) return;
     hudTarget = t || null;
     box.innerHTML = '';
-    box.classList.remove('hint', 'flag', 'ask', 'pop', 'long', 'xlong', 'speakable');
+    box.classList.remove('hint', 'flag', 'ask', 'pop', 'long', 'xlong', 'speakable', 'resim');
     box.removeAttribute('title');
     if (!t) return;
     box.classList.add(t.kind || 'ask');
@@ -834,7 +841,8 @@
     if (t.kind === 'ask') {
       if (t.label) box.appendChild(el('span', 't-label', t.label));
       if (t.emoji) box.appendChild(el('span', 't-emoji', t.emoji));
-      box.appendChild(el('span', 't-word', t.word || ''));
+      if (t.resim) box.classList.add('resim'); // yalnız büyük emoji
+      if (t.word) box.appendChild(el('span', 't-word', t.word));
       if (t.sub) box.appendChild(el('span', 't-sub', t.sub));
       if (t.say && window.Sound && typeof window.Sound.canSpeak === 'function' && window.Sound.canSpeak()) {
         box.classList.add('speakable');
@@ -1363,8 +1371,22 @@
     showScreen('levelend');
   }
 
+  // ---------- Kaldığı yerden devam (4. sınıf) ----------
+  // d: { ad: bölüm adı, dan: "2. aşamadan", yanlis, color }
+  function showDevam(d) {
+    setPlaying(false);
+    showHUD(false);
+    var b = $('devam-et'), t = $('devam-text'), p = document.querySelector('#screen-devam .panel');
+    if ($('devam-title')) $('devam-title').textContent = d.ad || '';
+    if (b) b.textContent = '▶ ' + d.dan + ' devam et';
+    if (t) t.textContent = 'Bu bölüm yarım kalmıştı. Canların tam olarak devam edebilirsin.' +
+      (d.yanlis ? ' Önceki yanlışların (' + d.yanlis + ') yıldıza sayılır.' : '');
+    if (p) p.style.borderColor = d.color || '';
+    showScreen('devam');
+  }
+
   // ---------- Oyun bitti ----------
-  // d: { reason: "lives" | "time" | "fight" | "sokak", color }
+  // d: { reason: "lives" | "time" | "fight" | "sokak", color, devam?: "2. aşamadan" }
   function showGameOver(d) {
     d = d || {};
     setPlaying(false);
@@ -1381,6 +1403,9 @@
         ? 'Sorun değil! Kelimeleri artık daha iyi tanıyorsun. Bir daha denersen daha hızlı olacaksın.'
         : 'Hata yapmak öğrenmenin bir parçası. Doğru cevapları gördün, şimdi tekrar dene. Başarabilirsin!';
     }
+    if ($('over-retry')) $('over-retry').textContent = d.devam ? '▶ ' + d.devam + ' devam et' : '↻ Tekrar dene';
+    if ($('over-bastan')) $('over-bastan').classList.toggle('hidden', !d.devam);
+    if (text && d.devam) text.textContent += ' Canların tam olarak, kaldığın yerden sürdürebilirsin.';
     var panel = document.querySelector('#screen-gameover .panel');
     if (panel && d.color) panel.style.borderColor = d.color;
     showScreen('gameover');
@@ -1389,6 +1414,7 @@
   window.UI = {
     init: init,
     showScreen: showScreen,
+    showDevam: showDevam,
     showMenu: showMenu,
     showNews: showNews,
     showMap: showMap,

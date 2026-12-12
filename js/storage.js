@@ -144,6 +144,22 @@
       return SaveData.save(d);
     },
 
+    // Yarım kalan bölüm (4. sınıf): { p: biten aşama 1-3, e: yanlış, r: rapora yazılmış yanlış, s: puan, z: kalan saniye }.
+    // Verilmeyen alan eskisinden kalır. null siler (p: 0 yazılır ki öteki cihazdaki eski kayıt geri gelmesin).
+    setDevam: function (levelId, veri) {
+      var d = SaveData.load(), k = String(toInt(levelId, 0)), e = d.devam[k], y = {};
+      if (!veri && (!e || !e.p)) return d;
+      ["p", "e", "r", "s", "z"].forEach(function (a) { y[a] = !veri ? 0 : veri[a] != null ? veri[a] : e ? e[a] : 0; });
+      y.t = B.nextDolapT(e ? e.t : null, Date.now());
+      d.devam[k] = y;
+      return SaveData.save(d);
+    },
+    // Bölümün yarım kalan kaydı ya da null
+    getDevam: function (levelId) {
+      var e = SaveData.load().devam[String(toInt(levelId, 0))];
+      return e && e.p ? e : null;
+    },
+
     // Her bölüm denemesinin sonunda (kazansa da kaybetse de) çağrılır
     // falls: bu denemede çukura düşme sayısı (bölüm başına, cihaz sayacına eklenir)
     recordAttempt: function (levelId, won, mistakes, falls) {

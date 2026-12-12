@@ -273,6 +273,9 @@
       lv.buildCount = Math.round(lerp(1, 3, x, 2));
       lv.buildDistractors = Math.round(lerp(0, 2, x, 2));
       lv.mixed = p >= 13; // 10. bölümden başlayarak (eski kural: id >= 10)
+      // Soru türleri (js/game.js turSec) ve Harfleri topla kelimesi
+      lv.turler = ["tr2en", "resim"].concat(p >= 1 ? ["dinle"] : [], p >= 13 ? ["en2tr"] : []);
+      lv.harfCount = p < 2 ? 0 : p < 14 ? 1 : 2;
       lv.speechCount = Math.min(10, p + 2);
       lv.talkCount = p < 7 ? 1 : (p < 14 ? 2 : 3);
     }

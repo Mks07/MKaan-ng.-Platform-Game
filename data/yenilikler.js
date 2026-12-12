@@ -4,6 +4,8 @@
 // sinif: isteğe bağlı, ör. [4]; yoksa iki sınıfa da gösterilir.
 // Ayrıntı: docs/OYUN-AKISI.md ("Yenilikler kutusu").
 window.YENILIKLER = [
+  { id: 18, tarih: "2026-12-12", sinif: [4], metin: "▶ Bölümü yarıda bırakırsan üzülme: bitirdiğin aşamadan sonra kaldığın yerden devam edersin." },
+  { id: 17, tarih: "2026-12-12", sinif: [4], metin: "🔊 Yeni sorular geldi: dinle ve bul, resme bak, harfleri topla!" },
   { id: 16, tarih: "2026-12-12", sinif: [4], metin: "🥋 Sokak Kahramanı geldi! İngilizce cümleyi dinle, doğru kişiyi bul, marketten yiyecek al ve patronu yen." },
   { id: 15, tarih: "2026-12-12", sinif: [4], metin: "👊 Kelime Canavarı artık 10 seviye! Yeşil kelimeleri doğru sırayla topla, kırmızılardan kaç; her seviyede yeni bir yer seni bekliyor." },
   { id: 14, tarih: "2026-12-12", sinif: [4], metin: "🎒 Dolabım açıldı! Yıldız topla, şapka, pelerin ve evcil hayvan kazan; hayvanın takılınca sana doğru balonu gösterir." },

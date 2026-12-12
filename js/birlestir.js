@@ -3,6 +3,7 @@
 // büyük epoch'lu kayıt küçüğü tümüyle geçersiz kılar.
 // Sayaçlar cihaz başına tutulur (dev); aynı kayıt iki kez gelse de sayı şişmez.
 // Yanlış kelimeler (yanlis) kelime başına birleşir: tekrar durumu sonraki tarihli kayıttan gelir.
+// Yarım kalan bölüm (devam) bölüm başına birleşir: sonraki tarihli olan kalır; p 0 "silindi" demektir.
 // Dolap seçimi (dolap) bütün alınır: son değiştirilen seçim kalır, yuvalar karışmaz.
 (function (root, factory) {
   "use strict";
@@ -157,6 +158,30 @@
     return new Date(Math.min(n, DOLAP_SON - 1)).toISOString();
   }
 
+  // Yarım kalan bölüm (4. sınıf): { "<bölüm>": { p: biten aşama 1-3 | 0 silindi, e: yanlış, r: rapora yazılmış yanlış,
+  // s: puan, z: kalan saniye, t: ISO } }. Tarih nextDolapT ile üretilir.
+  function devam(src) {
+    var out = {};
+    if (!src || typeof src !== "object" || Array.isArray(src)) return out;
+    Object.keys(src).forEach(function (k) {
+      var v = src[k], t = v && typeof v === "object" ? dolapT(v.t) : null;
+      if (!t || !/^\d{1,2}$/.test(k) || +k < 1 || +k > MAX_LEVEL) return;
+      var p = toInt(v.p, 0, 3), e = p ? toInt(v.e, 0, 9999) : 0;
+      out[+k] = { p: p, e: e, r: p ? toInt(v.r, 0, e) : 0, s: p ? toInt(v.s, 0, MAX_SCORE) : 0, z: p ? toInt(v.z, 0, MAX_DAY) : 0, t: t };
+    });
+    return out;
+  }
+  // Bölüm başına sonraki t; eşitse JSON'u büyük olan (sonuç sıradan bağımsız)
+  function mergeDevam(a, b) {
+    var out = {}, k;
+    for (k in a) if (own(a, k)) out[k] = a[k];
+    for (k in b) if (own(b, k)) {
+      var x = out[k], y = b[k];
+      if (!x || y.t > x.t || (y.t === x.t && JSON.stringify(y) > JSON.stringify(x))) out[k] = y;
+    }
+    return out;
+  }
+
   function counters(c) {
     c = c || {};
     return {
@@ -195,6 +220,7 @@
       epoch: 0,                                  // her sıfırlamada artar
       gun: { tarih: null, dev: {} },             // günlük oyun süresi (cihaz -> saniye)
       dolap: { s: {}, t: null },                 // takılan kıyafet ve hayvan (yuva -> eşya)
+      devam: {},                                 // yarım kalan bölüm: bölüm -> { p, e, r, s, z, t }
       dev: {}                                    // cihaz -> { plays, wins, mistakes, tries, falls }
     };
   }
@@ -216,6 +242,7 @@
     d.gun = day(obj.gun);
     d.yanlis = words(obj.yanlis);
     d.dolap = dolap(obj.dolap);
+    d.devam = devam(obj.devam);
     if (obj.dev && typeof obj.dev === "object") {
       Object.keys(obj.dev).filter(function (id) { return /^[a-z0-9]{1,16}$/.test(id); }).slice(0, MAX_DEV)
         .forEach(function (id) { d.dev[id] = counters(obj.dev[id]); });
@@ -243,6 +270,7 @@
     d.gun = mergeDay(a.gun, b.gun);
     d.yanlis = mergeWords(a.yanlis, b.yanlis);
     d.dolap = mergeDolap(a.dolap, b.dolap);
+    d.devam = mergeDevam(a.devam, b.devam);
     [a, b].forEach(function (src) {
       Object.keys(src.dev).forEach(function (id) {
         var x = d.dev[id], y = src.dev[id];

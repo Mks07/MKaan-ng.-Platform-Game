@@ -378,12 +378,24 @@
     </section>
 
     <!-- Oyun bitti -->
+    <section id="screen-devam" class="screen hidden">
+      <div class="panel" role="dialog" aria-labelledby="devam-title">
+        <h2 id="devam-title" class="panel-title"></h2>
+        <p id="devam-text" class="over-text"></p>
+        <div class="btn-row">
+          <button id="devam-et" class="btn btn-big btn-green" type="button">▶ Devam et</button>
+          <button id="devam-bastan" class="btn btn-orange" type="button">↻ Baştan başla</button>
+          <button id="devam-map" class="btn btn-blue" type="button">🗺 Harita</button>
+        </div>
+      </div>
+    </section>
     <section id="screen-gameover" class="screen hidden">
       <div class="panel">
         <h2 id="over-title" class="panel-title">Az kaldı!</h2>
         <p id="over-text" class="over-text"></p>
         <div class="btn-row">
           <button id="over-retry" class="btn btn-big btn-green" type="button">↻ Tekrar dene</button>
+          <button id="over-bastan" class="btn btn-orange hidden" type="button">↻ Baştan</button>
           <button id="over-map" class="btn btn-blue" type="button">🗺 Harita</button>
         </div>
       </div>

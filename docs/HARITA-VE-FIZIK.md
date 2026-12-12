@@ -100,6 +100,7 @@ LEVELS haritadaki sıradadır: 1, 2, Z1, 3, 4, Z2, 5, 6, Z3, 7, 8, Z4, 9, 10, Z5
 | `hard`, `after`, `unlockTo` | yok; ünite 1-5'in 2. bölümünde `unlockTo: null` | `true`, 2k, 2k + 1 |
 | `speechCount` | `min(10, p + 2)` (telaffuz kelimesi) | aynı |
 | `talkCount` | p < 7: 1; p < 14: 2; sonra 3 (konuşma sorusu) | aynı |
+| `turler`, `harfCount` | soru türleri ve harf toplama kelimesi (`docs/ICERIK-VE-KAYIT.md`) | aynı |
 
 Kilit kuralı: `docs/OYUN-AKISI.md`, "Harita ve kilit".
 

@@ -87,7 +87,13 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   başka öğrenciye ve daha yeni yenilikte yine açılır, `sinif` süzgeci. `step` açık kartı kapatır. Görüntü: `shot-1-news`.
 - `readTests`: okuma desteği (`okuma destegi` satırı), sahte `speechSynthesis` ile (`fakeSpeech`, okunanlar `metin@hız`, `endSpeech` bitirir):
   telaffuz öncesi normal + yavaş, okurken mikrofon açılmaz, 🔊 / 🐢 düğmeleri, HUD hedef kutusuna tıklama, ses kapalı ve speechSynthesis yokken sessizlik.
+- `devamTests` (uydurma ad): `devam` kayıt, rozet, soru kartı, devam (kapı, can, süre, puan, yanlış, geride kalanlar), oyun bitti; `devam sonu` telaffuz,
+  telaffuzsuz okul, bitirme ve baştan başlama siler, çıkış korur, 5. sınıfta yok; `devam birlestir`; `devam sunucu` (gerçek `api/kayit.js`).
+  Beklenen satırlar `degerlendir.pl`de tam metindir. Görüntü: `shot4-3-devam` (soru kartı), `shot4-1-devambitti`, `shot4-1-map` (rozet).
 - `cumleYeriTest` (`cumle yeri`): uygun yer yokken balonlar haritadaki yerinde, üst üste gelen 0.
+- `soruTurleriTests`: `soru turleri` 25 bölüm x 3 tur: izinli tür, balon dili, resim koşulu, kutunun cevabı göstermemesi, harf sayısı;
+  `dinle sorusu` (sahte ses): okuma, dokununca yineleme, cevapla art arda, ses kapanınca yazılıya dönüş; `harf topla`: yinelenen harf, puan ve seri bir kez,
+  yanlış harf. Görüntü: `shot4-N-resim`, `shot4-N-dinle` (N en az 2), `shot4-N-harf` (N en az 3; N haritadaki sıra).
 - `sokakTests`: Sokak Kahramanı. `tur=ok/40` 20 kurulumda hedef tek ve renkli turlarda aynı eşyadan iki; `yanlis1/2=can/hata`; `saldiri=yerde/zıplarken` kaybedilen can.
   `hamle=` patronun saldırılarında giden can: dalga (duran, zıplayan), uçuş (duran, kaçan), nota (duran, zıplayan). `sokak oyuncu` basit oyuncunun süresi ve kaybı.
   Görüntü: `shot4-N-sokak` (N. tur), `sokakyanlis`, `sokakintro`, `sokakbaslik` (N. kısım), `sokakpark` (N. tur), `sokakmarket` (2: yanlış), `sokakpatron` (1-6).
@@ -130,6 +136,6 @@ gerçek dokunmatik (yalnız `btn-jump` sahte olaylarla), mobil yerleşim, kıyaf
 ## Tuzaklar
 
 - `index.html` içindeki `<head>`, `<script src="js/bulut.js"></script>` ya da `<script src="js/game.js"></script>` yazımı değişirse düzenek bozulur.
-- 4. sınıf turlarında önceki testten giriş yapmış öğrenci vardır; uzun oynatma günlük süreyi doldurursa çıkışa düşer ve sonraki testler bozulur (`oynaHayvan` süreyi geri alır).
+- 4. sınıf turlarında önceki testten giriş yapmış öğrenci vardır; uzun oynatma günlük süreyi doldurursa çıkışa düşer ve sonraki testler bozulur (`playLevel` süreyi geri alır).
   `dolapTests` bu yüzden zincirin sonundadır: çıkış yapar ve dövüş ekranının kartlarını DOM'da bırakır.
 - 27 satır ve 12 gök satırı (+ `lv.vine.extra`) `test.js`'te elle yazılıdır; `SKY_ROWS` değişirse güncelle.

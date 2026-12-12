@@ -4,7 +4,8 @@
 //  https://mufredat.meb.gov.tr/ (İngilizce 2-8)   https://tegm.meb.gov.tr/dosya/2026-2027cerceveplan.zip
 // Ünite adları (titleEn) ve sırası resmîdir; Türkçe başlıklar ve ipuçları bizimdir.
 // Kelimeler programın ünite listesinden; sayıyı 20'ye tamamlayanlar ünitenin dil örneklerinden ve bağlamından.
-// tips: Müzeyyen Hoca'nın ünite bilgileri; ceviri: İngilizce cümlenin Türkçesi, tr: açıklama. Öbür kurallar words.js ile aynıdır (data/CLAUDE.md).
+// tips: Müzeyyen Hoca'nın ünite bilgileri; ceviri: İngilizce cümlenin Türkçesi, tr: açıklama. resimYok: emojisi resim sorusunda tek başına
+// anlaşılmayan ya da ünitedeki başka kelimeyle karışan kelime. Öbür kurallar words.js ile aynıdır (data/CLAUDE.md).
 
 window.THEMES_4 = [
   { id: "g4rules", title: "Sınıf Kuralları", titleEn: "Classroom Rules", color: "#2F6FD6",
@@ -57,7 +58,7 @@ window.THEMES_4 = [
       { en: "south", tr: "güney" },
       { en: "east", tr: "doğu" },
       { en: "west", tr: "batı" },
-      { en: "country", tr: "ülke", emoji: "🌍" },
+      { en: "country", tr: "ülke", emoji: "🌍", resimYok: true },
       { en: "city", tr: "şehir" }
     ],
     tips: [
@@ -111,13 +112,13 @@ window.THEMES_4 = [
       { en: "football", tr: "futbol", emoji: "⚽" },
       { en: "marbles", tr: "misket" },
       { en: "comics", tr: "çizgi roman" },
-      { en: "cartoons", tr: "çizgi filmler", emoji: "📺" },
+      { en: "cartoons", tr: "çizgi filmler", emoji: "📺", resimYok: true },
       { en: "kite", tr: "uçurtma" },
       { en: "coloring", tr: "boyama" },
       { en: "learning", tr: "öğrenme" },
-      { en: "watching", tr: "izleme", emoji: "👀" },
-      { en: "slowly", tr: "yavaşça", emoji: "🐢" },
-      { en: "again", tr: "tekrar", emoji: "🔁" },
+      { en: "watching", tr: "izleme", emoji: "👀", resimYok: true },
+      { en: "slowly", tr: "yavaşça", emoji: "🐢", resimYok: true },
+      { en: "again", tr: "tekrar", emoji: "🔁", resimYok: true },
       { en: "free time", tr: "boş zaman" }
     ],
     tips: [
@@ -133,8 +134,8 @@ window.THEMES_4 = [
       { en: "get dressed", tr: "giyinmek", emoji: "👕" },
       { en: "wash", tr: "yıkamak" },
       { en: "breakfast", tr: "kahvaltı", emoji: "🍳" },
-      { en: "lunch", tr: "öğle yemeği", emoji: "🥪" },
-      { en: "dinner", tr: "akşam yemeği", emoji: "🍽️" },
+      { en: "lunch", tr: "öğle yemeği", emoji: "🥪", resimYok: true },
+      { en: "dinner", tr: "akşam yemeği", emoji: "🍽️", resimYok: true },
       { en: "homework", tr: "ödev", emoji: "📝" },
       { en: "shower", tr: "duş", emoji: "🚿" },
       { en: "shopping", tr: "alışveriş", emoji: "🛒" },
@@ -142,7 +143,7 @@ window.THEMES_4 = [
       { en: "go to bed", tr: "yatmak", emoji: "🛏️" },
       { en: "meet", tr: "buluşmak" },
       { en: "morning", tr: "sabah", emoji: "🌅" },
-      { en: "noon", tr: "öğle", emoji: "🕛" },
+      { en: "noon", tr: "öğle", emoji: "🕛", resimYok: true },
       { en: "afternoon", tr: "öğleden sonra" },
       { en: "night", tr: "gece", emoji: "🌙" },
       { en: "Sunday", tr: "pazar" },
@@ -163,13 +164,13 @@ window.THEMES_4 = [
       { en: "brush", tr: "fırça" },
       { en: "cup", tr: "fincan", emoji: "☕" },
       { en: "cut", tr: "kesmek", emoji: "✂️" },
-      { en: "experiment", tr: "deney", emoji: "🧪" },
+      { en: "experiment", tr: "deney", emoji: "🧪", resimYok: true },
       { en: "fold", tr: "katlamak" },
       { en: "freeze", tr: "donmak", emoji: "🧊" },
       { en: "melt", tr: "erimek" },
       { en: "mix", tr: "karıştırmak" },
       { en: "plant", tr: "bitki", emoji: "🌱" },
-      { en: "science", tr: "bilim", emoji: "🔬" },
+      { en: "science", tr: "bilim", emoji: "🔬", resimYok: true },
       { en: "scientist", tr: "bilim insanı" },
       { en: "shake", tr: "sallamak" },
       { en: "water", tr: "su", emoji: "💧" },
@@ -189,9 +190,9 @@ window.THEMES_4 = [
 
   { id: "g4jobs", title: "Meslekler", titleEn: "Jobs", color: "#C0392B",
     words: [
-      { en: "actor", tr: "erkek oyuncu", emoji: "🎭" },
-      { en: "actress", tr: "kadın oyuncu", emoji: "🎬" },
-      { en: "businessman", tr: "iş adamı", emoji: "💼" },
+      { en: "actor", tr: "erkek oyuncu", emoji: "🎭", resimYok: true },
+      { en: "actress", tr: "kadın oyuncu", emoji: "🎬", resimYok: true },
+      { en: "businessman", tr: "iş adamı", emoji: "💼", resimYok: true },
       { en: "chef", tr: "aşçı" },
       { en: "dancer", tr: "dansçı", emoji: "💃" },
       { en: "doctor", tr: "doktor" },

@@ -220,6 +220,13 @@ canavardan kaçarken ya da engelden atlarken yanlışlıkla can gitmez. İlk iki
 seferde ekranda "Kelimeye vurmak için altında dur, sonra zıpla!" yazar.
 Boşluk doldurma ve cümle kurma içerikleri data/sentences.js dosyasındadır.
 
+Kaldığı yerden devam (4. sınıf): Öğrenci bir aşamayı bitirince kaydedilir.
+Bölümden çıkarsa, günlük süresi dolarsa ya da canı biterse o bölüme girince
+"Devam et" ya da "Baştan başla" seçebilir; haritadaki kartta "▶ 2. aşama" gibi
+yazar. Devam edince canı tam olur, puanı ve önceki yanlışları sayılmaya devam
+eder (yıldız için). Aşamanın ortasında çıkan o aşamanın başından sürdürür.
+İnternetteki oyunda öteki cihazdan da devam edilebilir.
+
 Tuğlalar ve gökyüzü: Tuğlalara alttan kafayla vurulunca kırılır. Ahşap
 bulutlara basarak gökyüzüne çıkılabilir; bulutlar kırılmaz ve alttan içinden
 geçilir. Gökyüzüne çıkmak zorunlu değildir. Bütün tuğlalar kırılsa bile bölüm
@@ -240,6 +247,13 @@ Aşamalarda:
   Öğrenci, bu kelimenin İngilizcesini (apple) taşıyan balona altından zıplar.
 - İleri bölümlerde soru ters yönde de gelebilir:
   "Find: apple → Türkçesi?" Bu durumda balonlarda Türkçe kelimeler yazar.
+- 4. sınıfta üç soru türü daha vardır:
+  "Resimdeki ne?" : Yalnız resim görünür, öğrenci İngilizcesini seçer.
+  "Dinle ve bul"  : Kelime yalnız sesli okunur (2. bölümden başlayarak). Kutuya
+                    dokununca yeniden okunur. Ses kapalıysa bu soru gelmez.
+  "Harfleri topla": 3. aşamanın başında kelimenin harfleri sırayla toplanır
+                    (ünite 1 Zor bölümünden başlayarak 1, ileride 2 kelime).
+                    Puan kelime bitince verilir; yanlış harf 1 can götürür.
 - Doğru balonda kelime ya da cümle sesli okunur ve puan kazanılır.
 - Üstteki soru kutusunda 🔊 varsa kutuya dokununca soru sesli okunur (cevabı
   söylemez: "Bul" sorularında Türkçe kelime, cümle kurmada Türkçesi okunur).
