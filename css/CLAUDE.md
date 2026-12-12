@@ -45,6 +45,9 @@ Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`
 - Konuşma kartı (`#screen-talk`) kendi kuralları dışında `.panel-teacher` ile telaffuzun `.speech-msg`, `.speech-offer`, `.speech-note`
   kurallarını kullanır; telaffuz stillerini değiştirmek konuşmayı da değiştirir. Canavarın yüz ifadesi `.talk-monster.mood-*` sınıfıyla
   (SVG içinde `.tm-mouth`, `.tm-brow` gizle/göster); telefon boyutu dosya sonunda `h-520` ve `w-600` kurallarıyla.
+- `.panel-end` dikey flex: yer yetmezse yalnız `.end-words` daralır, düğmeler hep görünür. Panele yeni öğe eklersen 740x360 ve 640x320'de bak.
+- Kutlama (`#screen-levelend.fx`, 4. sınıf): temel kural animasyonun son halidir, `@keyframes` yalnız başlangıcı verir; `.fx-skip` animasyonları keser.
+  `.end-fx` (havai fişek tuvali) panelin üstündedir, `pointer-events: none` kalmalıdır (`docs/EFEKTLER.md`).
 - Sayfa genelinde metin seçimi ve `touch-action` kapalıdır; `.screen` kaydırma için `touch-action: pan-y` verir.
 
 ## Denetim

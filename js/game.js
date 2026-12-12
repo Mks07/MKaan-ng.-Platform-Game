@@ -608,6 +608,7 @@
       run.bonusPoints += pts;
       run.world.addPopup(b.cx, b.cy - 30, '+' + pts);
       try { b.markCorrect(); } catch (e) { err('bubble.markCorrect() hata verdi.', e); }
+      if (window.Efekt && window.Efekt.dogru) window.Efekt.dogru(run.world, b.cx, b.cy, 0); // yalnız küçük konfeti
       S('correct');
       S('speak', q.word.en, 'en-US');
       run.learned.push(q.word);
@@ -655,6 +656,7 @@
       v.right++;
       run.world.addPopup(b.cx, b.cy - 30, '+' + pts);
       try { b.markCorrect(); } catch (e) { err('bubble.markCorrect() hata verdi.', e); }
+      if (window.Efekt && window.Efekt.dogru) window.Efekt.dogru(run.world, b.cx, b.cy, 0); // yalnız küçük konfeti
       S('correct');
       S('speak', w.en, 'en-US');
       run.learned.push(w);
@@ -1478,6 +1480,8 @@
     S('correct');
     run.score += C.POINTS_CORRECT || 100;
     run.hintTimer = 0;
+    var n = (run.streak || 0) + 1; // bu doğruyla art arda doğru sayısı (streakLife sıfırlamadan önce)
+    if (window.Efekt && window.Efekt.dogru) window.Efekt.dogru(run.world, b.cx, b.cy, n);
     streakLife();
   }
 
@@ -1498,6 +1502,7 @@
   function markWrong(b, hint) {
     run.streak = 0;
     try { b.flashWrong(); } catch (e) { err('bubble.flashWrong() hata verdi.', e); }
+    if (window.Efekt && window.Efekt.yanlis) window.Efekt.yanlis(run.world, b.cx, b.cy);
     // Güvenlik: aynı balona bekleme süresi boyunca tekrar ceza verme.
     run.wrongLock.push({ bubble: b, until: bgTime + (C.WRONG_COOLDOWN || 1.5) });
     S('wrong');
@@ -1612,6 +1617,8 @@
     var nextLv = levels[run.index + 1];
     var hasNext = isOpen(nextLv);
     var best = save.best ? (save.best[run.level.id] != null ? save.best[run.level.id] : save.best[String(run.level.id)]) : null;
+    var fx = !!(window.Efekt && window.Efekt.aktif && window.Efekt.aktif(run.world)); // 4. sınıf ve efektler açık
+    if (fx && window.Efekt.kutla) window.Efekt.kutla(stars);
 
     UI.showLevelEnd({
       stars: stars,
@@ -1622,7 +1629,8 @@
       best: best != null ? best : null,
       words: run.learned.slice(),
       hasNext: hasNext,
-      color: run.color
+      color: run.color,
+      fx: fx
     });
   }
 
@@ -1993,6 +2001,8 @@
         updatePlaying(dt);
       } else if (state === 'paused') {
         if (inputFlag('pausePressed')) resume();
+      } else if (state === 'levelEnd') {
+        if (window.Efekt && window.Efekt.tick) window.Efekt.tick(dt, run && run.world); // havai fişek (world.update çağrılmaz)
       } else if (state === 'talk' && run) {
         updateTalk(dt);
       } else if (state === 'teacher' && run) {

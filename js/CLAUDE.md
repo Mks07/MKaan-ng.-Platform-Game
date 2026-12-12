@@ -15,7 +15,7 @@ Davranış: `docs/OYUN-AKISI.md`, `docs/HARITA-VE-FIZIK.md`. İmza: `CONTRACT.md
 - `school.js`, `entities.js`'ten sonra yüklenir ve `Entities`'e ekleme yapar.
 - `entities.js` içinde `Enemy`, `WordBubble` ve `Player` için `draw` sonradan sarmalanır
   (`baseEnemyDraw`, `baseBubbleDraw`, `basePlayerDraw`). İlk tanımı değiştirirken sarmalayanı da oku.
-  `js/arkaplan.js`, `js/ates.js` ve `js/vine.js` de `World` / `Enemy` / `Monster` işlevlerini sarmalar.
+  `js/arkaplan.js`, `js/ates.js`, `js/vine.js` ve `js/efekt.js` de `World` / `Enemy` / `Monster` işlevlerini sarmalar.
 - `isFullSolid` (oyuncu) ile `isSolid` (canavar, yerleşim) farklıdır. `-` karosunu yalnız `isOneWayTile` görür.
 - `SaveData` içindeki `sanitize` tanımadığı alanı atar. Yeni alan `defaults` ve `sanitize`'a birlikte eklenir.
 - `THEMES`, `SENTENCES`, `LEVELS` sınıfa göre değişir (`Grades.set`); yüklenirken değişkene alma.
@@ -36,5 +36,6 @@ Davranış: `docs/OYUN-AKISI.md`, `docs/HARITA-VE-FIZIK.md`. İmza: `CONTRACT.md
 | Aşama kuralı | `setupPhase`, `handleBubble`, `pushHUD`, `PHASE_NAMES` |
 | Oyuncu olayı | `Player` bayrağı; `updatePlaying` içinde oku ve sıfırla |
 | Manzara sahnesi (4. sınıf) | `js/arkaplan.js` `SCENES`'e sahne; `js/grades.js` `BGS` listesine ad; `docs/ARKAPLAN-VE-ATES.md` |
+| Efekt, hava, canlandırma (4. sınıf) | `js/efekt.js` (`HAVA`, `dogru`, `yanlis`), `js/entities.js` `ANIM`; `docs/EFEKTLER.md` |
 | Ateş kuralı / ateşçi türü | `js/ates.js` (`canShoot`, `updateFire`); oran ve bekleme `buildLevels4` içindeki `fire`; sabitler `CONFIG.FIRE_*` |
 | 4. sınıf bölüm alanı | `buildLevels4` (zorluk eğrisi); CONTRACT, HARITA-VE-FIZIK |

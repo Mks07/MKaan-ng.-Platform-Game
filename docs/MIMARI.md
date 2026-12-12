@@ -38,6 +38,7 @@
 | 15b1 | `js/arkaplan.js` | `Arkaplan`; `World.prototype.drawBackground` sarmalar (4. sınıf manzaraları) |
 | 15b1a | `js/ates.js` | `Ates`; `World` (`populateMonsters`, `update`, `respawnPlayer`, `drawParticles`) ve `Enemy` / `Monster` `draw` sarmalar |
 | 15b2 | `js/vine.js` | `World` ve `Player` sarmalar, iki sınıfın bütün haritalarını uzatır |
+| 15b3 | `js/efekt.js` | `Efekt`; `World` (`drawBackground`, `draw`, `update`) sarmalar (4. sınıf; `docs/EFEKTLER.md`) |
 | 15c | `js/telaffuz.js` | `Telaffuz` |
 | 15d | `js/fight.js` | `Fight` |
 | 16 | `js/ui.js` | `UI` |
@@ -49,6 +50,7 @@ yoksa oyun onlarsız sürer (okul yoksa bayrağa değmek bölümü bitirir).
 `data/konusma4.js` (`KONUSMA_4`) `REQUIRED` içinde değildir: yoksa konuşma aşaması atlanır (`talkOn`; `docs/KONUSMA.md`).
 `js/arkaplan.js` ve `js/ates.js` yüklenirken `World` / `Entities`'i sarmalar: `js/entities.js`'ten sonra, `js/vine.js`'ten
 önce gelmelidir. Bölümde `bg` / `fire` alanı yoksa (5. sınıf) eski işleve dönerler (`docs/ARKAPLAN-VE-ATES.md`).
+`js/efekt.js` üçünden de sonra gelir; `REQUIRED` içinde değildir, yoksa oyun efektsiz sürer.
 
 ## Veri akışı
 

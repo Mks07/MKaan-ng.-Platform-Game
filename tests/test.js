@@ -1108,7 +1108,8 @@
     o.push("sakin=" + F.shots.length);
     // Yumruk: canavara yakınken can azalır, kelime düşer
     F.m.x = 700; F.p.x = 700 - 90; F.p.face = 1;
-    I.punchPressed = true; step(1); step(60);
+    // Düşen kelime rastgele hızla oyuncunun üstüne inebilir (toplanır: drops=0, yanlışsa can -1); oyuncu vuruştan sonra uzaklaşır
+    I.punchPressed = true; step(1); F.p.x = 200; step(60);
     o.push("yumruk=" + (Fight.MONSTER_HP - F.m.hp) + "/" + F.drops.length);
     // Uzaktan yumruk boşa gider
     F.drops = []; F.p.x = 200; var hp0 = F.m.hp;
@@ -2023,6 +2024,250 @@
       " bozuk=" + Object.keys(B.sanitize({ yanlis: { "<x>": { n: 1, t: T1 }, ok: { n: 1 } } }).yanlis).length);
   }
 
+  // ---------- 4. sınıf görsel efektleri (js/efekt.js) ----------
+  // Çizimde ilerleyen durum (hava sayımı, canlandırma) için her adımda hem __u hem __r.
+  function stepR(n) {
+    for (var i = 0; i < n; i++) {
+      if (Game.state === "teacher" && !window.__keepCard) Game.closeTeacher();
+      if (Game.state === "news") Game.closeNews();
+      window.__u(DT); I.endFrame(); window.__r(Engine.ctx);
+    }
+  }
+  var EF_KEY = "kelimeKosusu.efekt";
+  function efektKayit() { try { return localStorage.getItem(EF_KEY); } catch (e) { return null; } }
+  function efektGeri(v) {
+    Efekt.ayar(v !== "0");
+    try { if (v == null) localStorage.removeItem(EF_KEY); else localStorage.setItem(EF_KEY, v); } catch (e) { /* yok */ }
+  }
+  // Doğru (right) ya da yanlış balona dokunma (streakTests ile aynı yol: markRight / markWrong)
+  function efHedef(run) {
+    if (run.phase === 0) return run.targets[run.qIndex].en;
+    if (run.phase === 1) return run.fillQs[run.fIndex].a;
+    return run.sentences[run.sIndex].tokens[run.built];
+  }
+  function efBalon(run, right) {
+    var e = efHedef(run);
+    return run.assign.filter(function (x) {
+      var v = run.phase === 2 ? x.token : (x.word && x.word.en);
+      return x.bubble.state === "idle" && run.resolved.indexOf(x.bubble) < 0 && (right ? v === e : v !== e);
+    })[0];
+  }
+  function efDokun(run, a, draw) {
+    var w = run.world;
+    w.touchingBubble = function () { return a.bubble; };
+    w.player.invuln = 5;
+    if (draw) stepR(1); else step(1);
+    delete w.touchingBubble;
+    run.timeLeft = run.timeLimit;
+  }
+  function idxBy(f) { for (var i = 0; i < LEVELS.length; i++) if (f(LEVELS[i])) return i; return -1; }
+
+  function efektTests() {
+    var o = [], E = window.Efekt, eski = efektKayit();
+    if (!E) { log("HATA efekt: Efekt yok"); return; }
+    efektGeri("1");
+    // 5. sınıf: etkisiz
+    Grades.set(5); Game.startLevel(0);
+    var run = Game.run, w = run.world;
+    w.enemies = []; w.shots = [];
+    I.right = true; stepR(30); I.reset(); stepR(5);
+    var s5 = E._say(w);
+    o.push("sinif5=" + E.aktif(w) + "/" + (s5.hava + s5.onPlan + s5.konfeti + s5.yazi + s5.fisek + s5.titreme) +
+      "/" + (w.player.pose === undefined && w._anim === undefined));
+    // 4. sınıf: ilk 8 sıra 8 farklı sahne; hava çizilir ve bütçe içinde
+    Grades.set(4);
+    var sahne = [], bas = {}, butce = true, i;
+    for (i = 0; i < 8; i++) {
+      Game.startLevel(i);
+      w = Game.run.world; w.enemies = []; w.shots = [];
+      stepR(6);
+      var sy = E._say(w), bg = LEVELS[i].bg;
+      bas[bg] = 1;
+      if (!(E.aktif(w) && sy.hava > 0 && sy.hava <= 36 && sy.onPlan <= 10 && w.level.bg === bg)) butce = false;
+      sahne.push(bg + "=" + sy.hava + (sy.onPlan ? "+" + sy.onPlan : ""));
+    }
+    o.push("sahne=" + Object.keys(bas).length + " " + sahne.join(",") + " butce=" + butce);
+    // Duraklatma: dünya donar (world.time, sayım ve tuval aynı)
+    Game.startLevel(5);
+    run = Game.run; w = run.world; w.enemies = []; w.shots = [];
+    stepR(20);
+    Game.pause();
+    stepR(1);
+    var t0 = w.time, j0 = JSON.stringify(E._say(w)), px0 = tuvalOzet();
+    stepR(3);
+    o.push("duraklat=" + Game.state + "/" + (w.time === t0) + "/" + (JSON.stringify(E._say(w)) === j0) + "/" + (tuvalOzet() === px0));
+    Game.resume();
+    // Seri yazıları ve titreme (en çok kelimeli bölüm: bir aşamada 7 doğru yer)
+    var big = 0;
+    LEVELS.forEach(function (lv, k) { if (lv.wordCount > LEVELS[big].wordCount) big = k; });
+    Game.startLevel(big);
+    run = Game.run; w = run.world; w.enemies = []; w.shots = [];
+    run.lives = 3; stepR(3);
+    var yazilar = [], tit = [], maxK = 0, maxS = 0, kamOk = true, a;
+    function vur(right) {
+      a = efBalon(run, right);
+      if (!a) return { yazi: "balon-yok", titreme: -1, duman: -1, yaziN: -1 };
+      efDokun(run, a, true);
+      var fx = w._fx, sy = E._say(w);
+      maxK = Math.max(maxK, sy.konfeti);
+      var cx = w.camera.x, cy = w.camera.y, sh = E._sarsinti(w);
+      maxS = Math.max(maxS, Math.sqrt(sh.x * sh.x + sh.y * sh.y));
+      window.__r(Engine.ctx);
+      if (w.camera.x !== cx || w.camera.y !== cy) kamOk = false;
+      return { yazi: fx && fx.yazi.length ? fx.yazi[0].text : "-", titreme: sy.titreme, duman: fx ? fx.duman.length : 0, yaziN: sy.yazi };
+    }
+    for (i = 0; i < 5; i++) { var r1 = vur(true); yazilar.push(r1.yazi); tit.push(r1.titreme); }
+    stepR(100); // yazı ve titreme söner
+    var yw = vur(false);
+    stepR(100);
+    var y1 = vur(true), y2 = vur(true);
+    o.push("seri=" + yazilar.join(",") + " sonra=" + y1.yazi + "," + y2.yazi + " titreme=" + tit.join("") + "/" + y2.titreme +
+      " sarsinti=" + (maxS > 0 && maxS <= 2 + 1e-9) + " kamera=" + kamOk);
+    o.push("yanlis=duman" + yw.duman + "/yazi" + yw.yaziN + "/titreme" + yw.titreme);
+    // Konfeti üst sınırı: üst üste 5 büyük seri
+    for (i = 0; i < 5; i++) E.dogru(w, w.player.x, w.player.y, 5);
+    o.push("konfeti=" + Math.max(maxK, E._say(w).konfeti) + "/" + (E._say(w).konfeti <= 80) + " oyunda en cok=" + maxK);
+    // Ayar: kapalıyken etkisiz, açınca geri
+    E.ayar(false); stepR(2);
+    var kapali = !E.aktif(w) && E._say(w).hava === 0 && E._say(w).konfeti === 0 && efektKayit() === "0";
+    E.ayar(true); stepR(2);
+    o.push("ayar=" + kapali + "/" + (E.aktif(w) && E._say(w).hava > 0));
+    // Fizik eşitliği: aynı tohum ve aynı girdiyle efekt açık / kapalı 300 kare
+    function oyna(acik) {
+      var rs = Math.random, seed = 987654;
+      Math.random = function () { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
+      try {
+        E.ayar(acik); E._tohum(7);
+        Game.startLevel(0);
+        var r2 = Game.run, w2 = r2.world, p = w2.player, iz = [], hv = 0;
+        w2.enemies = []; w2.shots = [];
+        for (var f = 0; f < 300; f++) {
+          I.right = f < 200 || f > 260; I.left = f >= 200 && f <= 240;
+          I.jump = f % 45 < 12; I.jumpPressed = f % 45 === 0;
+          stepR(1);
+          hv = Math.max(hv, E._say(w2).hava + E._say(w2).konfeti);
+          iz.push([p.x, p.y, p.w, p.h, p.vx, p.vy].join(","));
+        }
+        I.reset();
+        return { iz: iz, hv: hv, can: r2.lives, durum: Game.state };
+      } finally { Math.random = rs; }
+    }
+    var A = oyna(true), B = oyna(false), fark = -1;
+    for (i = 0; i < 300; i++) if (A.iz[i] !== B.iz[i]) { fark = i; break; }
+    E.ayar(true);
+    o.push("fizik=" + (fark < 0 && A.iz.length === 300) + (fark >= 0 ? "@" + fark : "") + " efekt=" + (A.hv > 0) + "/" + (B.hv === 0));
+    efektGeri(eski);
+    Grades.set(5);
+    log("efekt: " + o.join(" "));
+  }
+  // Tuvalin seyrek piksel özeti (duraklatmada hava kıpırdamasın)
+  function tuvalOzet() {
+    var c = Engine.ctx.canvas, h = 0;
+    try {
+      var d = Engine.ctx.getImageData(0, 0, c.width, c.height).data;
+      for (var i = 0; i < d.length; i += 4 * 97) h = (Math.imul(h, 31) + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0;
+    } catch (e) { return "yok"; }
+    return h;
+  }
+
+  // 4. sınıf canlandırması (World.prototype._animDurum): iniş, toz, göz kırpma, el sallama, dans
+  function animTests() {
+    var o = [], eski = efektKayit();
+    efektGeri("1");
+    Grades.set(4); Game.startLevel(0);
+    var run = Game.run, w = run.world, p = w.player, d, f;
+    w.enemies = []; w.shots = []; w.bubbles = []; run.lives = 3;
+    stepR(30);
+    // İniş: havadan düşer, yere değince olcekY < 1, 0,15 sn sonra 1
+    p.y -= 120; p.vy = 0; p.onGround = false;
+    var minY = 9, inis = -1;
+    for (f = 0; f < 90; f++) {
+      stepR(1); d = w._animDurum();
+      if (p.onGround && inis < 0) inis = f;
+      if (inis >= 0) minY = Math.min(minY, d.olcekY);
+    }
+    o.push("inis=" + (minY < 1) + "/" + minY.toFixed(2) + " sonra=" + w._animDurum().olcekY);
+    // Koşu tozu
+    var tz = 0;
+    I.right = true;
+    for (f = 0; f < 60; f++) { stepR(1); tz = Math.max(tz, w._animDurum().toz); }
+    I.reset();
+    o.push("toz=" + tz + "/" + (tz > 0 && tz <= 6));
+    // Durgun: 2,5 sn sonra kırpma, 6 sn sonra el sallama
+    p.vx = 0; stepR(30);
+    var kirp = -1, salla = -1;
+    for (f = 0; f < 480; f++) {
+      stepR(1); d = w._animDurum();
+      if (d.kirpma && kirp < 0) kirp = d.durgun;
+      if (d.salla > 0 && salla < 0) salla = d.durgun;
+    }
+    o.push("kirpma=" + (kirp >= 2.5) + "@" + kirp.toFixed(1) + " salla=" + (salla >= 6) + "@" + salla.toFixed(1));
+    // Okula giriş: dans evresi ve bölüm sonu
+    run.allFound = true; w.flag.open = true;
+    p.x = w.flag.x - T * 4; p.y = w.flag.baseY - p.h; p.vx = p.vy = 0; p.invuln = 0;
+    var dans = 0, evre = {};
+    for (f = 0; f < 900 && Game.state === "playing"; f++) {
+      I.right = !w.entering; stepR(1);
+      if (w.entering) evre[w.entering.phase] = 1;
+      dans = Math.max(dans, w._animDurum().dans);
+    }
+    I.reset();
+    o.push("dans=" + (dans > 0) + "/" + dans.toFixed(2) + " evre=" + Object.keys(evre).join(">") + " son=" + Game.state);
+    // 5. sınıf: nötr
+    Grades.set(5); Game.startLevel(0);
+    run = Game.run; w = run.world; p = w.player; w.enemies = []; w.shots = [];
+    p.y -= 120; p.onGround = false; I.right = true; stepR(90); I.reset(); stepR(10);
+    d = w._animDurum();
+    o.push("sinif5=" + (d.olcekX === 1 && d.olcekY === 1 && d.toz === 0 && !d.kirpma && !d.salla && !d.dans && d.dansY === 0) +
+      "/" + (p.pose === undefined && w._anim === undefined));
+    efektGeri(eski);
+    log("canlandirma: " + o.join(" "));
+  }
+
+  // Bölüm sonu kutlaması (UI.showLevelEnd d.fx) ve Efektler ayarı
+  function levelEndFxTests() {
+    var o = [], E = window.Efekt, $ = function (id) { return document.getElementById(id); }, eski = efektKayit();
+    efektGeri("1");
+    Grades.set(4); Game.startLevel(0);
+    var run = Game.run, scr = $("screen-levelend");
+    run.world.enemies = []; run.world.shots = [];
+    run.learned = [];
+    for (var i = 0; i < 12; i++) run.learned.push({ en: "word" + i, tr: "kelime" + i });
+    Game._test.winLevel();
+    var stars = scr.querySelectorAll(".star-drop"), li = $("end-words").querySelectorAll("li.card-in");
+    var gec = stars.length ? stars[0].style.animationDelay.split(",").map(function (x) { return parseFloat(x); }) : [];
+    var sd = Sound.starDelay(0);
+    o.push("fx=" + scr.classList.contains("fx") + " yildiz=" + stars.length + " gecikme=" + gec.join("/") +
+      " uyum=" + (gec.length === 2 && Math.abs(gec[1] - sd) < 0.006 && Math.abs(gec[0] - (sd - 0.36)) < 0.006) +
+      " kart=" + li.length + "/" + (li.length ? li[li.length - 1].style.animationDelay : "-"));
+    var f0 = E._say().fisek;
+    function fxDolu() { // #end-fx tuvalinde çizili piksel var mı
+      var c = $("end-fx"), px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      for (var k = 3; k < px.length; k += 4) if (px[k]) return true;
+      return false;
+    }
+    stepR(30);
+    var dolu = fxDolu();
+    o.push("fisek=" + (f0 > 0) + "/" + (E._say().fisek > 0) + " durum=" + Game.state);
+    scr.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    o.push("atla=" + scr.classList.contains("fx-skip") + "/" + E._say().fisek + " tuval=" + dolu + "/" + fxDolu());
+    // 5. sınıf: kutlamasız
+    Grades.set(5); Game.startLevel(0);
+    Game.run.world.enemies = []; Game.run.world.shots = [];
+    Game._test.winLevel();
+    o.push("sinif5=" + scr.classList.contains("fx") + "/" + scr.querySelectorAll(".star-drop").length + "/" + E._say().fisek);
+    // Ayar anahtarı
+    UI.showSettings({});
+    var row = $("set-efekt-row"), a0 = E.acik();
+    o.push("ayar satiri=" + !row.classList.contains("hidden"));
+    $("set-efekt").click();
+    var a1 = E.acik(), b1 = $("set-efekt").getAttribute("aria-pressed");
+    $("set-efekt").click();
+    o.push("tikla=" + (a1 === !a0) + "/" + b1 + " geri=" + (E.acik() === a0));
+    efektGeri(eski);
+    UI.showScreen && UI.showScreen(null);
+    log("bolum sonu: " + o.join(" "));
+  }
 
   function finish() {
     log("konsol hatalari: " + errs.length + " " + errs.slice(0, 5).join(" || "));
@@ -2036,7 +2281,7 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); efektTests(); animTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(4); }
       catch (e) { log("ISTISNA " + e.stack); }
       speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(fightTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
@@ -2062,6 +2307,7 @@
       return;
     }
     if (sc === "menu") { step(2); window.__r(Engine.ctx); return; }
+    if (sc === "settings") { UI.showSettings({}); window.__r(Engine.ctx); return; }
     // Kelime Canavarı: fightmap (haritadaki buton), fightsel (ünite seçimi), fight (dövüş anı). Ad etiketi "OYUNCU" yapılır.
     if (sc === "fightmap" || sc === "fightsel" || sc === "fight") {
       Grades.set(4);
@@ -2195,6 +2441,33 @@
       }
       p.x = best[0] * T; p.y = best[1] * T - p.h; w.enemies = []; w.shots = []; w.snapCamera(); step(20);
       if (sc === "brick") { I.jump = true; I.jumpPressed = true; step(16); }
+    }
+    // Efektler: senlik (4. art arda doğrudan ~0,1 sn sonra), levelend (4. sınıfta kutlamalı), dans (okul kapısında dansın ortası)
+    if (sc === "senlik") {
+      w.enemies = []; w.shots = []; step(3);
+      for (var sh = 0; sh < 4; sh++) {
+        var sa = efBalon(run, true), sg = sa && groundUnder(w, sa.bubble);
+        if (!sa) break;
+        if (sg != null) { p.x = sa.bubble.cx - p.w / 2 - 60; p.y = sg - p.h; p.vx = p.vy = 0; w.snapCamera(); }
+        efDokun(run, sa, false);
+      }
+      step(6);
+    }
+    if (sc === "levelend") {
+      w.enemies = []; w.shots = [];
+      run.learned = run.targets.slice();
+      Game._test.winLevel(); step(50);
+      // Kutlamasız yolda yıldızlar starIn ile görünür (temel opacity 0); animasyonlar kapalı olduğundan son hâli elle verilir
+      var endSt = document.createElement("style");
+      endSt.textContent = "#screen-levelend:not(.fx) .end-stars .star{opacity:1;transform:none}";
+      document.head.appendChild(endSt);
+    }
+    if (sc === "dans") {
+      w.enemies = []; w.shots = [];
+      p.x = w.flag.x - T * 5; p.y = w.flag.baseY - p.h; p.facing = 1; w.snapCamera();
+      run.allFound = true; w.flag.open = true;
+      step(60);
+      for (var dq = 0; dq < 600 && !(w.entering && (w.entering.phase === "dance" ? w.entering.t >= 0.35 : w.entering.k > 0.35)); dq++) { I.right = !w.entering; step(1); }
     }
     if (sc === "school" || sc === "schoolopen" || sc === "enter") {
       w.enemies = []; w.shots = [];

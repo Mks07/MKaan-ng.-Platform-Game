@@ -167,6 +167,10 @@
           <span class="setting-label">👆 Dokunmatik butonları göster</span>
           <button id="set-touch" class="btn toggle" type="button" aria-pressed="true">Açık</button>
         </div>
+        <div id="set-efekt-row" class="setting-row hidden">
+          <span class="setting-label">✨ Efektler</span>
+          <button id="set-efekt" class="btn toggle" type="button" aria-pressed="true">Açık</button>
+        </div>
         <p id="set-msg" class="info-box hidden"></p>
         <div class="btn-row">
           <button id="set-back" class="btn btn-green" type="button">◀ Geri</button>
@@ -325,6 +329,7 @@
           <button id="end-map" class="btn btn-blue" type="button">🗺 Harita</button>
         </div>
       </div>
+      <canvas id="end-fx" class="end-fx" width="960" height="540" aria-hidden="true"></canvas>
     </section>
 
     <!-- Oyun bitti -->
@@ -370,6 +375,7 @@
   <script src="js/arkaplan.js"></script>
   <script src="js/ates.js"></script>
   <script src="js/vine.js"></script>
+  <script src="js/efekt.js"></script>
   <script src="js/telaffuz.js"></script>
   <script src="js/fight.js"></script>
   <script src="js/ui.js"></script>

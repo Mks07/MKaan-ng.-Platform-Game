@@ -67,3 +67,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0047](0047-4-sinif-zor-bolumler.md) | 2026-12-11 | 4. sınıfta ünite 1-5'e zorunlu "⭐ Zor" bölüm (25 bölüm); telaffuzda bölüm bölüm artan kelime (2..10) | Tamamlandı |
 | [0048](0048-konusma-asamasi.md) | 2026-12-11 | 4. sınıfta Konuşma aşaması: canavar sorar, öğrenci cümleyle cevap verir; raporda Konuşma sütunu | Tamamlandı |
 | [0049](0049-sahne-muzigi-ortam-sesi.md) | 2026-12-11 | 4. sınıf müziği sahneye bağlı (western, dalga, macera, funk ...) ve ortam sesi | Tamamlandı |
+| [0050](0050-gorsel-efektler.md) | 2026-12-12 | 4. sınıfta hava, cevap ve bölüm sonu efektleri, karakter canlandırması, Efektler ayarı | Tamamlandı |

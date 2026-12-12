@@ -49,6 +49,9 @@ Girişi ve Öğretmen Girişi.
   müzik ve cırcır böceği. Ortam sesleri müziğin altında, kısık çalar. Aşama ilerledikçe
   müziğe davul ve ikinci ses eklenir; okul açılınca en canlı hâline gelir. Süre
   azaldıkça müzik kademeli hızlanır (yarısı kalınca, dörtte biri kalınca, son 30 sn).
+- 4. sınıfta manzaraya uygun hava vardır (kar, yağmur, yaprak, ateşböceği ...).
+  Doğru cevapta konfeti ve "Harika!" gibi yazılar, yanlışta duman, bölüm sonunda
+  havai fişek çıkar. Ayarlar > "Efektler" ile kapatılabilir (5. sınıfta etkisizdir).
 - 4. sınıfta bazı canavarlar ateş atar: sırtlarında mor bir tüp vardır; atmadan
   hemen önce turuncu parlarlar. Ateşe değmek 1 can götürür (yıldızı düşürmez).
   Ateşten zıplayarak kaçılır. 1. bölümde ateşçi az ve yavaştır, bölüm

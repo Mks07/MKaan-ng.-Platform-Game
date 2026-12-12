@@ -12,6 +12,7 @@ TEST_OUT=/yol bash tests/calistir.sh test        # başka çıktı klasörü
 
 4. sınıf: `shot4-<bölüm>-<sahne>`. Dik telefon (döndürülmüş): sona `-dik`, `WS=500,900`.
 Sahneler: login, map, news, report, teacher, card, talk, talklisten, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, pause, feedback, vinebrick, vinegrow, vineclimb, vinetop, vineleft, climbers, avatars, avatars5, avatar5oyun (ve `shot-1-menu`).
+Efekt sahneleri: `settings`, `shot4-1-senlik`, `shot4-1-levelend`, `shot4-1-dans`; hava: `shot4-1-ground` .. `shot4-8-ground`.
 Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi olabilir; projeye koyma.
 
 ## Çıktıyı okuma
@@ -86,6 +87,10 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
 - `difficultyTests`: `Grades.get(4).levels` alanları bölümden bölüme (`zorluk` satırı). `hardLevelTests`: zor bölüm kilidi ve ilerleme (`zor bolum`).
 - `talkTests`: konuşma aşaması, sahte tanıyıcı ve sahte `speechSynthesis` ile (içerik, eşleştirme, akış, dinleyerek geçme, kayıt);
   `talkServerTest`: `konus` alanı gerçek `api/kayit.js`'ten geçer. Görüntü: `shot4-1-talk` (mikrofonla), `shot4-17-talklisten` (dinleyerek seçme).
+- `efektTests` (`efekt` satırı): 5. sınıfta etkisiz, 8 sahnede hava bütçesi, duraklatınca donma, seri yazıları, titreme, konfeti sınırı, ayar;
+  aynı tohum ve girdiyle efekt açık / kapalı 300 karede oyuncu aynı (`fizik=true`). `animTests` (`canlandirma`): iniş, toz, kırpma, el sallama, dans.
+  `levelEndFxTests` (`bolum sonu`): yıldız gecikmesi, kartlar, fişek (`tuval=çizildi/atlayınca silindi`), ayar düğmesi.
+  Çizimde ilerleyen durum için `step` yerine `stepR` kullanılır. Animasyonların görünümü sınanmaz.
 - `hocaTests`: Müzeyyen Hoca girişi ve 30 can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
   (`gunluk birlestir`, `hoca sunucu`, `hoca istemci`, `gunluk sure` satırları; parantezdeki ya da `degerlendir.pl`deki değerler).
 - `reviewTests`: yanlış kelime kaydı ve tekrarı, düşme sayısı, rapor sütunları, eski kayıt (`yanlis kelime` satırı: `hedef=n/n`

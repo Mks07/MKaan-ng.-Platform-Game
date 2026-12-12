@@ -334,6 +334,10 @@
     ctx.translate(cx, by + bob);
     ctx.scale(this.facing, 1);
     ctx.rotate(tilt);
+    var pose = this.pose; // 4. sınıf duruşu (drawPlayer yazar); yoksa eski çizim
+    capa(this, ctx, "ayak", 0, 0);
+    capa(this, ctx, "bas", 2, -36);
+    capa(this, ctx, "sirt", -13, -18);
 
     // Bacaklar
     ctx.strokeStyle = "#D9631E";
@@ -375,9 +379,16 @@
     if (airborne) wingAng = -0.4 + Math.sin(this.anim * 32) * 0.85;
     else if (walking) wingAng = Math.sin(ph) * 0.25;
     else wingAng = Math.sin(this.anim * 2.5) * 0.08;
+    var wingUp = pose ? Math.max(pose.wave, pose.dance) : 0;
+    if (wingUp) { // kanat sallama ya da dansta kanat açma: kanat sırttan yukarı kalkar, başın arkasından görünür
+      var up = pose.dance ? 2.3 + Math.sin(pose.danceT * 30) * 0.35 : 2.2 + Math.sin(pose.waveT * 14) * 0.45;
+      wingAng += (up - wingAng) * wingUp;
+    }
     ctx.save();
-    ctx.translate(-5, -18);
+    ctx.translate(-5 - 4 * wingUp, -18 - 6 * wingUp);
     ctx.rotate(wingAng);
+    if (wingUp) ctx.scale(1 + 0.25 * wingUp, 1 + 0.25 * wingUp);
+    capa(this, ctx, "el", -3, 10);
     ellipse(ctx, -3, 3, 5, 8, 0.25);
     ctx.fillStyle = "#F28A1E";
     ctx.fill();
@@ -392,13 +403,24 @@
     ctx.lineWidth = 1.2;
     ellipse(ctx, 2.5, -21, 5.6, 6.4); ctx.fill(); ctx.stroke();
     ellipse(ctx, 10.5, -20.5, 4.6, 5.6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#1E1A2E";
-    var look = airborne ? (this.vy < 0 ? -1.5 : 1) : 0;
-    ellipse(ctx, 4, -20.5 + look, 3, 3.4); ctx.fill();
-    ellipse(ctx, 11.5, -20 + look, 2.5, 3); ctx.fill();
-    ctx.fillStyle = "#FFFFFF";
-    ellipse(ctx, 5, -22 + look, 1.2, 1.2); ctx.fill();
-    ellipse(ctx, 12.3, -21.4 + look, 1, 1); ctx.fill();
+    if (pose && pose.blink) { // göz kırpma: tüy rengi kapak + kapalı göz çizgisi
+      ctx.fillStyle = "#FFB12E";
+      ellipse(ctx, 2.5, -21, 5.6, 6.4); ctx.fill(); ctx.stroke();
+      ellipse(ctx, 10.5, -20.5, 4.6, 5.6); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-1.5, -20.5); ctx.quadraticCurveTo(2.5, -17.8, 6.5, -20.5);
+      ctx.moveTo(7, -20); ctx.quadraticCurveTo(10.5, -17.6, 14, -20);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#1E1A2E";
+      var look = airborne ? (this.vy < 0 ? -1.5 : 1) : 0;
+      ellipse(ctx, 4, -20.5 + look, 3, 3.4); ctx.fill();
+      ellipse(ctx, 11.5, -20 + look, 2.5, 3); ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ellipse(ctx, 5, -22 + look, 1.2, 1.2); ctx.fill();
+      ellipse(ctx, 12.3, -21.4 + look, 1, 1); ctx.fill();
+    }
 
     // Gaga
     ctx.fillStyle = "#FF5B3A";
@@ -1180,7 +1202,11 @@
       var there = Math.abs(target - p.x) < 1 && p.onGround;
       if (!there && s.t > 5) { p.x = target; p.y = sc.baseY - p.h; there = true; } // güvenlik
       if (there) p.vx = 0;
-      if (there && sc.doorK >= 0.99) { s.phase = "in"; s.t = 0; p.vy = 0; p.onGround = true; }
+      // 4. sınıfta kapı önünde kısa sevinç dansı (yalnız çizim; drawPlayer / animPlayer)
+      if (there && sc.doorK >= 0.99) { s.phase = this.level && this.level.bg ? "dance" : "in"; s.t = 0; p.vy = 0; p.onGround = true; }
+    } else if (s.phase === "dance") {
+      p.vx = 0;
+      if (s.t >= ANIM.DANCE_T) { s.phase = "in"; s.t = 0; }
     } else if (s.phase === "in") {
       p.vx = 60; // yürüme görüntüsü
       s.k = Math.min(1, s.t / 0.8);
@@ -1190,18 +1216,169 @@
     return s.phase === "close" && s.t > 0.7;
   };
 
+  // ------------------------------------------------------------------
+  // 4. sınıf canlandırması (yalnız çizim): ezilme/uzama, koşu tozu, duruş (göz kırpma, el sallama),
+  // okul kapısında sevinç dansı. Fizik, kutu ve Player.update değişmez. Durum world._anim içindedir;
+  // zaman world.time'dan alınır, world.update çağrılmayan (donmuş) durumlarda hiçbir şey ilerlemez.
+  // ------------------------------------------------------------------
+  var ANIM = {
+    LAND_T: 0.15, LAND_X: 1.2, LAND_Y: 0.8, LAND_MIN_VY: 60, // iniş: 0,15 sn genişle/basıl -> 1
+    JUMP_X: 0.92, JUMP_Y: 1.1,                                 // yükselirken hafif uzama (vy ile orantılı)
+    DUST_VX: 120, DUST_EVERY: 0.12, DUST_MAX: 6, DUST_LIFE: 0.4,
+    IDLE_BLINK: 2.5, BLINK_GAP: [3, 4], BLINK_T: 0.12,         // 2,5 sn durunca 3-4 sn'de bir kırpma
+    IDLE_WAVE: 6, WAVE_T: 1,                                   // 6 sn durunca bir kez ~1 sn el sallama
+    DANCE_T: 0.7, DANCE_HOP: 9                                 // okul kapısında dans (sn, zıplama px)
+  };
+
+  // p._capa: Aşama 2 (kıyafet katmanı, takip eden evcil hayvan) için hazırlık. Üç çizim türü
+  // (kuş, drawAvatar, drawPixelAvatar) çizerken bas / el / ayak / sirt noktalarını DÜNYA koordinatında
+  // yazar; şimdilik hiçbir yer okumaz. capaBase: drawPlayer girişindeki dönüşümün tersi (cihaz -> dünya).
+  var capaBase = null;
+  function capa(p, ctx, key, x, y) {
+    if (!capaBase || !ctx.getTransform) return;
+    var m = ctx.getTransform(), b = capaBase;
+    var dx = m.a * x + m.c * y + m.e, dy = m.b * x + m.d * y + m.f;
+    var c = p._capa || (p._capa = {}), o = c[key] || (c[key] = { x: 0, y: 0 });
+    o.x = b.a * dx + b.c * dy + b.e;
+    o.y = b.b * dx + b.d * dy + b.f;
+  }
+
+  // Bir çizim karesinin canlandırma adımı: world._anim'i ilerletir, p.pose'u yazar, ölçeği döndürür.
+  function animPlayer(w, p) {
+    var a = w._anim;
+    if (!a) {
+      a = w._anim = { t: w.time, air: !p.onGround, vy: p.vy, land: -1, idle: 0, x: p.x, y: p.y,
+        blinkAt: ANIM.IDLE_BLINK, blinkT: -1, blinkN: 0, dust: [], dustT: 0, dustN: 0,
+        sx: 1, sy: 1, oy: 0, flip: false };
+    }
+    var dt = w.time - a.t;
+    a.t = w.time;
+    if (!(dt > 0 && dt <= 0.25)) dt = 0; // donmuş ya da sıçramış zaman: ilerleme yok
+    var climb = !!p.climbing, i;
+    if (dt > 0) {
+      // Havadan yere iniş
+      if (p.onGround && a.air && a.vy > ANIM.LAND_MIN_VY && !climb) a.land = w.time;
+      a.air = !p.onGround;
+      a.vy = p.vy;
+      // Hareketsizlik
+      var still = p.onGround && !climb && !w.entering && Math.abs(p.vx) < 5 &&
+        Math.abs(p.x - a.x) < 0.5 && Math.abs(p.y - a.y) < 0.5;
+      a.x = p.x; a.y = p.y;
+      if (still) a.idle += dt;
+      else { a.idle = 0; a.blinkAt = ANIM.IDLE_BLINK; a.blinkT = -1; a.blinkN = 0; }
+      if (a.idle >= a.blinkAt) { a.blinkT = a.idle; a.blinkAt = a.idle + ANIM.BLINK_GAP[a.blinkN++ % 2]; }
+      // Koşu tozu
+      var live = [];
+      for (i = 0; i < a.dust.length; i++) if (w.time - a.dust[i].t < ANIM.DUST_LIFE) live.push(a.dust[i]);
+      a.dust = live;
+      if (p.onGround && !climb && Math.abs(p.vx) > ANIM.DUST_VX) {
+        a.dustT += dt;
+        if (a.dustT >= ANIM.DUST_EVERY) {
+          a.dustT = Math.min(a.dustT - ANIM.DUST_EVERY, ANIM.DUST_EVERY);
+          if (a.dust.length < ANIM.DUST_MAX) {
+            var back = p.vx > 0 ? -1 : 1;
+            a.dust.push({ x: p.x + p.w / 2 + back * p.w * 0.3, y: p.y + p.h, t: w.time, d: back, r: 3 + (a.dustN++ % 3) });
+          }
+        }
+      } else a.dustT = ANIM.DUST_EVERY * 0.7; // koşmaya başlayınca ilk puf hemen gelsin
+    }
+
+    // Duruş (her karede durumdan hesaplanır)
+    var pose = p.pose || (p.pose = { blink: false, wave: 0, waveT: 0, dance: 0, danceT: 0 });
+    pose.blink = a.blinkT >= 0 && a.idle - a.blinkT < ANIM.BLINK_T;
+    var wt = a.idle - ANIM.IDLE_WAVE;
+    pose.waveT = Math.max(0, wt);
+    pose.wave = wt >= 0 && wt < ANIM.WAVE_T ? Math.min(1, wt / 0.15, (ANIM.WAVE_T - wt) / 0.15) : 0;
+    var s = w.entering, q = 0;
+    pose.dance = 0; pose.danceT = 0;
+    if (s && s.phase === "dance") {
+      q = clamp(s.t / ANIM.DANCE_T, 0, 1);
+      pose.danceT = s.t;
+      pose.dance = Math.min(1, q / 0.12, (1 - q) / 0.12);
+    }
+
+    // Ölçek (ayak tabanına çapalı) ve dans ofseti
+    var sx = 1, sy = 1, e;
+    if (a.land >= 0 && w.time - a.land < ANIM.LAND_T) {
+      e = 1 - (w.time - a.land) / ANIM.LAND_T;
+      sx = 1 + (ANIM.LAND_X - 1) * e;
+      sy = 1 + (ANIM.LAND_Y - 1) * e;
+    } else if (!p.onGround && !climb && p.vy < 0) {
+      e = clamp(-p.vy / Math.abs(C.JUMP_VELOCITY), 0, 1);
+      sx = 1 + (ANIM.JUMP_X - 1) * e;
+      sy = 1 + (ANIM.JUMP_Y - 1) * e;
+    }
+    a.oy = 0; a.flip = false;
+    if (pose.dance) {
+      var hop = Math.abs(Math.sin(q * Math.PI * 2)); // iki küçük zıplama
+      a.oy = -hop * ANIM.DANCE_HOP;
+      sy *= 1 + 0.06 * hop; sx *= 1 - 0.04 * hop;
+      a.flip = Math.floor(q * 4) % 2 === 1;          // sağa-sola dönüp yine kapıya bakar
+    }
+    a.sx = sx; a.sy = sy;
+    return a;
+  }
+
+  function drawDust(ctx, a, now) {
+    if (!a.dust.length) return;
+    ctx.save();
+    for (var i = 0; i < a.dust.length; i++) {
+      var d = a.dust[i], u = clamp((now - d.t) / ANIM.DUST_LIFE, 0, 1);
+      ctx.globalAlpha = 0.55 * (1 - u);
+      ctx.fillStyle = "#F4EEE2";
+      ellipse(ctx, d.x + d.d * u * 10, d.y - 2 - u * 6, d.r * (1 + u * 0.9), d.r * (0.8 + u * 0.6));
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   World.prototype.drawPlayer = function (ctx) {
     var p = this.player, s = this.entering;
     if (!p) return;
     var k = s ? s.k : 0;
     if (k >= 1) return;
-    if (k <= 0 && p.scaleK === 1) { p.draw(ctx); return; }
-    var cx = p.x + p.w / 2, by = p.y + p.h, z = p.scaleK * (1 - 0.3 * k);
+    capaBase = ctx.getTransform ? ctx.getTransform().inverse() : null;
+    if (!(this.level && this.level.bg)) { // 5. sınıf: eski çizim
+      if (k <= 0 && p.scaleK === 1) p.draw(ctx);
+      else {
+        var cx0 = p.x + p.w / 2, by0 = p.y + p.h, z0 = p.scaleK * (1 - 0.3 * k);
+        ctx.save();
+        ctx.globalAlpha = 1 - k;
+        ctx.translate(cx0, by0); ctx.scale(z0, z0); ctx.translate(-cx0, -by0);
+        p.draw(ctx);
+        ctx.restore();
+      }
+      capaBase = null;
+      return;
+    }
+    var a = animPlayer(this, p);
+    drawDust(ctx, a, this.time);
+    var cx = p.x + p.w / 2, by = p.y + p.h, z = p.scaleK * (1 - 0.3 * k), f = p.facing;
     ctx.save();
     ctx.globalAlpha = 1 - k;
     ctx.translate(cx, by); ctx.scale(z, z); ctx.translate(-cx, -by);
-    p.draw(ctx);
+    ctx.save();
+    ctx.translate(cx, by + a.oy); ctx.scale(a.sx, a.sy); ctx.translate(-cx, -by);
+    if (a.flip) p.facing = -f; // dansta dönme yalnız çizim içindir
+    try { p.draw(ctx, true); } finally { p.facing = f; }
     ctx.restore();
+    p.drawTag(ctx); // ad etiketi ezilip uzamaz
+    ctx.restore();
+    capaBase = null;
+  };
+
+  // Test kancası (yalnız okur): 4. sınıf canlandırma durumu
+  World.prototype._animDurum = function () {
+    var a = this._anim, pose = this.player && this.player.pose;
+    return {
+      olcekX: a ? a.sx : 1, olcekY: a ? a.sy : 1,
+      toz: a ? a.dust.length : 0,
+      durgun: a ? a.idle : 0,
+      kirpma: !!(pose && pose.blink),
+      salla: pose ? pose.wave : 0,
+      dans: pose ? pose.dance : 0,
+      dansY: a ? a.oy : 0
+    };
   };
 
   // Sözleşme: # = ve aktif C; harita dışı sol/sağ katı, üst boş, alt boş
@@ -2379,10 +2556,23 @@
 
     // Kollar (gövdenin arkasındaki)
     var armAng = air ? -2.2 : sw * 0.6;
-    function arm(x, ang) {
+    var frontAng = air ? -2.4 : -sw * 0.6;
+    var pose = climb ? null : p.pose; // 4. sınıf duruşu (drawPlayer yazar); yoksa eski çizim
+    if (pose && pose.dance) { // sevinç dansı: iki kol V biçiminde açılır
+      armAng += (2.3 + Math.sin(pose.danceT * 30) * 0.25 - armAng) * pose.dance;
+      frontAng += (-2.3 - Math.sin(pose.danceT * 30) * 0.25 - frontAng) * pose.dance;
+    } else if (pose && pose.wave) { // öndeki el kalkıp sallanır
+      frontAng += (-2.4 + Math.sin(pose.waveT * 14) * 0.4 - frontAng) * pose.wave;
+    }
+    capa(p, ctx, "ayak", 0, 0);
+    capa(p, ctx, "bas", 0, -51);
+    capa(p, ctx, "sirt", -8.5, -18);
+    if (climb) capa(p, ctx, "el", 5, -47);
+    function arm(x, ang, front) {
       ctx.save();
       ctx.translate(x, -22);
       ctx.rotate(ang);
+      if (front) capa(p, ctx, "el", 0, 8);
       ctx.fillStyle = a.shirt;
       rrect(ctx, -2.6, -1, 5.2, 7, 2.5); ctx.fill();
       ctx.fillStyle = a.skin;
@@ -2398,7 +2588,7 @@
     ctx.fillStyle = a.skinShade;
     ellipse(ctx, 0, -24.6, 3.6, 1.6); ctx.fill();
 
-    if (!climb) arm(7.5, air ? -2.4 : -sw * 0.6);
+    if (!climb) arm(7.5, frontAng, true);
 
     // Boyun
     ctx.fillStyle = a.skinShade;
@@ -2481,7 +2671,7 @@
     ctx.stroke();
 
     // Gözler
-    var blink = (Math.floor(p.anim * 10) % 40) === 0;
+    var blink = p.pose ? p.pose.blink : (Math.floor(p.anim * 10) % 40) === 0;
     ctx.fillStyle = a.eyes;
     if (blink) {
       ctx.lineWidth = 1.3; ctx.strokeStyle = a.eyes;
@@ -2585,11 +2775,95 @@
     ctx.translate(p.x + p.w / 2, p.y + p.h);
     ctx.scale(p.facing < 0 ? -1 : 1, 1);
     var ck = p.climbing ? Math.sin((p.climbT || 0) * 8) : 0;
+    var sleeve = a.colors[a.pixels[15].charAt(4)], skin = a.colors[a.pixels[17].charAt(2)] || "#F1C9A5";
+    var pose = p.climbing ? null : p.pose; // 4. sınıf duruşu (drawPlayer yazar); yoksa eski çizim
+    var wv = pose ? pose.wave : 0, dn = pose ? pose.dance : 0;
+    capa(p, ctx, "ayak", 0, 0);
+    capa(p, ctx, "bas", 0, -rows * PIXEL + bob);
+    capa(p, ctx, "sirt", -(half - 3) * PIXEL, (13 - rows) * PIXEL + bob);
+    if (p.climbing) capa(p, ctx, "el", 5, -43);
+    else if (!wv && !dn) capa(p, ctx, "el", (half - 1) * PIXEL, (17 - rows) * PIXEL + bob);
     leg(0, p.climbing ? ck : p.onGround ? sw : -0.8);
     leg(half, p.climbing ? -ck : p.onGround ? -sw : 0.8);
-    part(0, 0, cols, LEG_ROW, 0, bob);
-    if (p.climbing) climbArms(ctx, ck, a.colors[a.pixels[15].charAt(4)], a.colors[a.pixels[17].charAt(2)] || "#F1C9A5", -18);
+    if (!wv && !dn) part(0, 0, cols, LEG_ROW, 0, bob);
+    else {
+      // Kol kalkınca yandaki el sütunları (13-18. satır, kenardan 2 sütun) çizilmez, yerine kalkık kol çizilir
+      var hl = dn ? 2 : 0;
+      part(0, 0, cols, 13, 0, bob);
+      part(hl, 13, cols - hl - 2, LEG_ROW - 14, 0, bob);
+      part(0, LEG_ROW - 1, cols, 1, 0, bob);
+      var sy = (13 - rows) * PIXEL + bob + 1, sx = (half - 2) * PIXEL;
+      if (dn) {
+        var dk = Math.sin(pose.danceT * 30) * 0.25;
+        pixelArm(ctx, -sx, sy, 2.3 + dk, sleeve, skin);
+        pixelArm(ctx, sx, sy, -2.3 - dk, sleeve, skin);
+        capa(p, ctx, "el", sx + 8, sy - 8);
+      } else {
+        var wa = -0.15 + (-2.6 + Math.sin(pose.waveT * 14) * 0.4 + 0.15) * wv;
+        pixelArm(ctx, sx, sy, wa, sleeve, skin);
+        capa(p, ctx, "el", sx - Math.sin(wa) * 11, sy + Math.cos(wa) * 11);
+      }
+    }
+    if (pose && pose.blink) pixelBlink(ctx, a, half, rows, bob);
+    if (p.climbing) climbArms(ctx, ck, sleeve, skin, -18);
     ctx.restore();
+  }
+
+  // Piksel avatarın kalkık kolu: omuzdan aşağı çizilip ang kadar döndürülür (piksel görünümlü dikdörtgenler)
+  function pixelArm(ctx, x, y, ang, sleeve, skin) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = "#1B1B24";
+    ctx.fillRect(-3, -1, 6, 14);
+    ctx.fillStyle = sleeve || "#888";
+    ctx.fillRect(-2, 0, 4, 8);
+    ctx.fillStyle = skin;
+    ctx.fillRect(-2, 8, 4, 4);
+    ctx.restore();
+  }
+
+  // Piksel avatarın gözleri: baş satırlarında (4-12), üstü ve altı açık renkli, en az bir yanı açık renkli
+  // koyu pikseller. Bir kez bulunur (a._eyes); bulunamazsa ya da şüpheliyse kırpma çizilmez.
+  function lum(color) {
+    var c = parseHex(color);
+    return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+  }
+  function pixelEyes(a) {
+    if (a._eyes) return a._eyes;
+    var rows = a.pixels, list = [];
+    function L(r, c) {
+      var ch = rows[r] && rows[r].charAt(c);
+      return ch && ch !== "." && a.colors[ch] ? lum(a.colors[ch]) : -1;
+    }
+    for (var r = 4; r <= 12 && r < rows.length; r++) {
+      for (var c = 1; c < rows[r].length - 1; c++) {
+        var v = L(r, c);
+        if (v < 0 || v > 0.3) continue;
+        var up = L(r - 1, c) > 0.45 || L(r - 2, c) > 0.45, dn = L(r + 1, c) > 0.45 || L(r + 2, c) > 0.45;
+        if (up && dn && (L(r, c - 1) > 0.45 || L(r, c + 1) > 0.45)) list.push({ r: r, c: c });
+      }
+    }
+    if (list.length < 2 || list.length > 12) list = [];
+    a._eyes = list;
+    return list;
+  }
+  function pixelBlink(ctx, a, half, rows, bob) {
+    var eyes = pixelEyes(a);
+    if (!eyes.length) return;
+    var low = 0;
+    eyes.forEach(function (e) { low = Math.max(low, e.r); });
+    eyes.forEach(function (e) {
+      var skinCh = a.pixels[e.r - 1].charAt(e.c);
+      if (lum(a.colors[skinCh] || "#000") <= 0.45) skinCh = a.pixels[e.r - 2].charAt(e.c);
+      var x = (e.c - half) * PIXEL, y = (e.r - rows) * PIXEL + bob;
+      ctx.fillStyle = a.colors[skinCh] || "#F1C9A5";
+      ctx.fillRect(x, y, PIXEL, PIXEL);
+      if (e.r === low) { // kapalı göz çizgisi
+        ctx.fillStyle = a.colors[a.pixels[e.r].charAt(e.c)];
+        ctx.fillRect(x, y + PIXEL / 2, PIXEL, PIXEL / 2);
+      }
+    });
   }
 
   // Öğrenciye göre insan avatarı üretir: tür ("kiz" / "erkek" / boş = nötr) saç biçimini,
@@ -2624,7 +2898,8 @@
     ctx.restore();
   }
 
-  Player.prototype.draw = function (ctx) {
+  // noTag: ad etiketi çizilmez (4. sınıfta drawPlayer etiketi ezilme ölçeği dışında ayrıca çizer)
+  Player.prototype.draw = function (ctx, noTag) {
     var av = this.avatar, self = this;
     if (av) {
       if (this.invuln > 0 && Math.floor(this.invuln * 12) % 2 === 0) return; // yanıp sönme
@@ -2632,6 +2907,12 @@
     } else {
       swayed(this, ctx, function () { basePlayerDraw.call(self, ctx); });
     }
+    if (!noTag) this.drawTag(ctx);
+  };
+
+  Player.prototype.drawTag = function (ctx) {
+    var av = this.avatar;
+    if (av && this.invuln > 0 && Math.floor(this.invuln * 12) % 2 === 0) return; // avatar etiketi de yanıp söner
     if (!this.name) return;
     ctx.save();
     ctx.font = "bold 14px 'Segoe UI', Arial, sans-serif";

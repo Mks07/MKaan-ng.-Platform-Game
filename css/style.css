@@ -386,6 +386,10 @@ button {
 }
 
 /* ---------- Bölüm sonu ---------- */
+/* Düğmeler hep görünür: yer yetmezse yalnız kelime listesi daralır ve kendi içinde kayar */
+.panel-end { display: flex; flex-direction: column; }
+.panel-end > * { flex: 0 0 auto; }
+.panel-end > .end-words { flex: 0 1 auto; min-height: 72px; width: 100%; }
 .end-stars { display: flex; justify-content: center; gap: 14px; margin: 4px 0 6px; }
 .end-stars .star {
   font-size: clamp(56px, calc(7 * var(--vw)), 92px);
@@ -436,6 +440,15 @@ button {
 }
 .speak-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c9a400; }
 
+/* Kutlama (4. sınıf, efektler açık; #screen-levelend.fx, UI.showLevelEnd). Temel stil animasyonun son halidir:
+   animasyon kapalıyken (.fx-skip, test görüntüsü) her şey yerinde görünür. Gecikmeler satır içi gelir. */
+.fx .end-stars .star-drop { opacity: 1; transform: none; animation: starDrop 0.6s both; }
+.fx .end-stars .star-drop.on { animation: starDrop 0.6s both, starGlow 0.7s ease-out both; }
+.fx .end-words li.card-in { animation: cardIn 0.35s ease-out both; }
+.fx.fx-skip * { animation: none !important; }
+/* Havai fişek (js/efekt.js): panelin üstünde, dokunmayı engellemez */
+.end-fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+
 .over-text { font-size: clamp(20px, calc(2.2 * var(--vw)), 28px); font-weight: 700; color: #3d4380; line-height: 1.4; }
 
 /* ---------- Animasyonlar ---------- */
@@ -443,6 +456,14 @@ button {
 @keyframes popIn { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes starIn { to { opacity: 1; transform: scale(1) rotate(0deg); } }
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+/* Bölüm sonu kutlaması: yalnız from (ve ara) kareleri; son kare temel stildir */
+@keyframes starDrop {
+  from { opacity: 0; transform: translateY(-90px) scale(0.85); animation-timing-function: ease-in; }
+  60% { opacity: 1; transform: translateY(0) scale(1.22, 0.8); animation-timing-function: ease-out; }
+  80% { transform: translateY(-14px) scale(0.95, 1.06); animation-timing-function: ease-in; }
+}
+@keyframes starGlow { from { filter: brightness(1.9) drop-shadow(0 0 16px #fff6b0); } }
+@keyframes cardIn { from { opacity: 0; transform: translateY(16px) scale(0.94); } }
 
 /* ---------- Ekran boyutları ---------- */
 :where(html.w-1100) .map-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -477,7 +498,17 @@ html.h-520, :where(html.h-520) body { font-size: 15px; }
 :where(html.h-520) #btn-pause { width: 52px; height: 52px; top: 6px; }
 :where(html.h-520) .end-stars .star { font-size: 48px; }
 :where(html.h-520) .end-words { max-height: calc(30 * var(--vh)); }
-:where(html.h-520) .end-words li { font-size: 17px; }
+.h-520 .end-words li { margin: 4px 0; padding: 3px 6px 3px 14px; font-size: 17px; }
+.h-520 .end-words .speak-btn { min-width: 48px; min-height: 44px; font-size: 22px; }
+.h-520 .panel-end .panel-title { margin: 0; font-size: 24px; }
+.h-520 .end-stars { margin: 0; }
+.h-520 .end-stars .star { font-size: 40px; }
+.h-520 .end-score { margin: 0; font-size: 20px; line-height: 1.2; }
+.h-520 .panel-end .words-title { margin: 2px 0; font-size: 16px; }
+.h-520 .panel-end .btn-row { margin-top: 6px; }
+/* Ayarlar: dört satır (✨ Efektler ile) ve Geri yatay telefona sığsın */
+:where(html.h-520) .setting-row { margin: 3px 0; padding: 2px 12px; }
+:where(html.h-520) .setting-row .toggle { min-height: 40px; min-width: 104px; padding: 4px 14px; font-size: 17px; }
 
 :where(html.w-700.h-520) .map-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 

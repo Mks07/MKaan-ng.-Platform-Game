@@ -33,6 +33,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `Entities`, `World` | `js/entities.js` (`js/school.js`, `js/teacher.js` ekler) |
 | `Arkaplan` | `js/arkaplan.js` (`World.prototype.drawBackground` sarmalar) |
 | `Ates` | `js/ates.js` (`World` ve `Enemy` / `Monster` işlevlerini sarmalar) |
+| `Efekt` | `js/efekt.js` (`World.prototype.drawBackground`, `draw`, `update` sarmalar) |
 | `UI` | `js/ui.js` |
 | `Game` | `js/game.js` |
 
@@ -170,6 +171,7 @@ speakSeq([{ text, lang, rate }], onDone?)   // art arda okur; önceki okumayı k
 output(create) -> { ctx, master } | null
 jump() land() brick() stomp() crumble() correct() wrong() hurt() fall() gate() school()
 grow() shrink() collect() flag() win() star(i) lose() tick() click() shoot()
+starDelay(i) -> sn   // i. yıldız sesinin gecikmesi
 ```
 
 ## Music
@@ -194,6 +196,17 @@ Arkaplan.sahneler -> [sahne adı]   Arkaplan.temizle()   // önbelleği boşalt�
 Ates.Shot(cx, cy, yon)  Ates.makeShooter(canavar, bekleme)  Ates.canShoot(canavar) -> bool
 Ates.inRange(world, canavar) -> bool  Ates.fireFrom(world, canavar) -> Shot  Ates.update(world, dt)
 Shot: x y w h dir vx life t alive fade trail  update(dt, world)  draw(ctx)  die()
+```
+
+## Efekt
+
+```
+aktif(world) -> bool              // ayar açık ve bölümde level.bg var (4. sınıf)
+acik() -> bool  ayar(bool)        // cihaz ayarı, localStorage "kelimeKosusu.efekt"
+dogru(world, x, y, seri)          // seri: art arda doğru sayısı; 0 = yalnız küçük konfeti
+yanlis(world, x, y)
+kutla(yildiz)  tick(dt, world)  bitir(world?)   // bölüm sonu havai fişeği, #end-fx tuvalinde
+_tohum(n)  _say(world?) -> { hava, onPlan, konfeti, yazi, fisek, titreme }  _sarsinti(world?) -> { x, y }   // test için
 ```
 
 `CONFIG` ek anahtarları (değerler `docs/HARITA-VE-FIZIK.md`): `LEVEL_TIME_4`, `LEVEL_TIME_4_FROM`, `LEVEL_TIME_4_EXTRA`, `LEVEL_TIME_4_STEP`, `LIVES_MID`, `LIVES_MID_FROM`, `LIVES_LATE`, `LIVES_LATE_FROM`, `FIRE_SPEED`, `FIRE_WARN`, `FIRE_LIFE`, `FIRE_MAX`.
@@ -243,7 +256,8 @@ World.fromLevel(level) -> world
 cols rows pixelWidth pixelHeight baseRow tiles spawn camera {x,y} time level
 player enemies bubbles platforms crumbles crumbleAt oneWay spikes flag school gates particles
 shots       // js/ates.js: uçan ateşler (Ates.Shot); yoksa tanımsız
-entering    // null | { phase, t, k }
+entering    // null | { phase, t, k }; phase: flag walk dance(4. sınıf) in close
+_animDurum() -> { olcekX, olcekY, toz, durgun, kirpma, salla, dans, dansY }   // test için (docs/EFEKTLER.md)
 selectable  // vurgulu balon | null
 
 update(dt)  draw(ctx, renk)  respawnPlayer(konum?)   // konum { x, y } yoksa spawn
@@ -280,7 +294,7 @@ updateHUD({ lives, maxLives, score, time|null, progress, stage, target })
    target = { key, kind: "ask"|"hint"|"flag", label, word, sub, emoji, text, say, sayLang } | null
    // say varsa (yalnız "ask") kutu 🔊 gösterir, dokununca Sound.speak(say, sayLang) okur
 showPause()
-showLevelEnd({ title?, stars, score, timeBonus, best, words, hasNext, color })
+showLevelEnd({ title?, stars, score, timeBonus, best, words, hasNext, color, fx? })   // fx: kutlama
 showGameOver({ reason: "lives"|"time", color })
 setTouchEnabled(bool)  setPlaying(bool)
 ```

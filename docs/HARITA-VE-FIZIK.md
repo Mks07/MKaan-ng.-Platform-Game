@@ -205,3 +205,4 @@ Canavar sayısı değişmez (ad listesi; aşağıda "Canavar yerleşimi").
 - Sıra: arka plan (paralaks; 4. sınıfta `level.bg` sahnesi, `js/arkaplan.js`), karolar, çöken bloklar, platformlar,
   dikenler, kapılar, okul, bayrak, canavarlar (ateşçide sırt tüpü ve uyarı halesi), balonlar, parçacıklar ve ateşler
   (`drawParticles` sarmalanır), oyuncu (en üstte; okula girerken `drawPlayer` soldurur).
+  4. sınıfta hava arka plandan hemen sonra, ön plan havası ve cevap efektleri en son çizilir (`docs/EFEKTLER.md`).

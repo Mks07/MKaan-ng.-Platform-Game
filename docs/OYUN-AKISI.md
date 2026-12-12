@@ -181,7 +181,8 @@ Altta yapımcı adı yazar. Öğretmen raporunda "Öneriler" sekmesinde görün�
 
 `allFound` iken oyuncu bayrak kutusuna ya da okul kapısına değince `startEntering`. Bayrağa değildiyse önce `flagPoints` puanı
 verilir (`run.flagPoints`) ve `flag` evresinde 0,8 sn direkte durulur. `updateEntering` evreleri:
-`walk` (kapıya yürür; 5 sn'de varamazsa kapıya konur), `in` (0,8 sn küçülüp kaybolur), `close` (0,7 sn kapı kapanır),
+`walk` (kapıya yürür; 5 sn'de varamazsa kapıya konur), yalnız 4. sınıfta `dance` (kısa sevinç dansı, `ANIM.DANCE_T`),
+`in` (0,8 sn küçülüp kaybolur), `close` (0,7 sn kapı kapanır),
 sonra `winLevel`. Bu sırada süre, hasar ve girdi durur; duraklatma çalışır. `showTouchButtons(false)` butonları gizler;
 sahne bitince ve `startLevel`'da geri açılır.
 
@@ -199,6 +200,7 @@ sahne bitince ve `startLevel`'da geri açılır.
   Yalnız bu kutu dokunma alır (`#hud` `pointer-events: none`); kutu odaklanmaz, klavye girdisi etkilenmez. Ses kapalıysa ya da
   speechSynthesis yoksa 🔊 görünmez, dokunma sessizdir.
 - Bölüm sonu listesinde `learned` (kelimeler ve cümleler) sesli okuma butonuyla gösterilir.
+  4. sınıfta kutlama (yıldız düşüşü, havai fişek) ve Ayarlar'daki "Efektler": `docs/EFEKTLER.md`.
 
 ## Girdi
 

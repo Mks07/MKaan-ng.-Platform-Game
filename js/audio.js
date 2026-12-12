@@ -228,8 +228,10 @@
         tone(i % 2 ? 1319 : 1047, 0.16, { type: "sine", vol: 0.28, delay: i * 0.12 });
       }
     },
+    // i. yıldız sesinin gecikmesi (sn); bölüm sonu yıldız düşüşü (UI.showLevelEnd) de bunu kullanır
+    starDelay: function (i) { return 1 + (i || 0) * 0.28; },
     star: function (i) {
-      tone(880 + (i || 0) * 220, 0.25, { type: "triangle", to: 1320 + (i || 0) * 330, vol: 0.32, delay: 1 + (i || 0) * 0.28 });
+      tone(880 + (i || 0) * 220, 0.25, { type: "triangle", to: 1320 + (i || 0) * 330, vol: 0.32, delay: Sound.starDelay(i) });
     },
     grow: function () {
       [330, 415, 494, 660].forEach(function (f, i) { tone(f, 0.16, { type: "triangle", vol: 0.34, delay: i * 0.08 }); });

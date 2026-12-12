@@ -110,6 +110,14 @@ if ($mode eq 'test') {
   # 4. sınıf: haritadaki sıra 1,2,Z1,3,4,Z2,...; süre bölüm numarasına göre, zor bölüm sonraki normal bölümün süresini alır
   need($all =~ m{^zorluk: bolum=25 zor=5 sira=1,2,Z1,3,4,Z2,5,6,Z3,7,8,Z4,9,10,Z5,11,12,13,14,15,16,17,18,19,20 genislik=(\d+)\.\.(\d+) kelime=4\.\.9 doldurma=2\.\.4 cumle=1\.\.3 celdirici=0\.\.2 hiz=0\.5\.\.1\.1 pay=0\.15\.\.0\.4 bekleme=4\.\.2\.2 sure=5,5,5,5,5,9,9,10,11,11,12,13,13,14,15,15,16,17,18,19,20,21,22,23,24 telaffuz=2,3,4,5,6,7,8,9(?:,10){17} konusma=(?:1,){7}(?:2,){7}3(?:,3){10} sahne=8 parca=25 5\. sinif=16/16\s*$}m && $2 > $1, "4. sınıf zorluk eğrisi");
   need($all =~ m{^zor bolum: eski=1110/111110 2 gecince=01 yeni=1>2>Z1>3 acilan=2,2,3 z1 sonra=100 z5=1/10>11 kayit=2,2,3,3 kart=25/5/⭐ acik=1,2,⭐\s*$}m, "4. sınıf zor bölümleri (kilit, ilerleme, harita)");
+  # 4. sınıf görsel efektleri (js/efekt.js; efektTests): 5. sınıfta etkisiz, 8 sahnede hava bütçe içinde (hava <= 36, ön plan <= 10),
+  # duraklatınca donar, seri yazıları sırayla, titreme yalnız seri >= 3 ve <= 2 px (kamera değişmez), konfeti <= 80,
+  # yanlışta yalnız duman, ayar kapalıyken hava 0, efekt açık / kapalı aynı girdiyle 300 karede oyuncu kutusu ve hızı eşit
+  need($all =~ m{^efekt: sinif5=false/0/true sahne=8 (?:\w+=\d+(?:\+\d+)?,){7}\w+=\d+(?:\+\d+)? butce=true duraklat=paused/true/true/true seri=-,Güzel!,Harika!,Süper!,Mükemmel! sonra=-,Güzel! titreme=00111/0 sarsinti=true kamera=true yanlis=duman7/yazi0/titreme0 konfeti=(\d+)/true oyunda en cok=\d+ ayar=true/true fizik=true efekt=true/true\s*$}m && $1 <= 80, "görsel efektler (4. sınıf)");
+  # 4. sınıf canlandırması (World._animDurum; animTests): iniş ezilmesi, koşu tozu (<= 6), 2,5 sn kırpma, 6 sn el sallama, okulda dans
+  need($all =~ m{^canlandirma: inis=true/0\.\d+ sonra=1 toz=[1-6]/true kirpma=true\@\d+\.\d salla=true\@\d+\.\d dans=true/[01]\.\d\d evre=flag>walk>dance>in>close son=levelEnd sinif5=true/true\s*$}m, "karakter canlandırması (4. sınıf)");
+  # Bölüm sonu kutlaması (levelEndFxTests): yıldız düşüşü yıldız sesiyle aynı an (Sound.starDelay), 12 kelimede son kart 4.1s, havai fişek, dokununca atlama; 5. sınıfta yok
+  need($all =~ m{^bolum sonu: fx=true yildiz=3 gecikme=[\d.]+/[\d.]+ uyum=true kart=12/4\.1s fisek=true/true durum=levelEnd atla=true/0 tuval=true/false sinif5=false/0/0 ayar satiri=true tikla=true/(?:true|false) geri=true\s*$}m, "bölüm sonu kutlaması ve Efektler ayarı");
   my ($m) = $all =~ /^gokyuzunde canavar\/toplam: (.*)$/m;
   need(defined $m && $m !~ /KAM/ && $m !~ /(?:^| )[1-9]\d*\//, "gökyüzünde canavar ya da kamera sorunu");
 } else {

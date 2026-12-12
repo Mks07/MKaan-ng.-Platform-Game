@@ -51,4 +51,5 @@ orta, arkasında noktalı iz. Ateşler `drawParticles` sarmalanarak parçacıkla
 - 5. sınıf bölümüne `bg` ya da `fire` koymak 5. sınıfı da değiştirir.
 - Yeni sahne: `SCENES`'e ekle ve `BGS` listesine adını yaz; ad yalnız birinde olursa bölüm eski arka planı çizer.
   `js/music.js` içindeki `SCENES`, `SCENE_STYLE`, `AMB` de aynı adı almalıdır (`docs/SES-VE-MUZIK.md`).
+  Havası `js/efekt.js` `HAVA` tablosunda ve `havaArka` içindedir (`docs/EFEKTLER.md`); yoksa sahne havasız çizilir.
 - Ateş menzili ve boyutu (`RANGE_X`, `RANGE_Y`, `SIZE`) dosya içi sabittir, `CONFIG`'te değildir.

@@ -262,6 +262,12 @@
     if (t) t.addEventListener('click', function () {
       fire('onTouchToggle', t.getAttribute('aria-pressed') !== 'true');
     });
+    var ef = $('set-efekt');
+    if (ef) ef.addEventListener('click', function () {
+      var on = ef.getAttribute('aria-pressed') !== 'true';
+      try { if (window.Efekt && window.Efekt.ayar) window.Efekt.ayar(on); } catch (e) { /* yok say */ }
+      syncEfektToggle();
+    });
 
     var grid = $('map-grid');
     if (grid) grid.addEventListener('click', function (e) {
@@ -696,11 +702,24 @@
     b.textContent = on ? 'Açık' : 'Kapalı';
   }
 
+  // Efektler anahtarı (js/efekt.js): Efekt yoksa satır gizli. 5. sınıfta efekt yok; anahtar etkisizdir.
+  function syncEfektToggle() {
+    var E = window.Efekt, ok = !!(E && typeof E.acik === 'function' && typeof E.ayar === 'function');
+    var row = $('set-efekt-row');
+    if (row) row.classList.toggle('hidden', !ok);
+    if (ok) {
+      var on = true;
+      try { on = !!E.acik(); } catch (e) { /* yok say */ }
+      setToggle('set-efekt', on);
+    }
+  }
+
   function showSettings(opts) {
     opts = opts || {};
     setToggle('set-sound', opts.sound !== false);
     setToggle('set-music', opts.music !== false);
     setToggle('set-touch', opts.touch !== false);
+    syncEfektToggle();
     var m = $('set-msg');
     if (m) m.classList.add('hidden');
     showScreen('settings');
@@ -1027,11 +1046,49 @@
   }
 
   // ---------- Bölüm sonu ----------
-  // d: { title, stars, score, timeBonus, best, words:[{en,tr,emoji}], hasNext, color }
+  // d: { title, stars, score, timeBonus, best, words:[{en,tr,emoji}], hasNext, color, fx }
+  // fx: kutlama (4. sınıf, efektler açık). Yıldızlar Sound.star sesiyle aynı anda yere düşer, kelime kartları sırayla gelir.
+  var END_FALL = 0.36;       // starDrop içinde yere değme anı (sn): 0.6 sn x %60
+  var END_CARDS = 1.9;       // ilk kelime kartı (sn)
+  var END_CARD_STEP = 0.22;  // kartlar arası (sn)
+  var END_CARD_MAX = 10;     // sırayla gelen en çok kart; kalanı birlikte
+  var endSkipOff = null;     // açık atlama dinleyicilerini kaldırır
+
+  function starDelay(i) {
+    var S = window.Sound;
+    return S && typeof S.starDelay === 'function' ? S.starDelay(i) : 1 + i * 0.28;
+  }
+
+  // Ekrana ilk dokunuş ya da tuş: animasyonlar son haline geçer, havai fişek biter. Olay yutulmaz (butonlar çalışır).
+  function armEndSkip(scr) {
+    if (endSkipOff) endSkipOff();
+    if (!scr) return;
+    function skip() {
+      if (endSkipOff) endSkipOff();
+      scr.classList.add('fx-skip');
+      try { if (window.Efekt && window.Efekt.bitir) window.Efekt.bitir(); } catch (e) { /* yok say */ }
+    }
+    function onKey() { if (currentScreen === 'levelend') skip(); else if (endSkipOff) endSkipOff(); }
+    scr.addEventListener('pointerdown', skip, true);
+    document.addEventListener('keydown', onKey, true);
+    endSkipOff = function () {
+      scr.removeEventListener('pointerdown', skip, true);
+      document.removeEventListener('keydown', onKey, true);
+      endSkipOff = null;
+    };
+  }
+
   function showLevelEnd(d) {
     d = d || {};
     setPlaying(false);
     showHUD(false);
+    var fx = !!d.fx;
+    var scr = $('screen-levelend');
+    if (scr) {
+      scr.classList.toggle('fx', fx);
+      scr.classList.remove('fx-skip');
+    }
+    armEndSkip(fx ? scr : null);
 
     var title = $('end-title');
     if (title) title.textContent = d.title || (d.stars >= 3 ? 'Mükemmel! 🎉' : d.stars === 2 ? 'Çok iyi! 👏' : 'Bölüm tamam! 👍');
@@ -1041,7 +1098,14 @@
       starBox.innerHTML = '';
       for (var i = 0; i < 3; i++) {
         var s = el('span', 'star' + (i < d.stars ? ' on' : ''), '★');
-        s.style.animationDelay = (0.25 + i * 0.35) + 's';
+        if (fx) {
+          // Yere değme anı yıldız sesine denk gelir; parlama (starGlow) o anda başlar
+          var land = starDelay(i);
+          s.classList.add('star-drop');
+          s.style.animationDelay = Math.max(0, land - END_FALL).toFixed(2) + 's, ' + land.toFixed(2) + 's';
+        } else {
+          s.style.animationDelay = (0.25 + i * 0.35) + 's';
+        }
         starBox.appendChild(s);
       }
     }
@@ -1061,9 +1125,15 @@
     var list = $('end-words');
     if (list) {
       list.innerHTML = '';
+      var shown = 0;
       (d.words || []).forEach(function (w) {
         if (!w) return;
         var li = el('li');
+        if (fx) {
+          li.className = 'card-in';
+          li.style.animationDelay = (END_CARDS + END_CARD_STEP * Math.min(shown, END_CARD_MAX)).toFixed(2) + 's';
+        }
+        shown++;
         var txt = el('span', 'w-text');
         if (w.emoji) txt.appendChild(document.createTextNode(w.emoji + ' '));
         txt.appendChild(el('span', 'w-en', w.en));
