@@ -20,7 +20,7 @@ Davranış: `docs/OYUN-AKISI.md`, `docs/HARITA-VE-FIZIK.md`. İmza: `CONTRACT.md
 - Karakter çizimindeki `giy(...)` satırları kıyafet kancasıdır: çizim sırasını değiştirirsen kancayı da taşı (`docs/KIYAFET-VE-HAYVAN.md`).
 - `SaveData` içindeki `sanitize` tanımadığı alanı atar. Yeni alan `defaults`, `sanitize` ve `merge`'e birlikte eklenir.
 - `birlestir.js` `ESYA`, `kiyafet.js` `KATALOG`'un id ve yuvalarını yineler (sunucu `Kiyafet`'i yüklemez): ikisi birlikte değişir.
-- `Kiyafet` seçimi bellektedir: öğrenci değişen her yolda `kiyafetSec({})` çağrılır (`logout`, `enterStudent`, `enterHoca`).
+- `Kiyafet` seçimi bellektedir: öğrenci değişen her yolda `kiyafetSec({})` çağrılır (`logout`, `enterStudent`, `enterOgretmen`).
 - `THEMES`, `SENTENCES`, `LEVELS` sınıfa göre değişir (`Grades.set`); yüklenirken değişkene alma.
 - Ekran boyutunu `window.innerWidth` yerine `Ekran.width` / `height` ile oku (döndürme).
 - `Input` basış bayrakları her adımdan sonra `endFrame` ile silinir; yalnız `update` içinde oku.

@@ -28,7 +28,7 @@
   var lastReport = null; // CSV için son rapor verisi: [{ grade, label, levels, rows }]
   var lastFeedback = []; // raporun öneriler sekmesi: [{ date, name, grade, level, text }]
   var reportGrade = 5;   // raporda açık olan sekme: 5 | 4 | 'fb' (öneriler)
-  var loginGrade = 5;    // açık öğrenci girişinin sınıfı (Müzeyyen Hoca yalnız 4. sınıfta)
+  var loginGrade = 5;    // açık öğrenci girişinin sınıfı
 
   var handlers = {};
   var touchEnabled = true;
@@ -150,11 +150,11 @@
     bind('feedback-skip', 'onFeedbackSkip');
     var fbt = $('feedback-text');
     if (fbt) fbt.addEventListener('input', updateFeedbackCount);
-    // 4. sınıf girişinde "Müzeyyen Hoca" yazılınca şifre satırı açılır
+    // Ad yerine "Öğretmen" yazılınca şifre satırı açılır
     var sn = $('student-name');
     if (sn) sn.addEventListener('input', function () {
       var B = window.Birlestir, row = $('student-pass-row');
-      if (row) row.classList.toggle('hidden', !(loginGrade === 4 && B && B.isHoca(sn.value)));
+      if (row) row.classList.toggle('hidden', !(B && B.isOgretmen(sn.value)));
     });
     bind('teacher-close', 'onTeacherClose');
     bind('speech-hear', 'onSpeechHear');
@@ -461,7 +461,7 @@
     if (e) e.textContent = text;
   }
 
-  // Şifre sunucuda denetlenirken (öğretmen ya da Müzeyyen Hoca girişi)
+  // Şifre sunucuda denetlenirken (rapor ya da Öğretmen adıyla giriş)
   function setLoginBusy(on, kind) {
     var b = $(kind === 'student' ? 'student-submit' : 'admin-submit');
     if (!b) return;
@@ -861,9 +861,10 @@
   function updateHUD(d) {
     if (!d) return;
     var maxL = d.maxLives || 3;
-    var lives = Math.max(0, d.lives | 0);
+    var sonsuz = d.maxLives === Infinity, lives = sonsuz ? 0 : Math.max(0, d.lives | 0); // Öğretmen: sınırsız can
     var hearts = '';
-    if (maxL > 5) hearts = '❤️ × ' + lives; // çok canda kalpler yan yana HUD'a sığmaz
+    if (sonsuz) hearts = '❤️ × ∞';
+    else if (maxL > 5) hearts = '❤️ × ' + lives; // çok canda kalpler yan yana HUD'a sığmaz
     else for (var i = 0; i < Math.max(maxL, lives); i++) hearts += i < lives ? '❤️' : '🤍';
     setText('hud-lives', hearts);
     setText('hud-score', '⭐ ' + (d.score | 0));
@@ -975,10 +976,11 @@
     setPlaying(false);
     $('rules-fight').classList.toggle('hidden', !!d.sokak);
     $('rules-sokak').classList.toggle('hidden', !d.sokak);
-    $('sokak-lives').textContent = d.lives + ' canın';
+    var can = d.lives === Infinity ? 'sınırsız canın' : d.lives + ' canın';
+    $('sokak-lives').textContent = can;
     $('fightintro-title').textContent = d.sokak ? '🥋 Sokak Kahramanı' : '👊 Seviye ' + d.level;
     $('fightintro-goal').textContent = d.goal + ' cümle kur';
-    $('fightintro-lives').textContent = d.lives + ' canın';
+    $('fightintro-lives').textContent = can;
     var panel = document.querySelector('#screen-fightintro .panel');
     if (panel && d.color) panel.style.borderColor = d.color;
     showScreen('fightintro');
@@ -1058,7 +1060,7 @@
     if (l) l.parentNode.classList.toggle('devam', l.scrollTop + l.clientHeight < l.scrollHeight - 12);
   }
 
-  // d: { secim, yildiz, enCok, avatar, hepsi } hepsi: Müzeyyen Hoca, bütün eşyalar açık
+  // d: { secim, yildiz, enCok, avatar, hepsi } hepsi: Öğretmen, bütün eşyalar açık
   function showDolap(d) {
     d = d || {};
     setPlaying(false);

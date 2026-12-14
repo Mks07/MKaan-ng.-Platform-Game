@@ -114,7 +114,7 @@ Her stilde: ezgi ritimleri (sonuncusu cümle sonu), bas kalıbı, eşlik kalıb�
 - Duruma göre (`syncMusic`):
   - 4. sınıf (bölümün `music` alanı var ve `Music.has` tanıyor): o parça; yoğunluk `run.allFound` ise 3, değilse
     `run.phase` (0-2). Hız kalan süreye göre kademeli: kalan / süre <= 0,5 ise 1,08; <= 0,25 ise 1,15; son 30 saniyede 1,25.
-    Süresiz bölümde (Müzeyyen Hoca) hız 1.
+    Süresiz bölümde (Öğretmen girişi) hız 1.
   - 5. sınıf: `trackFor(Math.floor(run.index / 2))` tema parçası; süreli bölümde son 30 saniyede 1,2 kat hızlı.
   - Kelime Canavarı dövüşünde `trackFor(ünite)`, canavarın canı 30'a inince 1,2 kat hızlı.
   - Duraklatma, telaffuz, konuşma, bölüm sonu ve oyun bittide sessiz (ortam sesi de); diğer ekranlarda `menu`.

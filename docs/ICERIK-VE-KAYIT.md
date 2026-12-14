@@ -121,11 +121,11 @@ Oyundaki süre `js/stages.js`'ten gelir: bütün bölümlerde `LEVEL_TIME` (`doc
 | `kelimeKosusu.cihaz` | tarayıcının rastgele kodu (`dev` anahtarı) |
 | `kelimeKosusu.bulut.bekleyen` | sunucuya gönderilemeyen kayıtlar |
 | `kelimeKosusu.bulut.oneriler` | gönderilemeyen öneriler |
-| `kelimeKosusu.v2.ogrenci.Müzeyyen Hoca` (ya da `sinif4`) | Müzeyyen Hoca'nın cihazdaki kaydı |
+| `...ogrenci.Öğretmen` (iki sınıfın öneki) | Öğretmen girişinin cihazdaki kaydı |
 | `kelimeKosusu.sound` | `"0"` / `"1"`, ortak |
 | `kelimeKosusu.music` | `"0"` / `"1"`, ortak (`js/music.js` yazar) |
 | `kelimeKosusu.touchButtons` | `"0"` / `"1"`, ortak (`js/game.js` yazar) |
-| `kelimeKosusu.yenilik.` + sınıf + `.` + ad | öğrencinin (ya da Müzeyyen Hoca'nın) gördüğü son yenilik id'si (`js/game.js` yazar) |
+| `kelimeKosusu.yenilik.` + sınıf + `.` + ad | öğrencinin (ya da Öğretmen'in) gördüğü son yenilik id'si (`js/game.js` yazar) |
 
 Kayıt: `{ unlocked, stars, best, sound, tries, falls, plays, wins, mistakes, lastPlayed, lastLogin, epoch, dev, say, konus, canavar, sokak, gun, yanlis, dolap, devam }`
 (`stars`, `best`, `tries`, `falls`, `say`, `konus` bölüm id'sine göre; 4. sınıfın zor bölümleri 21-25;

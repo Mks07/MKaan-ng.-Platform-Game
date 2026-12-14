@@ -8,7 +8,7 @@ Tek bölüm, art arda 4 kısım (`KISIM`, `s.kisimlar`); turlar tek listededir (
 
 Haritada "🥋 Sokak Kahramanı" (`map-sokak`, yalnız 4. sınıf), baştan açık. Önce anlatım kartı (`screen-fightintro`, `rules-sokak`).
 Kelime Canavarı'nın durumlarını (`fightIntro`, `fight`, `paused`, `fightEnd`) paylaşır; hangisinin oynandığını `arena` ('fight' | 'sokak') tutar.
-Can `FIGHT_LIVES`, Müzeyyen Hoca `HOCA_LIVES`; günlük süre sayılır. Yıldız: bütün denemelerde giden can en çok 5 ise 3, en çok 12 ise 2, fazlasında 1.
+Can `FIGHT_LIVES`, Öğretmen sınırsız; günlük süre sayılır. Yıldız: bütün denemelerde giden can en çok 5 ise 3, en çok 12 ise 2, fazlasında 1.
 Yenilince "Tekrar Dene" ulaşılan kısmın başından, tam canla sürdürür (`arenaYeniden(true)`; para ve öğrenilenler kalır). Duraklatmadaki yeniden başlatma baştandır.
 Kısım bitince `kisim` olayı `SaveData.setSokak` çağırır; yarıda bırakılan oyunda da biten kısım kalır.
 

@@ -153,9 +153,9 @@
       return post({ op: "cihazSil", id: window.Birlestir.idFor(name, grade), pw: String(pw || "") })
         .then(function (r) { return { status: r.status }; });
     },
-    // Müzeyyen Hoca'nın oyun girişi: { status: 200 | 401 | 429 | 503 | 0 }
-    hoca: function (pw) {
-      return post({ op: "hoca", pw: String(pw || "") }).then(function (r) { return { status: r.status }; });
+    // "Öğretmen" adının şifreli oyun girişi: { status: 200 | 401 | 429 | 503 | 0 }
+    ogretmen: function (pw) {
+      return post({ op: "ogretmen", pw: String(pw || "") }).then(function (r) { return { status: r.status }; });
     },
     // Öğrencinin önerisi: önce cihaza yazılır, sonra gönderilir. Sonuç: "ok" | "bekliyor" | "yok"
     feedback: function (name, grade, levelId, text) {

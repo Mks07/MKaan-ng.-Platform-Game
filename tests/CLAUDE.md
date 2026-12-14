@@ -122,7 +122,7 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   - `dovuste hayvan`: dövüşte `Hayvan.kur` ve bölüm dünyasının çizimi çağrılmaz, `Game.run` null.
 - `dolapServerTest` (`dolap sunucu`): gerçek `api/kayit.js`; öteki cihaz kodsuz `sync` isteğidir. `eski istemci` alanı göndermez, `eski sunucu` döndürmez: seçim kalır.
   `haritada` / `dolapta` hemen, `oyunda` haritaya dönünce uygulanır. Uydurma ad, sunucunun önbelleğine (`cache.ids`) eklenip silinir.
-- `hocaTests`: Müzeyyen Hoca girişi ve 30 can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
+- `hocaTests`: Öğretmen girişi (iki sınıf) ve sınırsız can, öneri sekmesi (sunucu, gönderme, raporda sekme), günlük süre birleştirme ve sınırı
   (`gunluk birlestir`, `hoca sunucu`, `hoca istemci`, `gunluk sure` satırları; parantezdeki ya da `degerlendir.pl`deki değerler).
 - `reviewTests`: yanlış kelime kaydı ve tekrarı, düşme sayısı, rapor sütunları, eski kayıt (`yanlis kelime` satırı: `hedef=n/n`
   hedef sayısı değişmedi), birleştirme ve 30 kelime sınırı (`yanlis birlestir`). Değerler `degerlendir.pl`dedir.

@@ -19,7 +19,7 @@ oyun -> SaveData (cihaz, her zaman önce) -> Bulut.sync -> POST /api/kayit -> Up
 
 - `Bulut.feedback` öneriyi önce `kelimeKosusu.bulut.oneriler` kuyruğuna yazar (en çok 20), sonra `op: "oneri"` ile gönderir;
   gönderilemeyen `flush` ile yeniden denenir. 400 ve 404 kuyruktan atılır.
-- Sunucu yalnız listedeki öğrencinin ya da Müzeyyen Hoca'nın (yalnız 4. sınıf kodu) kodunu kabul eder; metni 600 karaktere kırpar. Ad yazılmaz, kod yazılır.
+- Sunucu yalnız listedeki öğrencinin ya da Öğretmen'in kodunu kabul eder; metni 600 karaktere kırpar. Ad yazılmaz, kod yazılır.
 - `op: "report"` cevabında `oneriler` gelir; raporda kod ada sınıf listelerinden çevrilir (`feedbackRows`).
 - Sıfırlama önerileri silmez.
 
@@ -87,8 +87,8 @@ Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün c
 - Rapor açılınca 0013 döneminin numara kayıtları (1-13) silinir; liste dışı başka kayıt silinmez.
 - PIN yoktur: başkasının adıyla girilebilir, sahte ilerleme eklenebilir; ama var olan ilerleme silinemez.
 - Rapor ve sıfırlama öğretmen şifresi ister; IP başına 10 dakikada 10 yanlış deneme.
-- Müzeyyen Hoca girişi (`op: "hoca"`) ayrı şifreyle denetlenir: ortam değişkeni `HOCA_PASSWORD`. Tanımlı değilse 503.
-  Yanlış deneme sayacı öğretmen şifresiyle ortaktır. Hoca kaydı eşitlenmez (listede değildir, 404).
+- Öğretmen adıyla oyun girişi (`op: "ogretmen"`) ayrı şifreyle denetlenir: ortam değişkeni `OGRETMEN_PASSWORD`. Tanımlı değilse 503.
+  Yanlış deneme sayacı öğretmen şifresiyle ortaktır. Öğretmen kaydı eşitlenmez (listede değildir, 404).
 - Şifre yalnız Vercel ortam değişkeni `TEACHER_PASSWORD`'dedir; depoda ve sitede bulunmaz. Tanımlı değilse öğretmen işlemleri 503
   (`sifre-tanimsiz`) döner, öğrenci eşitlemesi sürer. İnternetsiz rapor yoktur.
 
@@ -97,7 +97,7 @@ Kayıttaki `gun` alanı cihaz başına saniye tutar; birleştirmede aynı gün c
 1. Proje > Storage > Upstash Redis (Marketplace) > ücretsiz plan > projeye bağla. Ortam değişkenleri kendiliğinden gelir
    (`..._REST_API_URL` ve `..._REST_API_TOKEN`, ya da `..._REDIS_REST_URL` ve `..._REDIS_REST_TOKEN`).
 2. Zorunlu: Settings > Environment Variables > `TEACHER_PASSWORD` (Production, Sensitive; en çok 40 karakter, uzun ve tahmin edilemez).
-   Müzeyyen Hoca girişi için ayrıca `HOCA_PASSWORD` (Production, Sensitive).
+   Öğretmen adıyla oyun girişi için ayrıca `OGRETMEN_PASSWORD` (Production, Sensitive). `TEACHER_PASSWORD` ile aynı olmamalı: o raporu açar.
 3. Yeniden yayınla (push ya da Redeploy).
 
 Site ve sunucu **birlikte** yayımlanır: `api/kayit.js` kayıt biçimini `js/birlestir.js`'ten `require` eder. Kayda yeni alan

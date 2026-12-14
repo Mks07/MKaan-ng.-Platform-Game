@@ -303,13 +303,14 @@
     return (grade === 4 ? 4 : 5) + "-" + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
   }
 
-  // Müzeyyen Hoca girişinin adı (şifresi yalnız sunucuda: HOCA_PASSWORD)
-  var HOCA_NAME = "Müzeyyen Hoca";
-  function isHoca(name) {
+  // "Öğretmen" girişi (bütün sınıflar): sınırsız can, her şey açık. Şifresi yalnız sunucuda: OGRETMEN_PASSWORD
+  var OGRETMEN_NAME = "Öğretmen";
+  function isOgretmen(name) {
     var k = normName(name);
-    return k === normName(HOCA_NAME) || k === "MUZEYYEN HOCA";
+    return k === normName(OGRETMEN_NAME) || k === "OGRETMEN";
   }
 
   return { defaults: defaults, sanitize: sanitize, merge: merge, total: total, normName: normName, idFor: idFor,
-           playedOn: playedOn, nextDolapT: nextDolapT, HOCA_NAME: HOCA_NAME, isHoca: isHoca };
+           playedOn: playedOn, nextDolapT: nextDolapT, 
+           OGRETMEN_NAME: OGRETMEN_NAME, isOgretmen: isOgretmen };
 });

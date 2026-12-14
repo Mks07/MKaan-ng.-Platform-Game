@@ -524,7 +524,7 @@
     ctx.font = "bold 22px sans-serif";
     ctx.textAlign = "left";
     ctx.fillStyle = "#fff";
-    ctx.fillText("❤️ × " + Math.max(0, p.lives), 26, 35);
+    ctx.fillText("❤️ × " + (p.lives === Infinity ? "∞" : Math.max(0, p.lives)), 26, 35);
     // Canavarın canı
     var bx = W - 370, bw = 250; // sağ üstteki duraklat butonuna yer
     ctx.fillStyle = "rgba(0,0,0,0.4)";

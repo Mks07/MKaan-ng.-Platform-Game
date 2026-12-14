@@ -69,9 +69,9 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
   listedeki özgün yazımı döndürür. Ardından `SaveData.setUser`, `SaveData.markLogin`.
 - Öğretmen: şifreyi yalnız sunucu denetler (`docs/ORTAK-KAYIT.md`; büyük/küçük harf ve i/İ fark etmez). Oyun dosyalarında şifre yoktur;
   `file://` ya da bağlantı yokken rapor açılmaz, nedeni giriş ekranında yazar.
-- Müzeyyen Hoca (yalnız 4. sınıf girişi; 5. sınıfta ad listede olmadığı için reddedilir): girişte ad `Birlestir.isHoca` ise (`Müzeyyen Hoca`) şifre satırı açılır (`student-pass-row`).
-  `hocaLogin` şifreyi sunucuya sorar (`HOCA_PASSWORD`, `docs/ORTAK-KAYIT.md`); internetsiz giriş yoktur. `enterHoca`:
-  `isHoca`, `HOCA_LIVES` can, süre sınırı yok, eşitleme yok (kayıt yalnız cihazda).
+- Öğretmen (bütün sınıfların öğrenci girişinde): ad `Birlestir.isOgretmen` ise (`Öğretmen`) şifre satırı açılır (`student-pass-row`).
+  `ogretmenLogin` şifreyi sunucuya sorar (`OGRETMEN_PASSWORD`, `docs/ORTAK-KAYIT.md`); internetsiz giriş yoktur. `enterOgretmen`:
+  `isOgretmen`, sınırsız can (`Infinity`, HUD'da ∞), bütün bölüm, dövüş seviyesi ve eşyalar açık, süre sınırı yok, eşitleme yok (kayıt yalnız cihazda).
 
 
 ## Yenilikler kutusu
@@ -81,7 +81,7 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
 - İçerik `data/yenilikler.js` (`YENILIKLER`): öğrencinin görmediği en yeni 4 yenilik, en yeni üstte. `sinif` verilmişse yalnız o sınıfa.
 - Kapatınca en yeni id öğrencinin anahtarına yazılır (`kelimeKosusu.yenilik.` + sınıf + `.` + ad; cihazda kalır, eşitlenmez).
   Daha yeni bir yenilik eklenene kadar o öğrenciye hiçbir bölümde açılmaz; başka cihazda ya da başka öğrencide yine çıkar.
-- Müzeyyen Hoca girişinde de açılır; Hoca'nın kendi anahtarı vardır (sınıf 4, ad `Birlestir.HOCA_NAME`).
+- Öğretmen girişinde de açılır; kendi anahtarı vardır (`Birlestir.OGRETMEN_NAME`).
   Girişsiz oyunda açılmaz (`newsKey` boş). Bölüm haritasında kutu yoktur.
 - Öğrencinin gördüğü her değişiklikten sonra yeni satır eklenip eklenmeyeceği kullanıcıya sorulur (`CLAUDE.md`).
 
@@ -174,13 +174,13 @@ değişince biter. Can, puan ve yıldız hesabı değişmez. Ayrıntı: `docs/KI
 
 - Can kaybı: yanlış balon; canavar, diken ya da canavar ateşi (4. sınıf; `takeHit`, sonra `INVULN`); çukur (`fellOut`, sonra `respawnPlayer(world.safeSpot(RESPAWN_BACK))`).
 - Çukura düşen oyuncu yaklaşık `RESPAWN_BACK` oyun saniyesi önceki güvenli yerden devam eder (iki sınıf; kurallar `docs/HARITA-VE-FIZIK.md`, "Düşünce dönüş"). Uygun yer yoksa başlangıçtan, son geçilen kontrol noktasından ya da son açılan kapının sağından (hangisi en ilerideyse; "Kontrol noktası" aynı belgede).
-- Can kazanma (`streakLife`, iki sınıf ve Müzeyyen Hoca): bölüm içinde art arda `STREAK_LIFE` doğru balon (`markRight`; eşleştirme, boşluk,
+- Can kazanma (`streakLife`, iki sınıf): bölüm içinde art arda `STREAK_LIFE` doğru balon (`markRight`; eşleştirme, boşluk,
   cümlenin her kelimesi) +1 can verir; can `lives0(level)` değerini aşmaz. Her ödülde seri sıfırlanır, can doluysa can verilmez ama seri yine
   sıfırlanır. Yanlış balon seriyi sıfırlar; canavar, diken, çukur sıfırlamaz. Gökyüzü bonusu, sarmaşık, telaffuz ve konuşma seriye girmez; Kelime Canavarı
   dövüşünde yoktur. Kazanınca `Sound.grow` ve oyuncunun üstünde "+1 ❤️" yazısı (`addPopup`); HUD canı hemen gösterir.
   Ateş: `docs/ARKAPLAN-VE-ATES.md`; okula girerken ve duraklatmada zarar vermez.
 - Süre bölümün tamamı içindir (üç aşama birlikte): 5. sınıf `LEVEL_TIME`, 4. sınıf `LEVEL_TIME_4`, 5. bölümden başlayarak bölüm bölüm artar (`level.timeLimit`, `buildLevels4`; `run.timeLimit`,
-  değerler `docs/HARITA-VE-FIZIK.md`). Müzeyyen Hoca'da süre yoktur.
+  değerler `docs/HARITA-VE-FIZIK.md`). Öğretmen girişinde süre yoktur.
 - Can ya da süre biterse `gameOver` ("Süre bitti" / canlar bitti); puan ve yıldız kaydedilmez, deneme kaydedilir.
 - Canavar ezmek ve tuğla kırmak puan vermez.
 - Can her azaldığında büyümüş karakter küçülür (`shrinkPlayer`).
@@ -200,7 +200,7 @@ Sarmaşık bonusu: `docs/SARMASIK.md`.
 ## Müzeyyen Hoca (yalnız 4. sınıf)
 
 Her aşama bölgesinde, yerden 2 satır yukarıdaki kendi bulutunda bir öğretmen bekler (`docs/HARITA-VE-FIZIK.md`).
-- Müzeyyen Hoca girişinde bütün bölümler açıktır: `loadSave` `isHoca` iken `unlocked` değerini en büyük bölüm id'sinin bir fazlasına (26) çıkarır; böylece zor bölümler de açıktır
+- Öğretmen girişinde bütün bölümler açıktır: `loadSave` `isOgretmen` iken `unlocked` değerini en büyük bölüm id'sinin bir fazlasına (26) çıkarır; böylece zor bölümler de açıktır
 (`unlocked > after`). Bu yalnız bellektedir, kayda yazılmaz.
 - Oyuncu buluta çıkıp 0,3 sn durunca `openTeacher` kartı açar: ipucu (ilk harf, harf sayısı) ve ünite bilgisi
   (`tips`, sırayla): İngilizce cümle (sesli okunur), hemen altında Türkçesi (`ceviri`), sonra açıklama (`tr`). Yere inip yeniden çıkınca yine açılır.
@@ -229,7 +229,7 @@ sahne bitince ve `startLevel`'da geri açılır.
 - Ekran adları (`SCREEN_IDS`): menu, student, admin, report, map, devam, settings, pause, levelend, gameover, teacher, speech, talk, feedback, fightsel, fightintro, dolap.
   `UI.showScreen(null)` hepsini kapatır.
 - `pushHUD` oyun sürerken her adımda `UI.updateHUD` çağırır. Hedef şeridi önceliği: okula gir > ipucu > bildirim > soru.
-- Can: `LIVES`; 4. sınıfta `LIVES_MID_FROM`. bölümden `LIVES_MID`, `LIVES_LATE_FROM`. bölümden `LIVES_LATE` (`level.lives`, `buildLevels4`); Müzeyyen Hoca girişinde `HOCA_LIVES` (`lives0(level)`). Kelime Canavarı dövüşü `FIGHT_LIVES`. Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
+- Can: `LIVES`; 4. sınıfta `LIVES_MID_FROM`. bölümden `LIVES_MID`, `LIVES_LATE_FROM`. bölümden `LIVES_LATE` (`level.lives`, `buildLevels4`); Öğretmen girişinde sınırsız (`lives0(level)`). Kelime Canavarı dövüşü `FIGHT_LIVES`. Gösterge: en çok 5 canda kalpler, fazlasında `❤️ × sayı` (`UI.updateHUD`).
 - `target.key` değişmedikçe şerit yeniden çizilmez (`hudCache`). Metin 26 karakteri geçince `long`, 46'yı geçince `xlong`.
 - Süre yalnız süreli bölümde görünür; son 10 saniyede uyarı rengi.
 - **Hedefi dinleme**: soru kutusu (`kind: "ask"`) 🔊 gösterir; dokununca / tıklanınca `say` okunur (`renderTarget`).

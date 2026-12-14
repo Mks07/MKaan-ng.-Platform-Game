@@ -985,9 +985,9 @@
     var c = B.sanitize({ gun: { tarih: "2000-01-01", dev: { c3: 5000 } } });
     log("gunluk birlestir: " + B.playedOn(B.merge(a, b), day) + "/" + B.playedOn(B.merge(c, a), day) + "/" + B.playedOn(B.sanitize({ gun: { tarih: "<x>", dev: { c1: 9 } } }), day) + " (900/600/0)");
 
-    then(function () { return call({ op: "hoca", pw: "yanlis" }); });
-    then(function (r) { o.push("hoca yanlis=" + r.status); return call({ op: "hoca", pw: srv.hoca.toUpperCase() }); });
-    then(function (r) { o.push("hoca=" + r.status); return call({ op: "hoca", pw: srv.password }, "h2"); });
+    then(function () { return call({ op: "ogretmen", pw: "yanlis" }); });
+    then(function (r) { o.push("hoca yanlis=" + r.status); return call({ op: "ogretmen", pw: srv.ogretmen.toUpperCase() }); });
+    then(function (r) { o.push("hoca=" + r.status); return call({ op: "ogretmen", pw: srv.password }, "h2"); });
     then(function (r) { o.push("ogretmen sifresiyle=" + r.status); return call({ op: "oneri", id: "5-yok", t: "merhaba" }); });
     then(function (r) { o.push("listedisi=" + r.status); return call({ op: "oneri", id: B.idFor(st, 5), t: "   " }); });
     then(function (r) { o.push("bos=" + r.status); return call({ op: "oneri", id: B.idFor(st, 5), lv: 3, t: "Daha çok bölüm olsun." }); });
@@ -1001,16 +1001,28 @@
         if (u !== "/api/kayit") return srv.fetch(u, opt);
         return call(JSON.parse(opt.body), "h9").then(function (x) { return { ok: x.status === 200, status: x.status, json: function () { return Promise.resolve(x.body); } }; });
       };
-      // 5. sınıfta Hoca girişi yok: şifre satırı açılmaz, ad reddedilir
+      // Silinen giriş: "Müzeyyen Hoca" şifre satırı açmaz, reddedilir. "Öğretmen" 5. sınıfta da girer, can gitmez
       document.getElementById("menu-student5").click();
       var n = document.getElementById("student-name");
       n.value = "müzeyyen hoca"; n.dispatchEvent(new Event("input"));
       var row5 = !document.getElementById("student-pass-row").classList.contains("hidden");
       submit("student-form");
       o.push("5. sinifta=" + row5 + "/" + UI.currentScreen + "/" + /kayıtlı bir/.test(document.getElementById("student-error").textContent));
-      document.getElementById("student-back").click();
+      n.value = "ogretmen"; n.dispatchEvent(new Event("input"));
+      document.getElementById("student-pass").value = srv.ogretmen;
+      submit("student-form");
+      return wait(200);
+    });
+    then(function () {
+      var kilitli5 = document.querySelectorAll(".level-card.locked").length;
+      Game.startLevel(LEVELS.length - 1); if (Game.state === "news") Game.closeNews();
+      var r5 = Game.run; r5.world.enemies = []; r5.world.shots = [];
+      for (var k = 0; k < 40; k++) { r5.world.player.y = r5.world.pixelHeight + 200; step(2); }
+      o.push("ogretmen5=" + Grades.current + "/" + kilitli5 + "/" + Game.state + "/" + r5.lives + "/" + document.getElementById("hud-lives").textContent);
+      Game._test.logout();
       document.getElementById("menu-student4").click();
-      n.value = "müzeyyen hoca"; n.dispatchEvent(new Event("input"));
+      var n = document.getElementById("student-name");
+      n.value = "Öğretmen"; n.dispatchEvent(new Event("input"));
       o.push("sifre satiri=" + !document.getElementById("student-pass-row").classList.contains("hidden"));
       document.getElementById("student-pass").value = "yanlis";
       submit("student-form");
@@ -1018,20 +1030,20 @@
     });
     then(function () {
       o.push("yanlis=" + UI.currentScreen + "/" + /yanlış/.test(document.getElementById("student-error").textContent));
-      document.getElementById("student-pass").value = srv.hoca;
+      document.getElementById("student-pass").value = srv.ogretmen;
       submit("student-form");
       return wait(200);
     });
     then(function () {
-      o.push("giris=" + UI.currentScreen + "/" + /30 can/.test(document.getElementById("map-user").textContent));
+      o.push("giris=" + UI.currentScreen + "/" + /Sınırsız can/.test(document.getElementById("map-user").textContent));
       o.push("kilitli=" + document.querySelectorAll(".level-card.locked").length + "/" + document.querySelectorAll(".level-card").length);
       Telaffuz._force(false); // telaffuz aşaması speechTests'te; burada bayrak doğrudan açılsın
-      localStorage.removeItem("kelimeKosusu.yenilik.4." + Birlestir.HOCA_NAME);
+      localStorage.removeItem("kelimeKosusu.yenilik.4." + Birlestir.OGRETMEN_NAME);
       Game.startLevel(0);
       o.push("yenilik=" + Game.state + "/" + document.querySelectorAll("#news-list li").length);
       Game.closeNews();
       var run = Game.run;
-      o.push("sinif=" + Grades.current + " can=" + run.lives + "/" + /30/.test(document.getElementById("hud-lives").textContent));
+      o.push("sinif=" + Grades.current + " can=" + run.lives + "/" + /∞/.test(document.getElementById("hud-lives").textContent));
       run.world.enemies = []; run.world.shots = [];
       Game._test.openFlag();
       o.push("oneri ekrani=" + Game.state + "/" + UI.currentScreen + "/" + /Musa Kaan ŞAHİN/.test(document.getElementById("screen-feedback").textContent));
@@ -1196,9 +1208,15 @@
     fightLevelTests(AD);
     SaveData.removeUser(AD, 4);
     t.logout();
-    // Müzeyyen Hoca'da bütün seviyeler açık
-    t.enterHoca(4); t.openFightSelect();
-    log("kelime canavari hoca: " + Game.state + "/" + cards().filter(function (x) { return !x.disabled; }).length);
+    // Öğretmen'de bütün seviyeler açık
+    t.enterOgretmen(4); t.openFightSelect();
+    var acik = Game.state + "/" + cards().filter(function (x) { return !x.disabled; }).length, puan = [];
+    // Sınırsız can: dövüş bitince yıldız ve puan bozulmaz
+    var sle = UI.showLevelEnd; UI.showLevelEnd = function (d) { puan.push(d.stars, d.score); };
+    t.startFight(9); acik += "/" + Fight.state.p.lives; t.endFight("win");
+    t.startSokak(); acik += "/" + Sokak.state.p.lives; t.endFight("win");
+    UI.showLevelEnd = sle;
+    log("kelime canavari hoca: " + acik + " yildiz,puan=" + puan.join(","));
     t.logout();
   }
 
@@ -3521,9 +3539,9 @@
     then(function (r) {
       o.sifirla = o.sifirla && ayni(r.body.data.dolap.s, {}) && r.body.data.dolap.t === null;
       t.logout();
-      // Müzeyyen Hoca: 14 eşya açık, seçim kendi kaydında kalır, bölüm sonunda "Yeni" yok
-      SaveData.resetUser(B.HOCA_NAME, 4);
-      t.enterHoca(4);
+      // Öğretmen: 14 eşya açık, seçim kendi kaydında kalır, bölüm sonunda "Yeni" yok
+      SaveData.resetUser(B.OGRETMEN_NAME, 4);
+      t.enterOgretmen(4);
       var say = $("map-dolap").querySelector(".dolap-say").textContent;
       $("map-dolap").click();
       var acik = K.KATALOG.length - document.querySelectorAll('#dolap-liste [aria-disabled="true"]').length;
@@ -3534,7 +3552,7 @@
       h = h && $("end-yeni").classList.contains("hidden");
       t.logout();
       h = h && ayni(K.secili(), {});
-      t.enterHoca(4);
+      t.enterOgretmen(4);
       h = h && ayni(K.secili(), { sirt: "golden-cape", hayvan: "parrot" });
       t.logout();
       o.hoca = acik + "/" + h;
@@ -3546,7 +3564,7 @@
       if (window.cache) delete window.cache.ids[id];
       srv.redis(["HDEL", "kk:kayit", id]); srv.redis(["HDEL", "kk:cihaz", id]); srv.redis(["HDEL", "kk:cihaz-ad", SaveData.deviceId()]);
       Bulut._force(false);
-      SaveData.removeUser(D1, 4); SaveData.removeUser(B.HOCA_NAME, 4);
+      SaveData.removeUser(D1, 4); SaveData.removeUser(B.OGRETMEN_NAME, 4);
       UI.showScreen(null);
     }
     return p.then(temizle, function (e) { temizle(); throw e; });

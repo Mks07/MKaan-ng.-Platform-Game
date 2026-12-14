@@ -147,8 +147,8 @@
     if (!d.stars) d.stars = {};
     if (!d.best) d.best = {};
     if (typeof d.sound !== 'boolean') d.sound = true;
-    // Müzeyyen Hoca bütün bölümleri açık görür (kayda yazılmaz, yalnız bellekte)
-    if (isHoca) d.unlocked = Math.max(d.unlocked, (window.LEVELS || []).reduce(function (m, lv) { return Math.max(m, (lv && lv.id) || 0); }, 0) + 1);
+    // Öğretmen bütün bölümleri açık görür (kayda yazılmaz, yalnız bellekte)
+    if (isOgretmen) d.unlocked = Math.max(d.unlocked, (window.LEVELS || []).reduce(function (m, lv) { return Math.max(m, (lv && lv.id) || 0); }, 0) + 1);
     return d;
   }
 
@@ -178,10 +178,10 @@
 
   var currentStudent = null; // giriş yapan öğrencinin listedeki adı
   var loginGrade = 5;        // açık olan öğrenci girişinin sınıfı
-  var isHoca = false;        // Müzeyyen Hoca girişi: 30 can, süre sınırı yok
+  var isOgretmen = false;    // Öğretmen girişi: sınırsız can, süre sınırı yok, her şey açık
 
-  // Bölümün başlangıç canı: Hoca 30; 4. sınıfın 5+ bölümleri level.lives (buildLevels4); yoksa CONFIG.LIVES
-  function lives0(level) { return isHoca ? (C.HOCA_LIVES || 30) : ((level && level.lives) || C.LIVES || 3); }
+  // Bölümün başlangıç canı: Öğretmen sınırsız; 4. sınıfın 5+ bölümleri level.lives (buildLevels4); yoksa CONFIG.LIVES
+  function lives0(level) { return isOgretmen ? Infinity : ((level && level.lives) || C.LIVES || 3); }
 
   // ---------- Günlük oyun süresi ----------
   // Öğrenci günde en çok DAILY_LIMIT saniye oynar. Sayılan: bölüm sürerken (oyun, ipucu kartı, telaffuz, öneri).
@@ -196,11 +196,11 @@
     return hasFn(window.SaveData, 'playedToday') ? window.SaveData.playedToday(today(), name, g) : 0;
   }
   function timeLeftToday() {
-    if (!currentStudent || isHoca) return Infinity;
+    if (!currentStudent || isOgretmen) return Infinity;
     return dailyLimit() - playedToday() - playAcc;
   }
   function flushPlayTime() {
-    if (playAcc >= 1 && currentStudent && !isHoca) api('SaveData', 'addPlayTime', [playAcc, today()]);
+    if (playAcc >= 1 && currentStudent && !isOgretmen) api('SaveData', 'addPlayTime', [playAcc, today()]);
     playAcc = 0;
   }
   function fmtMinutes(sec) {
@@ -222,7 +222,7 @@
   }
 
   function trackPlayTime(dt) {
-    if (!currentStudent || isHoca || (!run && state !== 'fight')) return;
+    if (!currentStudent || isOgretmen || (!run && state !== 'fight')) return;
     if (state !== 'playing' && state !== 'teacher' && state !== 'speech' && state !== 'talk' && state !== 'feedback' && state !== 'fight') return;
     playAcc += dt;
     var left = timeLeftToday();
@@ -311,7 +311,7 @@
 
   // Giriş yapan öğrencinin kaydını gönderir; haritadaysa başka cihazdan gelen ilerlemeyi gösterir
   function syncNow() {
-    if (!window.Bulut || !window.Bulut.enabled || !currentStudent || isHoca) return;
+    if (!window.Bulut || !window.Bulut.enabled || !currentStudent || isOgretmen) return;
     var name = currentStudent, g = gradeData().grade;
     window.Bulut.sync(name, g).then(function () {
       if ((state !== 'map' && state !== 'dolap') || currentStudent !== name || gradeData().grade !== g) return;
@@ -348,12 +348,12 @@
     }
   }
 
-  // Öğrenci kodu -> { ad, sınıf } (sınıf listeleri ve Müzeyyen Hoca)
+  // Öğrenci kodu -> { ad, sınıf } (sınıf listeleri ve Öğretmen; silinen Müzeyyen Hoca girişinin eski önerileri adıyla görünsün)
   function whoMap() {
     var who = {};
     ((window.Grades && window.Grades.list) || [5]).forEach(function (g) {
       var label = gradeData(g).label;
-      studentList(g).concat(g === 4 ? [window.Birlestir.HOCA_NAME] : []).forEach(function (n) {
+      studentList(g).concat(g === 4 ? ['Müzeyyen Hoca'] : [], [window.Birlestir.OGRETMEN_NAME]).forEach(function (n) {
         who[window.Birlestir.idFor(n, g)] = { name: displayName(n, g), grade: label };
       });
     });
@@ -419,7 +419,7 @@
   function logout() {
     flushPlayTime();
     currentStudent = null;
-    isHoca = false;
+    isOgretmen = false;
     dayWarned = false;
     kiyafetSec({}); // eşya aynı cihazdaki sonraki öğrenciye geçmesin
     if (window.Grades) window.Grades.set(5);
@@ -444,7 +444,7 @@
     if (timeLeftToday() <= 0) { timeUp(); return; }
     save = loadSave();
     dolapYukle();
-    var note = isHoca ? '❤️ ' + lives0() + ' can' : '⏳ Bugün kalan: ' + fmtMinutes(timeLeftToday());
+    var note = isOgretmen ? '❤️ Sınırsız can' : '⏳ Bugün kalan: ' + fmtMinutes(timeLeftToday());
     if (hasFn(UI, 'setFightMode')) UI.setFightMode(false);
     UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable(), sokak: fightAvailable() && !!window.Sokak, dolap: dolapSayac(), devam: devamHarita() });
   }
@@ -526,9 +526,9 @@
   }
 
   function dolapEnCok() { return (window.LEVELS || []).length * 3; }
-  // Eşyaları açan toplam yıldız; Müzeyyen Hoca'da hepsi açık
+  // Eşyaları açan toplam yıldız; Öğretmen'de hepsi açık
   function dolapYildiz(k) {
-    if (isHoca) return dolapEnCok();
+    if (isOgretmen) return dolapEnCok();
     var st = (k && k.stars) || {};
     return (window.LEVELS || []).reduce(function (n, lv) { return n + Math.max(0, Math.min(3, Math.floor(+st[lv && lv.id] || 0))); }, 0);
   }
@@ -546,7 +546,7 @@
 
   // fn: showDolap | updateDolap
   function dolapGoster(fn) {
-    api('UI', fn, [{ secim: api('Kiyafet', 'secili') || {}, yildiz: dolapYildiz(save), enCok: dolapEnCok(), avatar: fn === 'showDolap' ? findAvatar(currentStudent) : undefined, hepsi: isHoca }]);
+    api('UI', fn, [{ secim: api('Kiyafet', 'secili') || {}, yildiz: dolapYildiz(save), enCok: dolapEnCok(), avatar: fn === 'showDolap' ? findAvatar(currentStudent) : undefined, hepsi: isOgretmen }]);
   }
 
   function openDolap() {
@@ -1904,7 +1904,7 @@
     var timeOk = run.timeLimit <= 0 || run.timeLeft > 0;
     var stars = (run.errors === 0 && timeOk) ? 3 : (run.errors <= 1 ? 2 : 1);
 
-    var eskiYildiz = dolapVar() && !isHoca && hasFn(window.Kiyafet, 'yeniler') ? dolapYildiz(loadSave()) : null;
+    var eskiYildiz = dolapVar() && !isOgretmen && hasFn(window.Kiyafet, 'yeniler') ? dolapYildiz(loadSave()) : null;
     // unlockTo: zor bölümde açılacak bölüm; null: unlocked artmaz (ünitenin zor bölümü yıldızla açılır); yoksa id + 1
     api('SaveData', 'setLevelResult', [run.level.id, stars, run.score, run.level.unlockTo]);
     if (run.speech) api('SaveData', 'setSpeech', [run.level.id, run.speech.skipped ? 1 : 2]);
@@ -2039,7 +2039,7 @@
 
   // ---------- Yenilikler kartı (data/yenilikler.js) ----------
   // Öğrenci bölüme girince, görmediği yenilik varsa oyun durur ve kart açılır (en çok NEWS_MAX).
-  // Tamam en yeni id'yi öğrencinin (ya da Müzeyyen Hoca'nın) anahtarına yazar; daha yenisi eklenene kadar ona açılmaz.
+  // Tamam en yeni id'yi öğrencinin (ya da Öğretmen'in) anahtarına yazar; daha yenisi eklenene kadar ona açılmaz.
   var NEWS_MAX = 4;
   function newsKey() {
     return currentStudent ? 'kelimeKosusu.yenilik.' + gradeData().grade + '.' + currentStudent : null;
@@ -2403,10 +2403,10 @@
     startSokak(false, o);
   }
   function fightGoal(i) { return (C.FIGHT_GOAL || 5) + i * (C.FIGHT_GOAL_STEP || 0); }
-  // Önceki seviye geçildiyse açık; Müzeyyen Hoca'da hepsi açık
+  // Önceki seviye geçildiyse açık; Öğretmen'de hepsi açık
   function fightOpen(i, kayit) {
     if (!window.Fight || !window.Fight.LEVELS[i]) return false;
-    return i === 0 || isHoca || ((kayit || loadSave()).canavar || {})[String(i)] > 0;
+    return i === 0 || isOgretmen || ((kayit || loadSave()).canavar || {})[String(i)] > 0;
   }
   function fightAvailable() { return !!(gradeData().teacher && window.Fight && currentStudent); }
 
@@ -2446,7 +2446,7 @@
       goal: goal,
       sentences: list,
       words: uniqueWords(words).map(function (w) { return w.en; }),
-      lives: isHoca ? (C.HOCA_LIVES || 30) : (C.FIGHT_LIVES || 15),
+      lives: isOgretmen ? Infinity : (C.FIGHT_LIVES || 15),
       name: displayName(currentStudent),
       color: theme.color
     });
@@ -2469,7 +2469,7 @@
     if (timeLeftToday() <= 0) { timeUp(); return; }
     arena = 'sokak';
     run = null;
-    var o = { lives: isHoca ? (C.HOCA_LIVES || 30) : (C.FIGHT_LIVES || 15), name: displayName(currentStudent) };
+    var o = { lives: isOgretmen ? Infinity : (C.FIGHT_LIVES || 15), name: displayName(currentStudent) };
     for (var k in devam || {}) o[k] = devam[k];
     window.Sokak.start(o);
     UI.showHUD(false);
@@ -2508,6 +2508,10 @@
     if (r) endFight(r);
   }
 
+  // Dövüşte giden ve kalan can; sınırsız canda ikisi de 0 sayılır (yıldız ve puan bozulmasın)
+  function gidenCan(p) { return p.maxLives === Infinity ? 0 : p.maxLives - p.lives; }
+  function kalanCan(p) { return p.maxLives === Infinity ? 0 : p.lives; }
+
   function endFight(result) {
     if (arena === 'sokak') { endSokak(result); return; }
     var f = window.Fight.state, theme = (window.THEMES || [])[fightLevel] || {};
@@ -2516,7 +2520,7 @@
     UI.setFightMode(false);
     flushPlayTime();
     if (result === 'win') {
-      var lost = f.p.maxLives - f.p.lives;
+      var lost = gidenCan(f.p);
       var stars = lost <= 3 ? 3 : lost <= 8 ? 2 : 1;
       if (hasFn(window.SaveData, 'setFight')) window.SaveData.setFight(fightLevel + 1, stars);
       syncNow();
@@ -2524,7 +2528,7 @@
       UI.showLevelEnd({
         title: fightOpen(fightLevel + 1) ? 'Seviye ' + (fightLevel + 1) + ' geçildi! 🏆' : 'Bütün canavarları yendin! 🏆',
         stars: stars,
-        score: f.learned.length * 100 + f.p.lives * 20,
+        score: f.learned.length * 100 + kalanCan(f.p) * 20,
         words: f.learned.slice(),
         hasNext: fightOpen(fightLevel + 1),
         color: theme.color
@@ -2541,27 +2545,27 @@
     UI.setFightMode(false);
     flushPlayTime();
     if (result !== 'win') { syncNow(); UI.showGameOver({ reason: 'sokak', color: SOKAK_RENK, kisim: window.Sokak.KISIM[f.kisim].ad }); return; }
-    var lost = f.kayip + f.p.maxLives - f.p.lives, stars = lost <= 5 ? 3 : lost <= 12 ? 2 : 1;
+    var lost = f.kayip + gidenCan(f.p), stars = lost <= 5 ? 3 : lost <= 12 ? 2 : 1;
     if (hasFn(window.SaveData, 'setSokak')) window.SaveData.setSokak(4, stars);
     syncNow();
     for (var si = 0; si < stars; si++) S('star', si);
-    UI.showLevelEnd({ title: 'Sokağın kahramanısın! 🥋', stars: stars, score: f.para * 10 + f.p.lives * 20, words: f.learned.slice(), hasNext: false, color: SOKAK_RENK });
+    UI.showLevelEnd({ title: 'Sokağın kahramanısın! 🥋', stars: stars, score: f.para * 10 + kalanCan(f.p) * 20, words: f.learned.slice(), hasNext: false, color: SOKAK_RENK });
   }
 
-  // ---------- Müzeyyen Hoca girişi ----------
-  // Şifre yalnız sunucudadır (HOCA_PASSWORD); internet olmadan bu giriş yapılmaz.
-  function hocaLogin(pw) {
-    if (!window.Bulut || !window.Bulut.enabled) { UI.showLoginError('student', 'Müzeyyen Hoca girişi yalnız internetteki sitede yapılır.'); return; }
-    if (!String(pw || '')) { UI.showLoginError('student', 'Müzeyyen Hoca, lütfen şifrenizi yazın.'); return; }
+  // ---------- Öğretmen girişi ----------
+  // Şifre yalnız sunucudadır (OGRETMEN_PASSWORD); internet olmadan bu giriş yapılmaz.
+  function ogretmenLogin(pw) {
+    if (!window.Bulut || !window.Bulut.enabled) { UI.showLoginError('student', 'Öğretmen girişi yalnız internetteki sitede yapılır.'); return; }
+    if (!String(pw || '')) { UI.showLoginError('student', 'Lütfen şifreyi yaz.'); return; }
     var g = loginGrade;
     UI.setLoginBusy(true, 'student');
-    window.Bulut.hoca(pw).then(function (r) {
+    window.Bulut.ogretmen(pw).then(function (r) {
       UI.setLoginBusy(false, 'student');
       if (state !== 'login' || UI.currentScreen !== 'student' || loginGrade !== g) return;
-      if (r.status === 200) enterHoca(g);
+      if (r.status === 200) enterOgretmen(g);
       else if (r.status === 401) UI.showLoginError('student', 'Şifre yanlış.');
       else if (r.status === 429) UI.showLoginError('student', 'Çok fazla yanlış deneme. 10 dakika sonra yeniden dene.');
-      else if (r.status === 503) UI.showLoginError('student', 'Sunucu ayarı eksik: veritabanı ya da Müzeyyen Hoca şifresi tanımlı değil.');
+      else if (r.status === 503) UI.showLoginError('student', 'Sunucu ayarı eksik: veritabanı ya da Öğretmen şifresi tanımlı değil.');
       else UI.showLoginError('student', 'İnternetteki sunucuya ulaşılamadı. Bağlantıyı denetleyip tekrar dene.');
     });
   }
@@ -2574,7 +2578,7 @@
   function enterStudent(name, g) {
     kiyafetSec({}); // önceki öğrencinin eşyası kalmasın; showMap kendi seçimini yükler
     currentStudent = name;
-    isHoca = false;
+    isOgretmen = false;
     dayWarned = false;
     playAcc = 0;
     if (window.Grades) window.Grades.set(g);
@@ -2584,11 +2588,11 @@
     syncNow();
   }
 
-  function enterHoca(g) {
+  function enterOgretmen(g) {
     kiyafetSec({});
-    var name = window.Birlestir.HOCA_NAME;
+    var name = window.Birlestir.OGRETMEN_NAME;
     currentStudent = name;
-    isHoca = true;
+    isOgretmen = true;
     playAcc = 0;
     if (window.Grades) window.Grades.set(g);
     if (hasFn(window.SaveData, 'setUser')) window.SaveData.setUser(name, g);
@@ -2610,8 +2614,7 @@
     onAdminLoginOpen: function () { state = 'login'; run = null; UI.showLogin('admin'); },
     onLoginBack: function () { showMenu(); },
     onStudentLogin: function (input, pw) {
-      // Müzeyyen Hoca yalnız 4. sınıf girişinden girer; 5. sınıfta ad listede olmadığı için reddedilir
-      if (loginGrade === 4 && window.Birlestir && window.Birlestir.isHoca(input)) { hocaLogin(pw); return; }
+      if (window.Birlestir && window.Birlestir.isOgretmen(input)) { ogretmenLogin(pw); return; } // her sınıfın girişinden
       if (!String(input || '').trim()) { UI.showLoginError('student', gradeData(loginGrade).byNumber ? 'Lütfen numaranı yaz.' : 'Lütfen adını yaz.'); return; }
       if (gradeData(loginGrade).openLogin && normName(input).replace(/[^A-ZÇĞÖŞÜ]/g, '').length < 2) {
         UI.showLoginError('student', 'Lütfen adını harflerle yaz.');
@@ -2813,7 +2816,7 @@
     closeNews: closeNews,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
-    _test: { setupPhase: setupPhase, handleBubble: handleBubble, dogruBalon: dogruBalon, soruKey: soruKey, winLevel: winLevel,startFight: startFight, startSokak: startSokak, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, enterStudent: enterStudent, enterHoca: enterHoca, logout: logout, showMap: showMap, syncNow: syncNow, openDolap: openDolap, closeDolap: closeDolap, dolapSec: dolapSec, timeLeftToday: timeLeftToday, today: today },
+    _test: { setupPhase: setupPhase, handleBubble: handleBubble, dogruBalon: dogruBalon, soruKey: soruKey, winLevel: winLevel,startFight: startFight, endFight: endFight, startSokak: startSokak, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, enterStudent: enterStudent, enterOgretmen: enterOgretmen, logout: logout, showMap: showMap, syncNow: syncNow, openDolap: openDolap, closeDolap: closeDolap, dolapSec: dolapSec, timeLeftToday: timeLeftToday, today: today },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

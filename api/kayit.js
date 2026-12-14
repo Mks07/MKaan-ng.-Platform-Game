@@ -6,7 +6,7 @@
 //   { op: "report", pw }         -> { records: { id: kayıt } }            (öğretmen)
 //   { op: "reset", id, pw }      -> kaydı sıfırlar, epoch'u artırır       (öğretmen)
 //   { op: "resetAll", pw }       -> listedeki herkesi sıfırlar, liste dışı kayıtları siler (öğretmen)
-//   { op: "hoca", pw }           -> Müzeyyen Hoca'nın oyun girişi (HOCA_PASSWORD)
+//   { op: "ogretmen", pw }       -> "Öğretmen" adının oyun girişi (OGRETMEN_PASSWORD)
 //   { op: "oneri", id, lv, t }   -> öğrencinin önerisini ekler; rapor "oneriler" ile döndürür
 // Veritabanı: Upstash Redis REST (Vercel Marketplace). Bağımlılık yok. Ayrıntı: docs/ORTAK-KAYIT.md
 "use strict";
@@ -82,7 +82,7 @@ function clientIp(req) {
 }
 
 // Şifre yalnız Vercel ortam değişkeni TEACHER_PASSWORD'dedir; tanımlı değilse öğretmen girişi kapalıdır (503).
-// envName: "HOCA_PASSWORD" Müzeyyen Hoca'nın oyun girişi içindir. Yanlış deneme sayacı ortaktır.
+// envName: "OGRETMEN_PASSWORD" Öğretmen adının oyun girişi içindir. Yanlış deneme sayacı ortaktır.
 async function teacher(req, pw, envName) {
   if (!B.normName(process.env[envName || "TEACHER_PASSWORD"] || "")) return 503;
   var key = "kk:yanlis:" + clientIp(req);
@@ -93,9 +93,9 @@ async function teacher(req, pw, envName) {
   return 401;
 }
 
-// Öneri yazabilenler: listedeki öğrenciler ve Müzeyyen Hoca (yalnız 4. sınıf)
+// Öneri yazabilenler: listedeki öğrenciler ve Öğretmen
 function canWrite(id) {
-  return Object.prototype.hasOwnProperty.call(lists().ids, id) || id === B.idFor(B.HOCA_NAME, 4);
+  return Object.prototype.hasOwnProperty.call(lists().ids, id) || id === B.idFor(B.OGRETMEN_NAME, 4) || id === B.idFor(B.OGRETMEN_NAME, 5);
 }
 
 // ---- Cihaz sınırı: her öğrenci en çok MAX_DEVICES cihazdan girer ----
@@ -181,8 +181,8 @@ async function handle(req) {
       sinir: MAX_DEVICES, adSiniri: MAX_NAMES }];
   }
 
-  if (body.op === "hoca") {
-    var sh = await teacher(req, body.pw, "HOCA_PASSWORD");
+  if (body.op === "ogretmen") {
+    var sh = await teacher(req, body.pw, "OGRETMEN_PASSWORD");
     return [sh, sh === 200 ? { ok: true } : { error: sh === 503 ? "sifre-tanimsiz" : "sifre" }];
   }
 

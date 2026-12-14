@@ -77,3 +77,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0057](0057-yeni-soru-turleri.md) | 2026-12-12 | 4. sınıfta yeni soru türleri: resme bak, dinle ve bul, harfleri topla | Tamamlandı |
 | [0058](0058-kaldigi-yerden-devam.md) | 2026-12-12 | 4. sınıfta bölüme kaldığı aşamadan devam (çıkış ve oyun bitti sonrası), ortak kayıt | Tamamlandı |
 | [0059](0059-gecilen-kapi-kapanir.md) | 2026-12-14 | Geçilen aşama kapısı arkadan kapanır, geri dönülmez (iki sınıf) | Tamamlandı |
+| [0060](0060-ogretmen-girisi.md) | 2026-12-14 | Bütün sınıflarda "Öğretmen" adıyla şifreli giriş: sınırsız can, her şey açık; Müzeyyen Hoca girişi silindi | Tamamlandı |

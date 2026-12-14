@@ -978,7 +978,7 @@
     ctx.textBaseline = "middle"; ctx.textAlign = "left";
     dik(ctx, 14, 14, 150, 68, "rgba(0,0,0,0.45)");
     ctx.font = "bold 22px sans-serif"; ctx.fillStyle = "#fff";
-    ctx.fillText("❤️ × " + Math.max(0, p.lives), 26, 33);
+    ctx.fillText("❤️ × " + (p.lives === Infinity ? "∞" : Math.max(0, p.lives)), 26, 33);
     ctx.fillText("🪙 × " + s.para, 26, 63);
     dik(ctx, W - 250, 14, 160, 68, "rgba(0,0,0,0.45)");
     ctx.font = "bold 17px sans-serif"; ctx.fillStyle = "#FFD54F";

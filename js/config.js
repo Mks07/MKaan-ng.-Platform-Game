@@ -26,7 +26,6 @@ window.CONFIG = {
   LIVES_LATE_FROM: 11,
   RESPAWN_BACK: 10,      // çukura düşünce bu kadar oyun saniyesi önceki güvenli yerden devam (s)
   STREAK_LIFE: 5,        // art arda bu kadar doğru cevap +1 can (bölümün başlangıç canını aşmaz)
-  HOCA_LIVES: 30,        // Müzeyyen Hoca girişinde can
   FIGHT_LIVES: 15,       // Kelime Canavarı dövüşünde öğrencinin canı
   FIGHT_GOAL: 5,         // Kelime Canavarı 1. seviyede kurulacak cümle
   FIGHT_GOAL_STEP: 2,    // sonraki her seviyede eklenen cümle

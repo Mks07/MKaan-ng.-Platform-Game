@@ -2,8 +2,8 @@
 // Gerçek veri dosyaları okunmaz: öğrenci listesi oyunun globallerinden, şifre deneme değeridir (dosyadaki eski şifre geçersiz sayılmalı).
 (function () {
   "use strict";
-  var srv = window.__srv = { password: "Deneme.Sifre9", hoca: "Hoca.Deneme7", off: false, offline: false, handler: null };
-  var db = {}, env = { KV_REST_API_URL: "https://sahte", KV_REST_API_TOKEN: "t", TEACHER_PASSWORD: srv.password, HOCA_PASSWORD: srv.hoca };
+  var srv = window.__srv = { password: "Deneme.Sifre9", ogretmen: "Hoca.Deneme7", off: false, offline: false, handler: null };
+  var db = {}, env = { KV_REST_API_URL: "https://sahte", KV_REST_API_TOKEN: "t", TEACHER_PASSWORD: srv.password, OGRETMEN_PASSWORD: srv.ogretmen };
 
   function run(c) {
     var k = c[1], h;

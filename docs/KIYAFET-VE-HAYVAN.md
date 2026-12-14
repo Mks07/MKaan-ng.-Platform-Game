@@ -36,7 +36,7 @@ Her yuvaya bir eşya takılır; aynı yuvaya yenisi takılınca eskisi çıkar. 
 - Eşya, toplam yıldız `yildiz` değerine varınca açılır (`Kiyafet.acik`). Yıldız harcanmaz.
 - Toplam yıldız (`dolapYildiz`): haritadaki bölümlerin kayıttaki en iyi yıldızlarının toplamı; bölüm başına 0-3. 25 bölümde en çok 75.
 - Açık eşyalar kayda yazılmaz, her seferinde yıldızdan hesaplanır.
-- Müzeyyen Hoca'da 14 eşya da açıktır.
+- Öğretmen girişinde 14 eşya da açıktır.
 - Bölüm bitince yeni açılan eşyalar bölüm sonu ekranında yazar: "🎁 Yeni: scarf – atkı!" (`winLevel`, `Kiyafet.yeniler`). Kendiliğinden takılmaz.
   Bölüm yıldızı artırmadıysa, 5. sınıfta, Hoca'da ve Kelime Canavarı'nda satır çıkmaz. Önceden kazanılmış yıldızla açık olan eşya için bildirim
   yoktur; haritadaki sayaç gösterir.
@@ -63,7 +63,7 @@ dokunuş -> dolapSec -> Kiyafet.tak / cikar -> SaveData.setDolap -> kayıt
 - `dolapYukle` harita her açıldığında, dolap açılınca ve her dokunuşta çalışır. Yüklemede elenen kilitli eşya kayıttan silinmez.
 - `startLevel` kayda bakmaz, `Kiyafet.secili()` okur. Oyun sırasında başka cihazdan gelen seçim haritaya dönünce görünür.
 - Harita ya da dolap açıkken eşitlemeden farklı yıldız veya seçim gelirse ekran yenilenir (`syncNow`, `kayitImza`); dolapta kaydırma yeri korunur.
-- **Öğrenci geçişi:** seçim modülün belleğindedir. `logout`, `enterStudent` ve `enterHoca` `Kiyafet.sec({})` çağırır; yoksa eşya aynı cihazdaki
+- **Öğrenci geçişi:** seçim modülün belleğindedir. `logout`, `enterStudent` ve `enterOgretmen` `Kiyafet.sec({})` çağırır; yoksa eşya aynı cihazdaki
   sonraki öğrenciye geçerdi. Yeni bir giriş ya da çıkış yolu eklenirse orada da çağır.
 - Konsolda denemek için `Kiyafet.tak("cat")`, sonra haritaya dönmeden bölümü yeniden başlat.
 

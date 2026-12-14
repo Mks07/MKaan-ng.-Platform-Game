@@ -109,12 +109,13 @@ Girişi ve Öğretmen Girişi.
 - "💬 Öneriler" sekmesi öğrencilerin yazdığı istek ve şikâyetleri gösterir
   (tarih, öğrenci, sınıf, bölüm; en yeni üstte, en çok 500 tane saklanır).
 
-Müzeyyen Hoca Girişi (oyunu denemek için):
-- Yalnız 4. Sınıf Öğrenci Girişinde ad yerine "Müzeyyen Hoca" yazılır; şifre
-  satırı açılır. 5. sınıf girişinde bu ad kabul edilmez. Şifre oyun dosyalarında yoktur: Vercel > Settings >
-  Environment Variables > HOCA_PASSWORD (Production, Sensitive), sonra Redeploy.
-- Yalnız internetteki sitede çalışır. Hoca 30 canla oynar, süre sınırı yoktur,
-  bütün bölümler açıktır;
+"Öğretmen" adıyla oyuna giriş (oyunu denemek için):
+- 4. ya da 5. Sınıf Öğrenci Girişinde ad yerine "Öğretmen" yazılır; şifre
+  satırı açılır. Şifre oyun dosyalarında yoktur: Vercel > Settings >
+  Environment Variables > OGRETMEN_PASSWORD (Production, Sensitive), sonra Redeploy.
+- Bu giriş raporu açmaz; rapor için "Öğretmen Girişi" düğmesi ve kendi şifresi kullanılır.
+- Yalnız internetteki sitede çalışır. Can sınırsızdır, süre sınırı yoktur,
+  bütün bölümler, dövüş seviyeleri ve eşyalar açıktır;
   ilerlemesi yalnız o cihazda kalır ve raporda görünmez. Yenilikler kutusunu öğrenciler gibi görür.
 
 Yenilikler kutusu:
@@ -129,14 +130,14 @@ Günlük süre sınırı:
 
 Kelime Canavarı (yalnız 4. sınıf):
 - Bölüm haritasındaki "👊 Kelime Canavarı" butonuyla açılır. 10 seviye vardır; bir seviyeyi
-  geçen sonrakini açar (Müzeyyen Hoca girişinde hepsi açıktır). Her seviyenin arka planı farklıdır.
+  geçen sonrakini açar ("Öğretmen" adıyla girince hepsi açıktır). Her seviyenin arka planı farklıdır.
 - 1. seviye 5 cümleyle geçilir, her seviyede 2 cümle artar (10. seviye 23 cümle).
   1. seviye 1. ünitenin, 10. seviye 10 ünitenin cümlelerini sorar.
 - Canavar kelime fırlatır. Yeşil ✓ kelimeler cümlede vardır; öğrenci onları cümledeki
   sırayla toplar. Kırmızı ✗ kelimeler cümlede yoktur; çarparsa bir can gider.
 - Sırası gelmemiş yeşile basan öğrenci ilk seferinde uyarılır, sonra her seferinde can kaybeder.
 - F / X tuşu ya da 👊 butonu kırmızıyı kırar, canavarı kısa süre sersemletir.
-- Dövüşten önce kuralları anlatan bir kart çıkar. Öğrencinin 15 canı vardır (Müzeyyen Hoca 30).
+- Dövüşten önce kuralları anlatan bir kart çıkar. Öğrencinin 15 canı vardır ("Öğretmen" sınırsız).
 - Raporda "Kelime Canavarı" sütunu geçilen seviyeyi ve yıldızı gösterir; oynanan süre günlük 1,5 saate sayılır.
 
 Sokak Kahramanı (yalnız 4. sınıf):
@@ -170,7 +171,7 @@ Dolabım (yalnız 4. sınıf; 5. sınıfta yoktur):
   götürür ve yıldızı düşürür.
 - Seçim öğrencinin kaydındadır, internetteki sitede öbür cihazına da gelir.
   Raporda görünmez; "Sıfırla" seçimi de siler.
-- Müzeyyen Hoca girişinde bütün eşyalar açıktır.
+- "Öğretmen" adıyla girince bütün eşyalar açıktır.
 
 Öneri ve istek sekmesi:
 - Her bölümde bütün sorular bitince, bayrağa gitmeden önce "Öneri ve İstek"
@@ -269,7 +270,7 @@ Aşamalarda:
   bölümün başlangıç canını aşmaz. Yanlış balon seriyi sıfırlar. Kelime
   Canavarı dövüşünde ve bonus/sarmaşık sorularında bu kural yoktur.
 - Can sayısı: 5. sınıf 10; 4. sınıfta 1-4. bölümler 10, 5-10. bölümler 15,
-  11-20. bölümler 20 can. Müzeyyen Hoca girişi 30, Kelime Canavarı dövüşü 15 can.
+  11-20. bölümler 20 can. "Öğretmen" sınırsız, Kelime Canavarı dövüşü 15 can.
 - Canlar bitse ya da süre dolsa bile ceza yoktur; "Tekrar dene" ile bölüm
   yeniden başlar.
 
