@@ -1681,7 +1681,9 @@
     for (i = 0; i < this.bubbles.length; i++) this.bubbles[i].highlight = this.bubbles[i] === this.selectable;
 
     for (i = 0; i < this.gates.length; i++) {
+      this.closeGateBehind(this.gates[i]);
       if (this.gates[i].open && this.gates[i].fade < 1) this.gates[i].fade = Math.min(1, this.gates[i].fade + dt * 1.5);
+      else if (!this.gates[i].open && this.gates[i].fade > 0) this.gates[i].fade = Math.max(0, this.gates[i].fade - dt * 4);
     }
 
     this.updateCamera(dt);
@@ -2023,6 +2025,17 @@
     this.gateOpenCols[g.col] = true;
   };
 
+  // Oyuncu açık kapıdan tümüyle geçince kapı arkasından kapanır: biten aşamaya geri dönülmez.
+  // Kapının sütununda canavar varsa o çekilene dek beklenir.
+  World.prototype.closeGateBehind = function (g) {
+    var p = this.player, x = g.col * T;
+    if (!g.open || !p || p.fellOut || p.x < x + T + 4) return;
+    if ((this.enemies || []).some(function (e) { return e.x < x + T && e.x + e.w > x; })) return;
+    g.open = false;
+    this.gateOpenCols[g.col] = false;
+    this.gateClosed = true; // ses (game.js)
+  };
+
   World.prototype.drawGates = function (ctx) {
     if (!this.gates) return;
     for (var i = 0; i < this.gates.length; i++) {
@@ -2031,8 +2044,8 @@
       var x = g.col * T, y0 = g.top * T, y1 = (g.bottom + 1) * T;
       if (x + T < this.camera.x - 40 || x > this.camera.x + C.WIDTH + 40) continue;
       ctx.save();
-      var lift = g.open ? g.fade * (y1 - y0) : 0; // açılırken yukarı kalkar
-      ctx.globalAlpha = g.open ? 1 - g.fade : 1;
+      var lift = g.fade * (y1 - y0); // açılırken yukarı kalkar, kapanırken iner
+      ctx.globalAlpha = 1 - g.fade;
       ctx.translate(0, -lift);
       // direkler
       ctx.fillStyle = "#6B4A2B";

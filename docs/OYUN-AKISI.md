@@ -51,7 +51,7 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
 - Haritada kartın İngilizce adının yerinde "▶ 2. aşama", "▶ 3. aşama", "▶ Telaffuz" (telaffuz kapalıysa "▶ Okul") yazar. Karta basınca ya da
   bölüm sonundan "Sonraki" ile gelince `openDevam` sorar: Devam et / Baştan başla / Harita (P ya da Esc de harita).
 - Oyun bittiyse ve kayıt varsa ana düğme "▶ 2. aşamadan devam et", yanında "↻ Baştan" olur.
-- Devam (`devamKur`): biten aşamaların kapıları açık, oyuncu son kapının sağında, can tam. Puan ve **yanlış sayısı taşınır** (yarıda bırakmak
+- Devam (`devamKur`): biten aşamaların kapıları geride, oyuncu son kapının sağında (kapı arkasından kapanır), can tam. Puan ve **yanlış sayısı taşınır** (yarıda bırakmak
   yıldızı kurtarmaz; `markWrong` sayıyı hemen yazar). Süre, aşama bittiğinde kalan süredir ama en az kalan aşama başına bölüm süresinin 1/3'üdür.
   Geride kalan yıldızlar, bonus soruları ve sarmaşık kapalıdır (puan iki kez toplanmaz); yakındaki canavarlar kaldırılır.
   Üç aşama bitmişse telaffuzdan başlar.
@@ -148,7 +148,7 @@ aşama 1 `targets`, `qIndex`, `dir`; aşama 2 `fillQs`, `fIndex`; aşama 3 `sent
 - `fillBubbles` altında zemin olan balonlara öncelik verir, artan balonları gizler.
 
 **Aşama bitince (`phaseDone`):** `openGate(k)`; kontrol noktası kapının 2 sütun sağı (en alttaki iki satırın zemin
-olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Son aşamada `openFlag`: 4. sınıfta telaffuz açıksa önce o aşama
+olduğu varsayılır); ses, 3 sn bildirim, `setupPhase(k + 1)`. Oyuncu geçince kapı kapanır (`docs/HARITA-VE-FIZIK.md`). Son aşamada `openFlag`: 4. sınıfta telaffuz açıksa önce o aşama
 (`docs/TELAFFUZ.md`), ardından konuşma aşaması (`docs/KONUSMA.md`; `talkOn` ise), sonra `closeCardAndUnlock` -> `unlockSchool`
 (`allFound`, `flag.open`). HUD aşama yazısı telaffuzda "Aşama 4/5 · Telaffuz", konuşmada "Aşama 5/5 · Konuşma" olur.
 `unlockSchool` ardından öneri sekmesini açar (aşağıda).

@@ -2184,6 +2184,7 @@
     }
 
     world.update(dt);
+    if (world.gateClosed) { world.gateClosed = false; S('gate'); } // geçilen kapı arkadan kapandı
     var p = world.player;
 
     if (run.speech && !run.speech.finished) {

@@ -76,3 +76,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0056](0056-sokak-kahramani-2-4.md) | 2026-12-12 | Sokak Kahramanı: park, market, patron; kaldığı yerden devam, kayıt ve rapor | Tamamlandı |
 | [0057](0057-yeni-soru-turleri.md) | 2026-12-12 | 4. sınıfta yeni soru türleri: resme bak, dinle ve bul, harfleri topla | Tamamlandı |
 | [0058](0058-kaldigi-yerden-devam.md) | 2026-12-12 | 4. sınıfta bölüme kaldığı aşamadan devam (çıkış ve oyun bitti sonrası), ortak kayıt | Tamamlandı |
+| [0059](0059-gecilen-kapi-kapanir.md) | 2026-12-14 | Geçilen aşama kapısı arkadan kapanır, geri dönülmez (iki sınıf) | Tamamlandı |

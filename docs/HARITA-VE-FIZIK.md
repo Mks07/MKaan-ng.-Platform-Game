@@ -43,6 +43,8 @@ Satır 0 en üsttedir. "Katı" sütunu oyuncu içindir (`isFullSolid`).
 - Aşama 1: bölümün kendi haritası. Aşama 2: aynası (`mirror`; `H` ve `V` sol ucu yeniden hesaplanır).
   Aşama 3: temanın diğer bölümünün haritası (`pairIndex`).
 - Aralarında 6 sütunluk düz geçit (`connector`); kapı geçidin 2 numaralı sütunundadır (0'dan sayarak).
+- Oyuncu açık kapıdan tümüyle geçince kapı arkasından kapanır (`closeGateBehind`; iki sınıf): biten aşamaya dönülmez.
+  Sütununda canavar varsa o çekilene dek açık kalır. Sesi `updatePlaying` çalar (`world.gateClosed`).
 - `fixBubbles`: balonun 2-4 satır altında kırılmaz dayanak (`#`, `S`, `C`) ister. Düz zemin genişliği tercihi
   5, 3, 1 karo (`TIERS`). Uymayan balon bölge içinde taşınır; taşınamayıp tuğlaya dayanan kalırsa o tuğlalar `S` olur.
   Ardından balonlar, yer varsa zeminin 4 satır üstüne (kafayla yetişilen en yüksek güvenli satır) alınır.

@@ -2305,6 +2305,41 @@
 
   // Kontrol noktası (Stages.findCheckpoints, World.updateCheckpoints): her aşamada bir tane, sağlam zeminde;
   // geçince spawn ilerler (yalnız ileri), düşünce eski kayıt yoksa ona dönülür, kapı açılınca spawn kapıya geçer.
+  // Geçilen aşama kapısı arkadan kapanır (World closeGateBehind); sütununda canavar varsa bekler
+  function kapiKapanirTests() {
+    var o = [];
+    [5, 4].forEach(function (g) {
+      Grades.set(g);
+      var once = 0, kapandi = 0, durdu = 0, n = 0;
+      LEVELS.forEach(function (lv, i) {
+        Game.startLevel(i);
+        var w = Game.run.world, p = w.player;
+        w.enemies = []; w.shots = [];
+        w.gates.forEach(function (gt, k) {
+          function koy(c) { p.x = c * T + 6; p.y = (w.rows - 2) * T - p.h - 1; p.vx = p.vy = 0; I.reset(); w.update(1 / 60); }
+          n++;
+          w.openGate(k); koy(gt.col - 2);
+          if (gt.open) once++;
+          koy(gt.col + 2);
+          if (!gt.open && w.isSolid(gt.col, w.rows - 3)) kapandi++;
+          for (var f = 0; f < 90; f++) { I.left = true; w.update(1 / 60); }
+          I.reset();
+          if (p.x >= (gt.col + 1) * T - 1 && !p.fellOut) durdu++;
+        });
+      });
+      o.push("sinif" + g + "=" + once + "/" + kapandi + "/" + durdu + "/" + n);
+    });
+    Grades.set(5); Game.startLevel(0);
+    var w = Game.run.world, p = w.player, gt = w.gates[0], e = { x: gt.col * T + 2, w: 30 };
+    w.openGate(0); p.x = (gt.col + 2) * T;
+    w.enemies = [e]; w.closeGateBehind(gt); var bekler = gt.open;
+    e.x += 5 * T; w.closeGateBehind(gt);
+    o.push("canavar=" + bekler + "/" + gt.open);
+    w.enemies = [];
+    Game.quitToMap && Game.quitToMap();
+    log("kapi kapanir: " + o.join(" "));
+  }
+
   function checkpointTests() {
     var o = [];
     [5, 4].forEach(function (g) {
@@ -3542,7 +3577,7 @@
     var mode = location.hash.slice(1) || "test";
     if (mode === "test") {
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
-      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); streakTests(); efektTests(); animTests(); kiyafetTests(); hayvanTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); oynaHayvan(); sentenceSpanTests(4); cumleYeriTest(); soruTurleriTests(); }
+      try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); kapiKapanirTests(); streakTests(); efektTests(); animTests(); kiyafetTests(); hayvanTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); oynaHayvan(); sentenceSpanTests(4); cumleYeriTest(); soruTurleriTests(); }
       catch (e) { log("ISTISNA " + e.stack); }
       speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(dolapServerTest).then(fightTests).then(sokakTests).then(dolapTests).then(devamTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;

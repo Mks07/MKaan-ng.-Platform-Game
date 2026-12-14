@@ -207,7 +207,8 @@ Cihaz sınırı (internetteki sitede):
 ---------------------
 YENİ: Her bölüm 3 aşamadan oluşur. Aşamalar arasında kilitli bir kapı vardır;
 aşama bitince kapı açılır ve öğrenci sağa ilerler (düşerse açılan kapının
-gerisine dönmez):
+gerisine dönmez). Öğrenci geçince kapı arkasından kapanır; biten aşamaya
+geri dönülemez:
   Aşama 1 - Kelime Eşleştirme : Türkçe/İngilizce kelimenin karşılığını seç.
   Aşama 2 - Boşluk Doldurma   : Cümledeki boşluğa gelen kelimeyi seç.
   Aşama 3 - Cümle Kurma       : Cümlenin kelimelerini doğru sırayla seç.
