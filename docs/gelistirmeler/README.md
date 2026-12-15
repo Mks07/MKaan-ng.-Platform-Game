@@ -79,3 +79,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0059](0059-gecilen-kapi-kapanir.md) | 2026-12-14 | Geçilen aşama kapısı arkadan kapanır, geri dönülmez (iki sınıf) | Tamamlandı |
 | [0060](0060-ogretmen-girisi.md) | 2026-12-14 | Bütün sınıflarda "Öğretmen" adıyla şifreli giriş: sınırsız can, her şey açık; Müzeyyen Hoca girişi silindi | Tamamlandı |
 | [0061](0061-sokak-dovus-hareketleri.md) | 2026-12-15 | Sokak Kahramanı: yumruk ve tekme serileri, havaya kaldırma, rakiplerin birlikte saldırması, yere düşme (`js/hareket.js`) | Tamamlandı |
+| [0062](0062-rapor-telefonda-kaymiyor.md) | 2026-12-15 | Öğrenci raporu yatay telefonda kaymıyordu: tabloya yer kalmıyordu | Tamamlandı |

@@ -597,6 +597,16 @@ html.h-520, :where(html.h-520) body { font-size: 15px; }
 .report-table .r-words { font-size: 12px; min-width: 140px; max-width: 220px; color: #55607f; }
 .btn-tiny { min-height: 32px; min-width: 0; padding: 4px 12px; font-size: 14px; border-radius: 10px; }
 .report-note { margin: 10px 0 0; font-size: 14px; color: #55607f; }
+/* Rapor, yatay telefon (h-520): düğmeler sıkışır, tablo en çok 62 vh boyda kendi içinde kayar; sığmazsa panel kayar */
+html.h-520 .panel-report { padding: 10px 14px; }
+html.h-520 .panel-report .panel-head { margin-bottom: 4px; }
+html.h-520 .panel-report .panel-title { font-size: 20px; }
+html.h-520 .panel-report .btn-small { min-height: 34px; padding: 4px 12px; font-size: 14px; }
+html.h-520 .report-tabs { gap: 6px; margin-bottom: 4px; }
+html.h-520 .report-summary { margin: 0 0 4px; font-size: 14px; }
+html.h-520 .report-wrap { flex: 0 0 auto; max-height: calc(62 * var(--vh)); }
+html.h-520 .report-note { margin-top: 4px; font-size: 12px; }
+html.h-520 .report-table th, html.h-520 .report-table td { padding: 4px 6px; }
 .panel-menu { width: min(860px, calc(96 * var(--vw))); }
 .menu-small-row { margin-top: 12px; }
 

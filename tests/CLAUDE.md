@@ -11,7 +11,7 @@ TEST_OUT=/yol bash tests/calistir.sh test        # başka çıktı klasörü
 ```
 
 4. sınıf: `shot4-<bölüm>-<sahne>`. Dik telefon (döndürülmüş): sona `-dik`, `WS=500,900`.
-Sahneler: login, map, news, report, teacher, card, talk, talklisten, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, pause, feedback, vinebrick, vinegrow, vineclimb, vinetop, vineleft, climbers, avatars, avatars5, avatar5oyun (ve `shot-1-menu`).
+Sahneler: login, map, news, report (`-cok`: 24 öğrenci; 3: tablo aşağı kaydırılmış), teacher, card, talk, talklisten, ground, tower, sky, brick, school, schoolopen, enter, bonus, burger, big, flagjump, pause, feedback, vinebrick, vinegrow, vineclimb, vinetop, vineleft, climbers, avatars, avatars5, avatar5oyun (ve `shot-1-menu`).
 Efekt sahneleri: `settings`, `shot4-1-senlik`, `shot4-1-levelend`, `shot4-1-dans`; hava: `shot4-1-ground` .. `shot4-8-ground`.
 Kıyafet ve hayvan sahneleri (hepsi `shot4-1-...`, ad etiketi "Deneme"): `kiyafet` / `kiyafetkus` (eşya x duruş; insan, kuş), `kiyafetbuyuk` (yakından, etiketli),
 `kiyafettirman` (arkadan), `kiyafetdans`, `hayvanlar` (tür x duruş), `hayvan` (oyun içi), `yardim`, `yardimuzak` (balon ekran dışında), `yardimcumle`.
