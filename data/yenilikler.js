@@ -4,6 +4,7 @@
 // sinif: isteğe bağlı, ör. [4]; yoksa iki sınıfa da gösterilir.
 // Ayrıntı: docs/OYUN-AKISI.md ("Yenilikler kutusu").
 window.YENILIKLER = [
+  { id: 19, tarih: "2026-12-15", sinif: [4], metin: "🦶 Sokak Kahramanı'nda artık tekme de var! Yumruk ve tekmeye art arda bas, rakibini havaya kaldır; dikkat et, onlar da sana vuruyor." },
   { id: 18, tarih: "2026-12-12", sinif: [4], metin: "▶ Bölümü yarıda bırakırsan üzülme: bitirdiğin aşamadan sonra kaldığın yerden devam edersin." },
   { id: 17, tarih: "2026-12-12", sinif: [4], metin: "🔊 Yeni sorular geldi: dinle ve bul, resme bak, harfleri topla!" },
   { id: 16, tarih: "2026-12-12", sinif: [4], metin: "🥋 Sokak Kahramanı geldi! İngilizce cümleyi dinle, doğru kişiyi bul, marketten yiyecek al ve patronu yen." },

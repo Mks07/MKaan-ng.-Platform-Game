@@ -1377,6 +1377,48 @@
         return c0 - S().p.lives;
       }
       o.push('saldiri=' + saldiri(false) + '/' + saldiri(true));
+      // Hareketler (js/hareket.js): aynı düğmeye art arda seri; havada ve koşarken ayrı vuruş; tekme düğmesi yalnız Sokak'ta
+      var hk = [], P0 = S().p;
+      o.push('tekme butonu=' + !$('btn-kick').classList.contains('hidden') + '/' + !$('btn-punch').classList.contains('hidden'));
+      function bas(tus, n) {
+        var ad = [];
+        for (var k = 0; k < n; k++) { I[tus + 'Pressed'] = true; step(1); ad.push(P0.hamle); step(Math.ceil(Hareket.VURUS[P0.hamle].sure * 60 * 0.85)); }
+        return ad.join(',');
+      }
+      function havada() { P0.y = Sokak.GROUND - 80; P0.vy = -300; P0.onGround = false; }
+      S().enemies.forEach(function (q) { q.x = q.yer = S().turlar[S().tur].x + 900; q.durum = 'dur'; }); P0.x = S().turlar[S().tur].x + 200;
+      hk.push(bas('punch', 3)); step(60); hk.push(bas('kick', 3)); step(60); hk.push(bas('punch', 1) + '+' + bas('kick', 1)); step(60);
+      havada(); hk.push(bas('kick', 1)); step(60); havada(); hk.push(bas('punch', 1)); step(60);
+      I.right = true; step(3); hk.push(bas('kick', 1)); I.right = false; step(60);
+      o.push('hareket=' + hk.join(' '));
+      // Kaldırma: yumruk serisinin üçüncüsü doğru kişiyi havaya kaldırır, yere düşünce kalkar
+      var hh = S().enemies.filter(function (q) { return q.hedef; })[0];
+      S().enemies.forEach(function (q) { if (q !== hh) { q.x = q.yer = hh.x + 320; q.durum = 'dur'; } });
+      hh.hp = 3; hh.durum = 'dur'; P0.x = hh.x - 70; P0.face = 1; S().combo = 1; S().comboTus = 'yumruk'; S().comboT = 0.5;
+      I.punchPressed = true; step(1);
+      for (g = 0; g < 40 && !P0.hitDone; g++) step(1);
+      var vad = P0.hamle; step(4);
+      var kalkti = hh.durum + '/' + (hh.y < Sokak.GROUND); step(110);
+      o.push('kaldir=' + vad + '>' + kalkti + '>' + hh.durum + '/' + (hh.y < Sokak.GROUND) + '/' + hh.hp);
+      // Rakibin tekmesi yere düşürür: can gider, kımıldanamaz, sonra kalkar
+      var ko = S().enemies.filter(function (q) { return !q.hedef; })[0], c1 = P0.lives;
+      P0.invuln = 0; P0.x = ko.x - 56; ko.face = -1; ko.durum = 'hamle'; ko.seri = ['tekme1']; ko.sira = 0; ko.hamleAd = 'tekme1'; ko.hamleT = 0; ko.vurdu = false;
+      for (g = 0; g < 60 && !(P0.yerdeT > 0); g++) step(1);
+      step(20); I.right = true; step(10);
+      var yerde = (c1 - P0.lives) + '/' + (P0.vx === 0); step(60); I.right = false;
+      o.push('yere=' + yerde + '/' + !(P0.yerdeT > 0));
+      // Kalabalık turda (4 kişi) iki rakip birlikte saldırır, 3 kişide tek
+      function enCok(turNo) {
+        Sokak.start({ lives: 99, kisim: 0 }); var T = S(), m = 0;
+        T.tur = turNo; T.cam = T.turlar[turNo].x; T.p.x = T.cam + 190; step(60);
+        for (var n = 0; n < 900; n++) {
+          T.p.invuln = 1; step(1);
+          m = Math.max(m, T.enemies.filter(function (q) { return q.durum === 'yaklas' || q.durum === 'uyar' || q.durum === 'hamle'; }).length);
+        }
+        return m;
+      }
+      o.push('birlikte=' + enCok(0) + '/' + enCok(3));
+      t.startSokak();
       Game.pause(); $('pause-restart').click();
       o.push('yeniden=' + Game.state + '/' + S().tur + '/' + S().p.lives);
       S().p.lives = 1; Sokak._calm(); yuru(70); step(150); S().p.x = S().turlar[0].x + 300; saldiri(false); step(120);
@@ -1464,7 +1506,7 @@
       log('sokak: ' + o.join(' '));
       log('sokak oyuncu: ' + Math.round(F.t) + ' sn (kisim sonlari ' + sn.join(',') + '), can -' + (60 - F.p.lives) + ', yanlis ' + F.hata + ', para ' + F.para);
       $('end-map').click(); $('map-fight').click(); t.startFight(0);
-      log('sokak sonrasi canavar: ' + Game.state + '/' + Fight.state.t + '/' + Fight.state.level);
+      log('sokak sonrasi canavar: ' + Game.state + '/' + Fight.state.t + '/' + Fight.state.level + ' tekme butonu=' + !$('btn-kick').classList.contains('hidden'));
     } catch (e) { log('ISTISNA sokak ' + e.stack); }
     finally { eski(); I.left = I.right = false; t.logout(); SaveData.removeUser(AD, 4); }
   }
@@ -3716,6 +3758,27 @@
       } else if (sc === 'sokakpark') {
         kisimaGit(1); Sk.tur = 6 + Math.min(4, idx); Sk.cam = Sk.turlar[Sk.tur].x; Sk.p.x = Sk.cam + 190; Sk.enemies = []; Sk.asama = 'yol'; step(170);
         var yk = Sk.enemies.filter(function (e) { return !e.hedef; })[0]; yk.laf = Sokak._cevap(yk, Sk.turlar[Sk.tur]); yk.lafT = 2;
+      } else if (sc === 'sokakhareket') { // N 1-8: yumruk1, yumruk3, tekme1, tekme2, tekme3, uçan tekme, havada yumruk, havada tekme; 9: yere düştü; 10: rakip havada / yenildi
+        Sk.tur = 2; Sk.cam = Sk.turlar[2].x; Sk.p.x = Sk.cam + 190; step(170);
+        var hh = Sk.enemies.filter(function (e) { return e.hedef; })[0], ob = Sk.enemies.filter(function (e) { return !e.hedef; });
+        var Mv = [['yumruk', 0], ['yumruk', 2], ['tekme', 0], ['tekme', 1], ['tekme', 2], ['tekme', 0, 'kos'], ['yumruk', 0, 'hava'], ['tekme', 0, 'hava']][idx];
+        if (Mv) {
+          Sk.p.x = hh.x - (Mv[2] === 'kos' ? 150 : 70); Sk.p.face = 1; Sk.combo = Mv[1] - 1; Sk.comboTus = Mv[1] ? Mv[0] : null; Sk.comboT = Mv[1] ? 0.5 : 0;
+          if (Mv[2] === 'hava') { Sk.p.y = Sokak.GROUND - 70; Sk.p.vy = -200; Sk.p.onGround = false; }
+          if (Mv[2] === 'kos') { window.Input.right = true; step(2); }
+          window.Input[Mv[0] === 'tekme' ? 'kickPressed' : 'punchPressed'] = true; step(1);
+          for (var g9 = 0; g9 < 40 && !Sk.p.hitDone; g9++) step(1);
+          step(Mv[0] === 'tekme' ? 3 : 2); window.Input.right = false;
+        } else if (idx === 8) {
+          var at = ob[0]; at.x = Sk.p.x + 56; at.face = -1; at.durum = 'uyar'; at.dT = 0.01; step(1);
+          at.seri = ['tekme1']; at.sira = 0; at.hamleAd = 'tekme1'; at.hamleT = 0;
+          for (g9 = 0; g9 < 60 && !(Sk.p.yerdeT > 0); g9++) step(1);
+          step(14); ob[1].durum = 'yaklas'; ob[1].taraf = -1; ob[1].dT = 2;
+        } else {
+          Sk.p.x = hh.x - 70; Sk.p.face = 1; Sk.combo = 1; Sk.comboTus = 'yumruk'; Sk.comboT = 0.5;
+          window.Input.punchPressed = true; step(1); for (g9 = 0; g9 < 40 && !Sk.p.hitDone; g9++) step(1); step(12);
+          ob[0].hp = 1; ob[0].durum = 'dus'; ob[0].dT = 0.6; ob[0].vy = -300; ob[0].y = Sokak.GROUND - 110; ob[0].itme = 300; ob[0].don2 = -2.2; ob[0].x = hh.x + 160;
+        }
       } else if (sc !== 'sokakintro') {
         Sk.tur = Math.max(0, Math.min(5, idx)); Sk.cam = Sk.turlar[Sk.tur].x; Sk.p.x = Sk.cam + 190;
         step(170);

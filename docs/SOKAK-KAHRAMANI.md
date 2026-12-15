@@ -19,11 +19,12 @@ Kısım bitince `kisim` olayı `SaveData.setSokak` çağırır; yarıda bırakı
   Rakiplerin hepsi "He"dir: kız ya da başörtülü rakibe vurulmaz, o yüzden "She" ve "headscarf", sokakta da "skirt" yoktur. Sarı saç yalnız "blonde" içindir.
 - Tarife yalnız bir rakip uyar; aynı turda aynı `grup`tan (karışabilecek) iki eşya olmaz. Hedef eşya bölümde tekrar etmez.
 - Tarif yazılı ve seslidir, `REPEAT` sn'de bir yeniden okunur. Türkçesi yalnız yanlış kişiye vurunca görünür.
-- Vuruş, baktığı yönde `REACH` içindeki en yakın rakibe değer (ayağında sarı halka). Hedef bir kez vurulduysa öncelik onundur.
-- Doğru kişi `HITS` (3) vuruşta yenilir, para düşürür, ötekiler kaçar. Üçüncü vuruş ve havadaki vuruş tekmedir.
+- Vuruş, baktığı yönde `REACH` (tekmede `KICK_REACH`) içindeki en yakın rakibe değer (ayağında sarı halka). Hedef bir kez vurulduysa öncelik onundur.
+- Doğru kişi `HITS` (3) canla başlar; her vuruşun hasarı `Hareket.VURUS` içindedir. Yenilen geriye uçar, para düşürür, ötekiler kaçar.
 - Yanlış kişi kendi eşyasını söyler ("No! I have gloves!"). Bölümde ilk yanlış uyarı, sonrakiler 1 can.
 - `STREAK` (3) turu hatasız bitiren süper vuruş kazanır: sonraki doğru kişi tek vuruşta yenilir; yanlış kişiye vurunca seri biter.
-- Aynı anda tek rakip saldırır: yaklaşır, `WINDUP` sn ünlem gösterir, vurur. Zıplayan ya da uzaklaşan can kaybetmez.
+- Kalabalık turda (4 kişi) iki rakip birlikte saldırır, ikincisi öbür yandan gelir; 3 kişide tek. Saldıran yaklaşır, `WINDUP` sn ünlem gösterir,
+  `SERILER`'den bir seri vurur. Zıplayan ya da uzaklaşan can kaybetmez.
 
 ## Market
 
@@ -41,6 +42,24 @@ Doğru yiyecek `FIYAT` (5) para harcar ve can eksikse 1 can verir; para yetmezse
 | I can sing! | baş üstünden üç nota | zıplama |
 
 Saldırı değince 1 can gider, cümlenin Türkçesi ve ne yapılacağı yazılır (`ipucu`).
+
+## Dövüş hareketleri
+
+Kod: `js/hareket.js` (`Hareket`: vuruş tablosu, pozlar, eklemli iskelet; oyun kuralı bilmez). 2. ve 4. sınıf oyunlarında dosya aynıdır.
+
+| Düğme | Yerde, art arda | Havada | Koşarken |
+|---|---|---|---|
+| 👊 yumruk (F, X, J) | `yumruk1`, `yumruk2`, `yumruk3` (havaya kaldırır) | `havaYumruk` (aşağı dalar, havadakini yere çarpar) | `yumruk1` |
+| 🦶 tekme (K, C) | `tekme1`, `tekme2` (dönerek), `tekme3` (havaya kaldırır, 2 hasar) | `havaTekme` | `ucan` (uçan tekme, 2 hasar) |
+
+- Seri, aynı düğmeye 0,8 sn içinde yeniden basınca sürer; öbür düğme seriyi baştan başlatır. Vuruş, hareketin `vurus` anında değer.
+- Havaya kalkan rakip (`ucus`) havadayken de vurulabilir; yere düşünce bir süre yerde kalır (`yerde`), sonra kalkar.
+- Rakibin vuruşları `YAVAS` kat yavaştır. Tekme ve çok vuruşlu serinin sonu oyuncuyu yere düşürür (patronun saldırısı da): `YERDE` sn kımıldanamaz,
+  sonra kalkar. Yanıp söndüğü sürece yeniden can gitmez.
+- 🦶 düğmesi (`btn-kick`) yalnız Sokak Kahramanı'nda görünür (`UI.setFightMode(true, tekme)`); Kelime Canavarı tek düğmeyle kalır.
+- Çizim: poz `Hareket.durusPozu` ya da `vurusPozu`, geçiş `yumusat`; `iskelet` dizleri ve dirsekleri `Hareket.diz` ve `dirsek` ile kurar.
+  Bacak eşyası (bot, pantolon) bacakla, öteki eşyalar gövdeyle döner (`esyaCiz`, `kisim`). Vuruşta yıldız ve parlama, düşünce toz çıkar (`fx`).
+  Vurulan rakip bir an pembeleşir: beyaz kahramanla karışmasın.
 
 ## Çizim
 

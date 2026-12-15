@@ -34,6 +34,7 @@
   var touchEnabled = true;
   var playing = false;
   var fighting = false;   // Kelime Canavarı dövüşü: 👊 butonu görünür
+  var tekmeli = false;    // Sokak Kahramanı: 🦶 butonu da görünür
   var hudCache = {};
   var currentScreen = null;
   var warned = {};
@@ -788,6 +789,8 @@
     });
     var pb = $('btn-punch');
     if (pb) pb.classList.toggle('hidden', !(showMove && fighting));
+    var kb = $('btn-kick');
+    if (kb) kb.classList.toggle('hidden', !(showMove && fighting && tekmeli));
     // Duraklat butonu oyun sırasında her zaman görünür.
     var p = $('btn-pause');
     if (p) p.classList.toggle('hidden', !playing);
@@ -798,8 +801,10 @@
     applyTouchVisibility();
   }
 
-  function setFightMode(on) {
+  // tekme: Sokak Kahramanı (yumruk ve tekme ayrı düğme)
+  function setFightMode(on, tekme) {
     fighting = !!on;
+    tekmeli = !!on && !!tekme;
     applyTouchVisibility();
   }
 

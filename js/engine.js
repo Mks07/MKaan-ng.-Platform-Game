@@ -12,9 +12,9 @@
   // ------------------------------------------------------------------
   // Girdi
   // ------------------------------------------------------------------
-  var keysHeld = { left: false, right: false, jump: false, punch: false };
+  var keysHeld = { left: false, right: false, jump: false, punch: false, kick: false };
   // Dokunmatik butonlar: her biri basılı tutan pointerId kümesi
-  var pointerHeld = { left: {}, right: {}, jump: {}, punch: {} };
+  var pointerHeld = { left: {}, right: {}, jump: {}, punch: {}, kick: {} };
 
   function anyPointer(set) {
     for (var k in set) {
@@ -31,6 +31,8 @@
     pausePressed: false,
     punch: false,          // yumruk (Kelime Canavarı): F, X, J ya da btn-punch
     punchPressed: false,
+    kick: false,           // tekme (Sokak Kahramanı): K, C ya da btn-kick
+    kickPressed: false,
     // Game false yaparsa Space/ok tuşlarında preventDefault yapılmaz
     preventKeys: true,
 
@@ -38,15 +40,18 @@
       Input.jumpPressed = false;
       Input.pausePressed = false;
       Input.punchPressed = false;
+      Input.kickPressed = false;
     },
 
     reset: function () {
-      keysHeld.left = keysHeld.right = keysHeld.jump = keysHeld.punch = false;
+      keysHeld.left = keysHeld.right = keysHeld.jump = keysHeld.punch = keysHeld.kick = false;
       pointerHeld.left = {};
       pointerHeld.right = {};
       pointerHeld.jump = {};
       pointerHeld.punch = {};
-      Input.left = Input.right = Input.jump = Input.punch = false;
+      pointerHeld.kick = {};
+      Input.left = Input.right = Input.jump = Input.punch = Input.kick = false;
+      Input.kickPressed = false;
       Input.jumpPressed = false;
       Input.pausePressed = false;
       Input.punchPressed = false;
@@ -55,13 +60,15 @@
   };
 
   function recompute() {
-    var wasJump = Input.jump, wasPunch = Input.punch;
+    var wasJump = Input.jump, wasPunch = Input.punch, wasKick = Input.kick;
     Input.left = keysHeld.left || anyPointer(pointerHeld.left);
     Input.right = keysHeld.right || anyPointer(pointerHeld.right);
     Input.jump = keysHeld.jump || anyPointer(pointerHeld.jump);
     if (Input.jump && !wasJump) Input.jumpPressed = true;
     Input.punch = keysHeld.punch || anyPointer(pointerHeld.punch);
     if (Input.punch && !wasPunch) Input.punchPressed = true;
+    Input.kick = keysHeld.kick || anyPointer(pointerHeld.kick);
+    if (Input.kick && !wasKick) Input.kickPressed = true;
   }
 
   function actionForKey(e) {
@@ -71,6 +78,7 @@
     if (code === "ArrowRight" || code === "KeyD" || key === "ArrowRight" || key === "Right" || key === "d" || key === "D") return "right";
     if (code === "Space" || code === "KeyW" || code === "ArrowUp" || key === " " || key === "Spacebar" || key === "ArrowUp" || key === "Up" || key === "w" || key === "W") return "jump";
     if (code === "KeyF" || code === "KeyX" || code === "KeyJ" || key === "f" || key === "F" || key === "x" || key === "X" || key === "j" || key === "J") return "punch";
+    if (code === "KeyK" || code === "KeyC" || key === "k" || key === "K" || key === "c" || key === "C") return "kick";
     if (code === "KeyP" || code === "Escape" || key === "p" || key === "P" || key === "Escape" || key === "Esc") return "pause";
     return null;
   }
@@ -150,6 +158,7 @@
       // Her yeni basış zıplar / yumruk atar; birleşik durum takılı kalsa bile
       if (action === "jump") Input.jumpPressed = true;
       if (action === "punch") Input.punchPressed = true;
+      if (action === "kick") Input.kickPressed = true;
     });
     // Parmak basılıyken başka butonun üstüne kayarsa o buton da basılı sayılır
     el.addEventListener("pointerenter", function (e) {
@@ -166,7 +175,7 @@
   // keep dışındaki bütün dokunma kayıtlarını siler (bayat parmaklar)
   function dropStale(keep) {
     var changed = false;
-    ["left", "right", "jump", "punch"].forEach(function (a) {
+    ["left", "right", "jump", "punch", "kick"].forEach(function (a) {
       Object.keys(pointerHeld[a]).forEach(function (id) {
         if (String(id) !== String(keep)) { delete pointerHeld[a][id]; changed = true; }
       });
@@ -188,7 +197,7 @@
   // Butonların dışında bırakılan parmaklar için güvenlik ağı
   function onGlobalPointerUp(e) {
     var changed = false;
-    ["left", "right", "jump", "punch"].forEach(function (a) {
+    ["left", "right", "jump", "punch", "kick"].forEach(function (a) {
       if (pointerHeld[a][e.pointerId]) {
         delete pointerHeld[a][e.pointerId];
         changed = true;
@@ -239,6 +248,7 @@
       bindTouchButton("btn-right", "right");
       bindTouchButton("btn-jump", "jump");
       bindTouchButton("btn-punch", "punch");
+      bindTouchButton("btn-kick", "kick");
       return Engine;
     },
 

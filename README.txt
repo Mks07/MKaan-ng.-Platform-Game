@@ -148,6 +148,8 @@ Sokak Kahramanı (yalnız 4. sınıf):
   4 Patron: "I can jump!" derse korunur, "I can't jump!" derse vurur.
 - Yanlış kişiye vurursa ilkinde uyarı alır, sonra can kaybeder. Markette yanlış yiyecek can değil para götürür.
 - 15 can vardır. Can biterse öğrenci baştan değil, bulunduğu yerin başından devam eder.
+- Dövüş: 👊 yumruk (F, X, J) ve 🦶 tekme (K, C) düğmeleri. Art arda basınca seri vurur; zıplarken ve
+  koşarken başka hareketler çıkar. Rakipler de seri vurur; tekme kahramanı yere düşürür, sonra kalkar.
 - Raporda "Sokak Kahramanı" sütunu biten yeri (ör. 3/4) ve bölüm bitince yıldızı gösterir.
 
 Dolabım (yalnız 4. sınıf; 5. sınıfta yoktur):

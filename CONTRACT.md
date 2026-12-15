@@ -27,6 +27,7 @@ Yalnız API burada. Davranış ve gerekçe: `docs/`. Genel kurallar: `CLAUDE.md`
 | `Telaffuz` | `js/telaffuz.js` |
 | `Fight` | `js/fight.js` |
 | `Sokak` | `js/sokak.js` |
+| `Hareket` | `js/hareket.js` |
 | `Sound` | `js/audio.js` |
 | `Music` | `js/music.js` |
 | `Ekran` | `js/ekran.js` |
@@ -157,8 +158,8 @@ draw(ctx)  takeEvents() -> [{ type, data }]   state   GROUND  MONSTER_HP
 LEVELS = [{ bg, ad, en, zemin: [üst, toprak] }]   // 10 seviye; bg: Arkaplan.sahneler ya da Arkaplan.dovus
 _calm()  _throw()  // test
 olay türleri: throw punch hit smash thud hurt jump land collect(kelime) early(kelime: ilk sıra hatası) wrong(kelime: sonraki sıra hatası) sentence(cümle) win lose
-Input.punch  Input.punchPressed   (F, X, J, btn-punch)
-UI.showFightSelect([{ title, titleEn, color, goal, stars, locked }])  UI.showFightIntro({ level, goal, lives, color })  UI.setFightMode(bool)  UI.showMap(..., { fight })
+Input.punch  Input.punchPressed   (F, X, J, btn-punch)   Input.kick  Input.kickPressed   (K, C, btn-kick; yalnız Sokak)
+UI.showFightSelect([{ title, titleEn, color, goal, stars, locked }])  UI.showFightIntro({ level, goal, lives, color })  UI.setFightMode(bool, tekme)  UI.showMap(..., { fight })
 handlers: onFightOpen, onFightBack, onFightStart(i), onFightIntroClose
 SaveData.setFight(seviye 1-10, yıldız)   kayit.canavar = { seviye: 1-3 }   // en iyisi kalır
 ```
@@ -167,10 +168,13 @@ SaveData.setFight(seviye 1-10, yıldız)   kayit.canavar = { seviye: 1-3 }   // 
 
 ```
 start({ lives, name, kisim, kayip, para, learned })   // son dördü isteğe bağlı: ulaşılan kısımdan (0-3) devam
-update, draw, takeEvents, state: Fight ile aynı
+update(dt, { ..., punchPressed, kickPressed }), draw, takeEvents, state: Fight ile aynı
 olay türleri: say(cümle) kisim(biten 1-4) gate right hit kick down coin heart throw windup early wrong hurt punch jump land win lose
 GROUND  HITS  ESYA  RENK  KISIM  YIYECEK  GORUNUS  PATRON_CAN  FIYAT   _calm() _tarif(tur) _tarifTr(tur) _adi(eşya, renkli) _cevap(rakip, tur)   // test
 SaveData.setSokak(biten kısım 1-4, yıldız 0-3)   // en iyisi kalır
+Hareket.VURUS[ad] = { sure, vurus, hasar, itme, kaldir?, ileri?, sicra?, cak?, dal?, tekme?, hava?, k }
+Hareket.sec(tuş 'yumruk'|'tekme', n, havada, koşuyor) -> ad   Hareket.vurusPozu(ad, u 0-1)   Hareket.durusPozu(durum, anim)
+Hareket.yumusat(o, poz, t)   Hareket.cizim(poz, hava) -> { ayak, el, don, kay, sx, hava }   Hareket.diz(ayak)   Hareket.dirsek(el)
 UI.showMap(..., { sokak })   UI.showFightIntro({ sokak: true, lives, color })   handler: onSokakOpen
 ```
 

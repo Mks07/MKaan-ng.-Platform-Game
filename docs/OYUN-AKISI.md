@@ -253,8 +253,8 @@ sahne bitince ve `startLevel`'da geri açılır.
 - `btn-pause` dokunmatik butonlar kapalıyken de görünür. Tercih anahtarı: `kelimeKosusu.touchButtons`.
 - Pencere odağı gidince ya da sekme gizlenince `Input.reset`; sekme gizlenirse oyun duraklar.
 - Takılı parmak (iOS Safari pointerup göndermeyebilir): ekranda başka parmak yokken (`isPrimary`) gelen dokunuş ve
-  parmaksız `touchend` eski dokunma kayıtlarını siler (`dropStale`). `btn-jump` / `btn-punch` her `pointerdown`'da
-  `jumpPressed` / `punchPressed` verir; birleşik durum takılı kalsa bile zıplama ölmez.
+  parmaksız `touchend` eski dokunma kayıtlarını siler (`dropStale`). `btn-jump` / `btn-punch` / `btn-kick` her `pointerdown`'da
+  `jumpPressed` / `punchPressed` / `kickPressed` verir; birleşik durum takılı kalsa bile zıplama ölmez.
 
 ## Ses
 
