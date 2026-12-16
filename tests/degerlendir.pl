@@ -60,6 +60,32 @@ if ($mode eq 'test') {
   need($all =~ m{^sokak: 5\. sinif gizli=true anlatim=fightIntro/true/true basla=fight/15/13/6511 tur=ok/40 yanlis1=15/1/true/true/true yanlis2=14/2 uzak=2/3 dogru=3/1/1/0 para=4 kacan=0 saldiri=1/0 tekme butonu=true/true hareket=yumruk1,yumruk2,yumruk3 tekme1,tekme2,tekme3 yumruk1\+tekme1 havaTekme havaYumruk ucan kaldir=yumruk3>ucus/true>(?:dur|bekle)/false/2 yere=1/true/true birlikte=1/2 yeniden=fight/0/15 kaybetti=fightEnd/gameover market=market/10/18/true/true al=11/13/1 sira=1 patron=true/9 hamle=1,0,1,0,0,1 cant=true/3 devam=fight/1/18/7/15/true oyna=win/true son=fightEnd/levelend kayit=\{"k":4,"y":3\} birlestir=\{"k":4,"y":3\}\{"k":4,"y":0\}\{"k":0,"y":0\}\s*$}m, "Sokak Kahramanı");
   need($all =~ m{^sokak oyuncu: \d+ sn \(kisim sonlari \d+,\d+,\d+\), can -[0-9], }m, "Sokak Kahramanı: basit oyuncu");
   need($all =~ m{^sokak sonrasi canavar: fight/0/0 tekme butonu=false\s*$}m, "Sokak Kahramanı'ndan sonra Kelime Canavarı");
+  # Kayıp Kardeş (kardesTests): harita sayaçları KardesHarita.dogrula ile; harita değişirse buradaki sayılar da değişir
+  my %kh = (1 => 'genislik=100 sandik=4 anahtar=1 dukkan=1 gizlen=2 goz=0 ates=3 dusman=7 fener=2 rehber=6 ulasilan=44/44 patron=yok kafes=0',
+            2 => 'genislik=120 sandik=5 anahtar=1 dukkan=1 gizlen=2 goz=1 ates=3 dusman=8 fener=2 rehber=3 ulasilan=40/40 patron=nobetci kafes=0',
+            3 => 'genislik=120 sandik=5 anahtar=1 dukkan=1 gizlen=2 goz=2 ates=4 dusman=10 fener=2 rehber=2 ulasilan=42/42 patron=yok kafes=0',
+            4 => 'genislik=140 sandik=6 anahtar=1 dukkan=1 gizlen=3 goz=2 ates=5 dusman=11 fener=2 rehber=3 ulasilan=48/48 patron=buz kafes=0',
+            5 => 'genislik=130 sandik=6 anahtar=1 dukkan=1 gizlen=3 goz=2 ates=5 dusman=10 fener=2 rehber=3 ulasilan=46/46 patron=yok kafes=0',
+            6 => 'genislik=150 sandik=8 anahtar=1 dukkan=1 gizlen=3 goz=2 ates=6 dusman=12 fener=3 rehber=3 ulasilan=54/54 patron=kral kafes=1');
+  for my $b (1 .. 6) { need(index("\n$all\n", "\nkardes harita B$b: ok $kh{$b} oyun=ok\n") >= 0, "Kayıp Kardeş haritası B$b"); }
+  need($all =~ m{^kardes giris: 5\. sinif gizli=true secim=fightSelect/6 kartlar kilit=false,true,true,true,true,true anlatim=fightIntro/true basla=fight/100/50 asagi butonu=true buyu=✨ halka=false/null\s*$}m, "Kayıp Kardeş: giriş");
+  need($all =~ m{^kardes fizik: zipla(?:&lt;|<)kat=true merdiven yukari=true tepe=true asagi=true delik dus=true\s*$}m, "Kayıp Kardeş: fizik ve merdiven");
+  need($all =~ m{^kardes gizlilik: uyuyan uyanmaz=true gorus=supheli>fark saklan=true/kayip kayip>devriye=true saklida hasar=0 cikis=true\s*$}m, "Kayıp Kardeş: gizlilik");
+  need($all =~ m{^kardes dovus: on=10 arka=30 uyuklayan=30 uyuyan=oldu kelime karti=true/1 altin>0=true mp=50\s*$}m, "Kayıp Kardeş: dövüş ve arkadan vuruş");
+  need($all =~ m{^kardes buyu: kalkan=0/40/true dalga=20/2/42 ates=40/oldu/38 mp yetmez=yok hayalet yumruk=3/dalga=20\s*$}m, "Kayıp Kardeş: büyü");
+  need($all =~ m{^kardes iksir: hp=50>100 mp=10>40 sayi=0/0 bos=degismez dolu=1 dokunma=true/90/0\s*$}m, "Kayıp Kardeş: iksir");
+  need($all =~ m{^kardes sandik: soru=secim/3 tipler=dinle,resim,tr yanlis=kapali/1/yeni dogru=acik/anahtar\+1 kart=false\s*$}m, "Kayıp Kardeş: sandık");
+  need($all =~ m{^kardes dukkan: anahtarsiz=kapali/SHOP: 1 KEY anahtarla=acik/0 fiyat=twenty,twenty,thirty,fifty al=kalkan/-30 yetmez=false/10 cik=true\s*$}m, "Kayıp Kardeş: dükkân");
+  need($all =~ m{^kardes ates: hasar=8 tekrar=0 kalkanla=0\s*$}m, "Kayıp Kardeş: ateş");
+  need($all =~ m{^kardes goz: soru=secim/cumle yanlis=-10/ikinci dogru=\+15/kayboldu dusurmez=1\s*$}m, "Kayıp Kardeş: göz mağarası");
+  need($all =~ m{^kardes rehber: acildi/durdu=true tamam=2\.satir gec=kapandi tekrar=acilmaz halka=false>true/dalga\s*$}m, "Kayıp Kardeş: rehber");
+  need($all =~ m{^kardes kapi: kart=harf yanlis harf=1 dogru=win/fightEnd/levelend kapi=true\s*$}m, "Kayıp Kardeş: çıkış kapısı");
+  need($all =~ m{^kardes patron: oda=true/giris/nobetci kalkanli hasar=0 soru=soru/3 yanlis kure=-10/1 dogru kure=kirik/yorgun vurus=10 sure doldu=saldiri bitti=win/fightEnd/levelend\s*$}m, "Kayıp Kardeş: patron");
+  need($all =~ m{^kardes kurtar: kafes=kilit>acik kurtarildi=true son=fightEnd/levelend baslik=Minik'i kurtardın! 🎉 sonraki=false\s*$}m, "Kayıp Kardeş: kurtarma");
+  need($all =~ m{^kardes yeniden: kaybetti=fightEnd/gameover fener=54/54 yandi=true altin korundu=true hp=100 olum=1 durum=fight\s*$}m, "Kayıp Kardeş: fenerden yeniden");
+  need($all =~ m{^kardes kayit: kayit=\{"1":3\} birlestir=\{"1":3,"2":1\} temiz=\{"1":3,"3":2\}\{\} rapor=🏰 2/6 · ★ 4 csv=2/4/true sunucu=200/\{"1":3,"2":1,"3":2\}\s*$}m, "Kayıp Kardeş: kayıt, rapor, sunucu");
+  need($all =~ m{^kardes ogretmen: hp sabit=true hepsi acik=true bolum=4/fight\s*$}m, "Kayıp Kardeş: Öğretmen");
+  need($all =~ m{^kardes sonrasi canavar: fight/0/0 tekme butonu=false asagi butonu=false buyu=false\s*$}m, "Kayıp Kardeş'ten sonra Kelime Canavarı");
   need($all =~ m{^kelime canavari: 5\. sinif buton=false 4\. sinif buton=true secim=fightSelect/10/9 kilitli=map anlatim=fightIntro/fightintro/5/15 bekler=true dovus=fight/0 can=15 hedef=5/5 yumruk butonu=true sakin=0 yumruk=true/true/true/0 uzak=true kirar=0/1 yesil=2/15 uyari=0/1/15/true/0/1 sirasiz=15/14/0 kirmizi=13/1 cumle=20/1/null kazandi=win/5 son=fightEnd/levelend/true kelime=5 buton=true kayit=\{"1":3\} tekrar=fight/0/true sonraki=fight/1/7 duraklat=paused/pause devam=fight kaybetti=fightEnd/gameover/true harita=map yumruk butonu=true acik=2\s*$}m, "Kelime Canavarı dövüşü");
   need($all =~ m{^kelime canavari seviye: hedef=5,7,9,11,13,15,17,19,21,23 manzara=10 sorun=yok kayit=10/true birlestir=\{"1":2,"2":3,"3":1\} sinir=\{"1":3\} eski=\{\}\s*$}m, "Kelime Canavarı seviyeleri");
   need($all =~ m{^kelime canavari hoca: fightSelect/10/Infinity/Infinity yildiz,puan=3,0,3,0\s*$}m, "Öğretmen: bütün dövüş seviyeleri açık, can sınırsız");

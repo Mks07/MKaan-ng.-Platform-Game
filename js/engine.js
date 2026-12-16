@@ -12,9 +12,10 @@
   // ------------------------------------------------------------------
   // Girdi
   // ------------------------------------------------------------------
-  var keysHeld = { left: false, right: false, jump: false, punch: false, kick: false };
+  var keysHeld = { left: false, right: false, jump: false, punch: false, kick: false, down: false, hp: false, mp: false, ring: false };
   // Dokunmatik butonlar: her biri basılı tutan pointerId kümesi
-  var pointerHeld = { left: {}, right: {}, jump: {}, punch: {}, kick: {} };
+  var pointerHeld = { left: {}, right: {}, jump: {}, punch: {}, kick: {}, down: {}, hp: {}, mp: {}, ring: {} };
+  var ACTIONS = ["left", "right", "jump", "punch", "kick", "down", "hp", "mp", "ring"];
 
   function anyPointer(set) {
     for (var k in set) {
@@ -33,6 +34,15 @@
     punchPressed: false,
     kick: false,           // tekme (Sokak Kahramanı): K, C ya da btn-kick
     kickPressed: false,
+    // Kayıp Kardeş: aşağı / gir (S, ↓, btn-down), kırmızı iksir (Q, 1), mavi iksir (E, 2), halka değiştir (R, 3)
+    down: false,
+    downPressed: false,
+    hp: false,
+    hpPressed: false,
+    mp: false,
+    mpPressed: false,
+    ring: false,
+    ringPressed: false,
     // Game false yaparsa Space/ok tuşlarında preventDefault yapılmaz
     preventKeys: true,
 
@@ -41,17 +51,13 @@
       Input.pausePressed = false;
       Input.punchPressed = false;
       Input.kickPressed = false;
+      Input.downPressed = Input.hpPressed = Input.mpPressed = Input.ringPressed = false;
     },
 
     reset: function () {
-      keysHeld.left = keysHeld.right = keysHeld.jump = keysHeld.punch = keysHeld.kick = false;
-      pointerHeld.left = {};
-      pointerHeld.right = {};
-      pointerHeld.jump = {};
-      pointerHeld.punch = {};
-      pointerHeld.kick = {};
-      Input.left = Input.right = Input.jump = Input.punch = Input.kick = false;
+      ACTIONS.forEach(function (a) { keysHeld[a] = false; pointerHeld[a] = {}; Input[a] = false; });
       Input.kickPressed = false;
+      Input.downPressed = Input.hpPressed = Input.mpPressed = Input.ringPressed = false;
       Input.jumpPressed = false;
       Input.pausePressed = false;
       Input.punchPressed = false;
@@ -69,6 +75,11 @@
     if (Input.punch && !wasPunch) Input.punchPressed = true;
     Input.kick = keysHeld.kick || anyPointer(pointerHeld.kick);
     if (Input.kick && !wasKick) Input.kickPressed = true;
+    ["down", "hp", "mp", "ring"].forEach(function (a) {
+      var was = Input[a];
+      Input[a] = keysHeld[a] || anyPointer(pointerHeld[a]);
+      if (Input[a] && !was) Input[a + "Pressed"] = true;
+    });
   }
 
   function actionForKey(e) {
@@ -79,6 +90,10 @@
     if (code === "Space" || code === "KeyW" || code === "ArrowUp" || key === " " || key === "Spacebar" || key === "ArrowUp" || key === "Up" || key === "w" || key === "W") return "jump";
     if (code === "KeyF" || code === "KeyX" || code === "KeyJ" || key === "f" || key === "F" || key === "x" || key === "X" || key === "j" || key === "J") return "punch";
     if (code === "KeyK" || code === "KeyC" || key === "k" || key === "K" || key === "c" || key === "C") return "kick";
+    if (code === "ArrowDown" || code === "KeyS" || key === "ArrowDown" || key === "Down" || key === "s" || key === "S") return "down";
+    if (code === "KeyQ" || code === "Digit1" || key === "q" || key === "Q" || key === "1") return "hp";
+    if (code === "KeyE" || code === "Digit2" || key === "e" || key === "E" || key === "2") return "mp";
+    if (code === "KeyR" || code === "Digit3" || key === "r" || key === "R" || key === "3") return "ring";
     if (code === "KeyP" || code === "Escape" || key === "p" || key === "P" || key === "Escape" || key === "Esc") return "pause";
     return null;
   }
@@ -159,6 +174,7 @@
       if (action === "jump") Input.jumpPressed = true;
       if (action === "punch") Input.punchPressed = true;
       if (action === "kick") Input.kickPressed = true;
+      if (action === "down") Input.downPressed = true;
     });
     // Parmak basılıyken başka butonun üstüne kayarsa o buton da basılı sayılır
     el.addEventListener("pointerenter", function (e) {
@@ -175,7 +191,7 @@
   // keep dışındaki bütün dokunma kayıtlarını siler (bayat parmaklar)
   function dropStale(keep) {
     var changed = false;
-    ["left", "right", "jump", "punch", "kick"].forEach(function (a) {
+    ACTIONS.forEach(function (a) {
       Object.keys(pointerHeld[a]).forEach(function (id) {
         if (String(id) !== String(keep)) { delete pointerHeld[a][id]; changed = true; }
       });
@@ -197,7 +213,7 @@
   // Butonların dışında bırakılan parmaklar için güvenlik ağı
   function onGlobalPointerUp(e) {
     var changed = false;
-    ["left", "right", "jump", "punch", "kick"].forEach(function (a) {
+    ACTIONS.forEach(function (a) {
       if (pointerHeld[a][e.pointerId]) {
         delete pointerHeld[a][e.pointerId];
         changed = true;
@@ -249,6 +265,7 @@
       bindTouchButton("btn-jump", "jump");
       bindTouchButton("btn-punch", "punch");
       bindTouchButton("btn-kick", "kick");
+      bindTouchButton("btn-down", "down");
       return Engine;
     },
 

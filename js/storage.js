@@ -136,6 +136,15 @@
       return SaveData.save(d);
     },
 
+    // Kayıp Kardeş (4. sınıf): bölüm (1-6) -> yıldız (1-3), en iyisi kalır
+    setKardes: function (bolum, stars) {
+      var d = SaveData.load(), b = toInt(bolum, 0), y = Math.max(0, Math.min(3, toInt(stars, 0)));
+      if (b < 1 || b > 6 || y < 1) return d;
+      if (!d.kardes || typeof d.kardes !== 'object') d.kardes = {};
+      d.kardes[String(b)] = Math.max(d.kardes[String(b)] || 0, y);
+      return SaveData.save(d);
+    },
+
     // Dolap (4. sınıf): takılanların tamamı, { yuva: eşya id }. {} hepsini çıkarır; nesne değilse kayıt değişmez
     setDolap: function (secim) {
       var d = SaveData.load();

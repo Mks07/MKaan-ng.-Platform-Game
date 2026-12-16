@@ -35,6 +35,7 @@
   var playing = false;
   var fighting = false;   // Kelime Canavarı dövüşü: 👊 butonu görünür
   var tekmeli = false;    // Sokak Kahramanı: 🦶 butonu da görünür
+  var kardesMod = false;  // Kayıp Kardeş: 🦶 düğmesi ✨ büyü olur, ⬇ düğmesi görünür
   var hudCache = {};
   var currentScreen = null;
   var warned = {};
@@ -237,6 +238,7 @@
     bind('map-back', 'onMapBack');
     bind('map-fight', 'onFightOpen');
     bind('map-sokak', 'onSokakOpen');
+    bind('map-kardes', 'onKardesOpen');
     bind('fightsel-back', 'onFightBack');
     bind('fightintro-back', 'onFightBack');
     bind('fightintro-start', 'onFightIntroClose');
@@ -442,6 +444,7 @@
              talked: countSay(s.konus, 2), listened: countSay(s.konus, 1),
              fights: countFights(s.canavar), fightStars: sumFights(s.canavar),
              sokak: s.sokak || { k: 0, y: 0 },
+             kardes: { n: countFights(s.kardes), y: sumFights(s.kardes) },
              falls: totalFalls, fallMap: falls, hard: hardWords(s.yanlis, 5) };
   }
 
@@ -547,7 +550,7 @@
       var thead = el('thead');
       var hr = el('tr');
       var heads = ['Öğrenci', 'Bitirdiği bölüm', 'Yıldız', 'Toplam puan', 'Deneme', 'Yanlış', 'Düşme', 'Zorlandığı kelimeler', 'Son oynama', 'Cihaz'];
-      if (group.speech) heads.splice(8, 0, 'Telaffuz', 'Konuşma', 'Kelime Canavarı', 'Sokak Kahramanı');
+      if (group.speech) heads.splice(8, 0, 'Telaffuz', 'Konuşma', 'Kelime Canavarı', 'Sokak Kahramanı', 'Kayıp Kardeş');
       heads.forEach(function (h) {
         hr.appendChild(el('th', null, h));
       });
@@ -588,6 +591,7 @@
         if (group.speech) tr.appendChild(el('td', null, m.talked + m.listened ? '🗣 ' + m.talked + (m.listened ? ' · 👂 ' + m.listened : '') : '—'));
         if (group.speech) tr.appendChild(el('td', null, m.fights ? '👊 ' + m.fights + '. seviye · ★ ' + m.fightStars : '—'));
         if (group.speech) tr.appendChild(el('td', null, m.sokak.k ? '🥋 ' + m.sokak.k + '/4' + (m.sokak.y ? ' · ★ ' + m.sokak.y : '') : '—'));
+        if (group.speech) tr.appendChild(el('td', null, m.kardes.n ? '🏰 ' + m.kardes.n + '/6 · ★ ' + m.kardes.y : '—'));
         tr.appendChild(el('td', 'r-date', m.plays ? fmtDate(m.lastPlayed) : (m.lastLogin ? 'Giriş: ' + fmtDate(m.lastLogin) : 'Henüz oynamadı')));
         tr.appendChild(deviceCell(r));
         levels.forEach(function (lv) {
@@ -614,7 +618,7 @@
       });
       if (!rows.length) {
         var etr = el('tr'), etd = el('td', null, 'Bu cihazda henüz ' + group.label + ' öğrencisi giriş yapmadı.');
-        etd.colSpan = levels.length + 15;
+        etd.colSpan = levels.length + heads.length + 1;
         etr.appendChild(etd);
         tbody.appendChild(etr);
       }
@@ -638,14 +642,14 @@
     [levels].concat(lastReport.map(function (g) { return g.levels; })).forEach(function (list) {
       list.forEach(function (lv) { var k = levelLabel(lv); if (!seen[k]) { seen[k] = true; cols.push(k); } });
     });
-    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Düşme', 'Zorlandığı kelimeler', 'Telaffuz (söyledi)', 'Telaffuz (dinledi)', 'Konuşma (konuştu)', 'Konuşma (dinledi)', 'Kelime Canavarı (seviye)', 'Kelime Canavarı (yıldız)', 'Sokak Kahramanı (kısım)', 'Sokak Kahramanı (yıldız)', 'Son oynama', 'Son giriş'];
+    var head = ['Sınıf', 'Öğrenci', 'Bitirdiği bölüm', 'Toplam yıldız', 'Toplam puan', 'Deneme', 'Başarılı deneme', 'Yanlış cevap', 'Düşme', 'Zorlandığı kelimeler', 'Telaffuz (söyledi)', 'Telaffuz (dinledi)', 'Konuşma (konuştu)', 'Konuşma (dinledi)', 'Kelime Canavarı (seviye)', 'Kelime Canavarı (yıldız)', 'Sokak Kahramanı (kısım)', 'Sokak Kahramanı (yıldız)', 'Kayıp Kardeş (bölüm)', 'Kayıp Kardeş (yıldız)', 'Son oynama', 'Son giriş'];
     cols.forEach(function (k) { head.push('B' + k + ' yıldız'); });
     cols.forEach(function (k) { head.push('B' + k + ' düşme'); });
     var lines = [head];
     lastReport.forEach(function (g) { g.rows.forEach(function (r) {
       var m = summarize(r, g.levels), byLabel = {};
       g.levels.forEach(function (lv) { byLabel[levelLabel(lv)] = lv; });
-      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.falls, m.hard.join(', '), m.said, m.heard, m.talked, m.listened, m.fights, m.fightStars, m.sokak.k, m.sokak.y, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
+      var row = [g.label, r.label || r.name, m.done, m.stars, m.score, m.plays, m.wins, m.mistakes, m.falls, m.hard.join(', '), m.said, m.heard, m.talked, m.listened, m.fights, m.fightStars, m.sokak.k, m.sokak.y, m.kardes.n, m.kardes.y, m.lastPlayed ? fmtDate(m.lastPlayed) : '', m.lastLogin ? fmtDate(m.lastLogin) : ''];
       cols.forEach(function (k) { var lv = byLabel[k]; row.push(lv ? (m.starMap[lv.id] || m.starMap[String(lv.id)] || 0) : ''); });
       cols.forEach(function (k) { var lv = byLabel[k]; row.push(lv ? (m.fallMap[String(lv.id)] || 0) : ''); });
       lines.push(row);
@@ -671,7 +675,7 @@
     }
   }
 
-  // note: kullanıcı adının yanında kısa bilgi (ör. bugün kalan süre); opts.fight: Kelime Canavarı butonu;
+  // note: kullanıcı adının yanında kısa bilgi (ör. bugün kalan süre); opts.fight: Kelime Canavarı butonu; opts.sokak, opts.kardes: Sokak Kahramanı, Kayıp Kardeş butonları;
   // opts.dolap: { acik, toplam } "Dolabım" butonu (4. sınıf); yoksa gizli
   // opts.devam: { bölüm id: "2. aşama" } yarım kalan bölümün rozeti
   function showMap(save, userName, gradeLabel, note, opts) {
@@ -681,6 +685,8 @@
     if (fr) fr.classList.toggle('hidden', !(opts && (opts.fight || dv)));
     if (fb) fb.classList.toggle('hidden', !(opts && opts.fight));
     if ($('map-sokak')) $('map-sokak').classList.toggle('hidden', !(opts && opts.sokak));
+    if ($('map-kardes')) $('map-kardes').classList.toggle('hidden', !(opts && opts.kardes));
+    if (fr) fr.classList.toggle('dort', !!(opts && opts.fight && opts.sokak && opts.kardes && dv));
     if (db) {
       db.classList.toggle('hidden', !dv);
       db.textContent = '🎒 Dolabım ';
@@ -790,7 +796,9 @@
     var pb = $('btn-punch');
     if (pb) pb.classList.toggle('hidden', !(showMove && fighting));
     var kb = $('btn-kick');
-    if (kb) kb.classList.toggle('hidden', !(showMove && fighting && tekmeli));
+    if (kb) kb.classList.toggle('hidden', !(showMove && fighting && (tekmeli || kardesMod)));
+    var dn = $('btn-down');
+    if (dn) dn.classList.toggle('hidden', !(showMove && fighting && kardesMod));
     // Duraklat butonu oyun sırasında her zaman görünür.
     var p = $('btn-pause');
     if (p) p.classList.toggle('hidden', !playing);
@@ -801,10 +809,17 @@
     applyTouchVisibility();
   }
 
-  // tekme: Sokak Kahramanı (yumruk ve tekme ayrı düğme)
-  function setFightMode(on, tekme) {
+  // mod: true ya da 'sokak' = Sokak Kahramanı (yumruk ve tekme ayrı düğme); 'kardes' = Kayıp Kardeş (🦶 düğmesi ✨ büyü, ⬇ düğmesi);
+  // başka değer = Kelime Canavarı (yalnız 👊). Kapanınca 🦶 düğmesi eski haline döner.
+  function setFightMode(on, mod) {
     fighting = !!on;
-    tekmeli = !!on && !!tekme;
+    kardesMod = !!on && mod === 'kardes';
+    tekmeli = !!on && (mod === true || mod === 'sokak');
+    var kb = $('btn-kick');
+    if (kb) {
+      kb.textContent = kardesMod ? '✨' : '🦶';
+      kb.setAttribute('aria-label', kardesMod ? 'Büyü' : 'Tekme');
+    }
     applyTouchVisibility();
   }
 
@@ -940,13 +955,19 @@
   }
 
   // ---------- Kelime Canavarı: seviye seçimi ----------
-  // levels: [{ title, titleEn, color, goal, stars, locked }]
-  function showFightSelect(levels) {
+  // levels: [{ title, titleEn, color, goal, stars, locked, alt? }]; alt varsa kart altında "titleEn · goal cümle" yerine yazılır
+  // opts: { baslik, aciklama, kardes } (Kayıp Kardeş); yoksa Kelime Canavarı başlığı
+  var FIGHTSEL_BASLIK = '👊 Kelime Canavarı', FIGHTSEL_ACIKLAMA = 'Bir seviyeyi geçince sonraki açılır. Her seviyede 2 cümle daha kurarsın!';
+  function showFightSelect(levels, opts) {
+    opts = opts || {};
     setPlaying(false);
     showHUD(false);
     var grid = $('fightsel-grid'), total = 0;
+    if ($('fightsel-title')) $('fightsel-title').textContent = opts.baslik || FIGHTSEL_BASLIK;
+    if ($('fightsel-howto')) $('fightsel-howto').textContent = opts.aciklama || FIGHTSEL_ACIKLAMA;
     if (grid) {
       grid.innerHTML = '';
+      grid.classList.toggle('kardes', !!opts.kardes);
       (levels || []).forEach(function (u, i) {
         total += u.stars || 0;
         var card = el('button', 'level-card' + (u.locked ? ' locked' : ''));
@@ -957,10 +978,11 @@
           card.disabled = true;
           card.setAttribute('aria-disabled', 'true');
         }
-        card.setAttribute('aria-label', 'Seviye ' + (i + 1) + ': ' + (u.title || '') + ', ' + u.goal + ' cümle' + (u.locked ? ' (kilitli)' : ', ' + (u.stars || 0) + ' yıldız'));
+        var alt = u.alt || ((u.titleEn || '') + ' · ' + u.goal + ' cümle');
+        card.setAttribute('aria-label', (opts.kardes ? 'Bölüm ' : 'Seviye ') + (i + 1) + ': ' + (u.title || '') + ', ' + (u.alt || u.goal + ' cümle') + (u.locked ? ' (kilitli)' : ', ' + (u.stars || 0) + ' yıldız'));
         card.appendChild(el('span', 'lc-num', i + 1));
         card.appendChild(el('span', 'lc-name', u.title || ''));
-        card.appendChild(el('span', 'lc-en', (u.titleEn || '') + ' · ' + u.goal + ' cümle'));
+        card.appendChild(el('span', 'lc-en', alt));
         if (u.locked) {
           card.appendChild(el('span', 'lc-lock', '🔒'));
         } else {
@@ -976,14 +998,18 @@
     showScreen('fightsel');
   }
 
-  // Dövüşten önce oyunu anlatan kart. d: { level, goal, lives, color }; Sokak Kahramanı: { sokak: true, lives, color }
+  // Dövüşten önce oyunu anlatan kart. d: { level, goal, lives, color }; Sokak Kahramanı: { sokak: true, lives, color };
+  // Kayıp Kardeş: { kardes: true, bolum (1-6), ad, color }
   function showFightIntro(d) {
     setPlaying(false);
-    $('rules-fight').classList.toggle('hidden', !!d.sokak);
-    $('rules-sokak').classList.toggle('hidden', !d.sokak);
+    var kd = !!d.kardes, sk = !kd && !!d.sokak;
+    $('rules-fight').classList.toggle('hidden', kd || sk);
+    $('rules-sokak').classList.toggle('hidden', !sk);
+    if ($('rules-kardes')) $('rules-kardes').classList.toggle('hidden', !kd);
     var can = d.lives === Infinity ? 'sınırsız canın' : d.lives + ' canın';
     $('sokak-lives').textContent = can;
-    $('fightintro-title').textContent = d.sokak ? '🥋 Sokak Kahramanı' : '👊 Seviye ' + d.level;
+    $('fightintro-title').textContent = kd ? '🏰 Kayıp Kardeş · ' + d.bolum + '. bölüm' + (d.ad ? ' · ' + d.ad : '')
+      : sk ? '🥋 Sokak Kahramanı' : '👊 Seviye ' + d.level;
     $('fightintro-goal').textContent = d.goal + ' cümle kur';
     $('fightintro-lives').textContent = can;
     var panel = document.querySelector('#screen-fightintro .panel');
@@ -1393,19 +1419,21 @@
   }
 
   // ---------- Oyun bitti ----------
-  // d: { reason: "lives" | "time" | "fight" | "sokak", color, devam?: "2. aşamadan" }
+  // d: { reason: "lives" | "time" | "fight" | "sokak" | "kardes", color, devam?: "2. aşamadan", kisim? (sokak), kontrol? (kardes: fenerden sürer) }
   function showGameOver(d) {
     d = d || {};
     setPlaying(false);
     showHUD(false);
     var title = $('over-title');
     var text = $('over-text');
-    if (title) title.textContent = d.reason === 'time' ? 'Süre doldu! ⏰' : d.reason === 'fight' ? 'Kelime Canavarı kazandı! 👾' : d.reason === 'sokak' ? 'Az kaldı kahraman! 🥋' : 'Az kaldı! 💪';
+    if (title) title.textContent = d.reason === 'time' ? 'Süre doldu! ⏰' : d.reason === 'fight' ? 'Kelime Canavarı kazandı! 👾' : d.reason === 'sokak' ? 'Az kaldı kahraman! 🥋' : d.reason === 'kardes' ? 'Az kaldı kahraman! 🏰' : 'Az kaldı! 💪';
     if (text) {
       text.textContent = d.reason === 'fight'
         ? 'Bu sefer canavar kazandı ama sen çok yaklaştın! Kırmızı kelimelerden kaç, yeşil kelimeleri doğru sırayla topla ve tekrar dene.'
         : d.reason === 'sokak'
         ? 'İngilizce cümleyi dinle, dikkatle bak ve tekrar dene. ' + (d.kisim ? '"' + d.kisim + '" kısmından devam edeceksin. ' : '') + 'Başarabilirsin!'
+        : d.reason === 'kardes'
+        ? 'Düşmanın arkasından sessizce yaklaş, iksirlerini unutma. ' + (d.kontrol ? 'Tekrar Dene: son fenerden devam edersin.' : 'Tekrar Dene: bölüm başından başlarsın.') + ' Eşyaların seninle!'
         : d.reason === 'time'
         ? 'Sorun değil! Kelimeleri artık daha iyi tanıyorsun. Bir daha denersen daha hızlı olacaksın.'
         : 'Hata yapmak öğrenmenin bir parçası. Doğru cevapları gördün, şimdi tekrar dene. Başarabilirsin!';

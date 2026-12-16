@@ -80,3 +80,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0060](0060-ogretmen-girisi.md) | 2026-12-14 | Bütün sınıflarda "Öğretmen" adıyla şifreli giriş: sınırsız can, her şey açık; Müzeyyen Hoca girişi silindi | Tamamlandı |
 | [0061](0061-sokak-dovus-hareketleri.md) | 2026-12-15 | Sokak Kahramanı: yumruk ve tekme serileri, havaya kaldırma, rakiplerin birlikte saldırması, yere düşme (`js/hareket.js`) | Tamamlandı |
 | [0062](0062-rapor-telefonda-kaymiyor.md) | 2026-12-15 | Öğrenci raporu yatay telefonda kaymıyordu: tabloya yer kalmıyordu | Tamamlandı |
+| [0063](0063-kayip-kardes.md) | 2026-12-16 | 4. sınıfta yeni oyun Kayıp Kardeş: katlı harita, merdiven, gizlilik ve arkadan vuruş, büyü halkaları, sandık ve kapı soruları, dükkân, patron, kayıt ve rapor | Tamamlandı |

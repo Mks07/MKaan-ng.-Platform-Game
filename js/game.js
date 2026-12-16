@@ -446,7 +446,7 @@
     dolapYukle();
     var note = isOgretmen ? '❤️ Sınırsız can' : '⏳ Bugün kalan: ' + fmtMinutes(timeLeftToday());
     if (hasFn(UI, 'setFightMode')) UI.setFightMode(false);
-    UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable(), sokak: fightAvailable() && !!window.Sokak, dolap: dolapSayac(), devam: devamHarita() });
+    UI.showMap(save, displayName(currentStudent), gradeData().label, note, { fight: fightAvailable(), sokak: fightAvailable() && !!window.Sokak, kardes: kardesVar(), dolap: dolapSayac(), devam: devamHarita() });
   }
 
   // ---------- Kaldığı yerden devam (4. sınıf; kayıtta `devam`) ----------
@@ -1953,7 +1953,7 @@
       inputReset();
       UI.showScreen(null);
       state = 'fight';
-      UI.setFightMode(true, arena === 'sokak');
+      UI.setFightMode(true, arena);
       UI.setPlaying(true);
       return;
     }
@@ -2295,6 +2295,7 @@
     if (!M) return;
     if (state === 'fight' || state === 'fightIntro') {
       if (arena === 'sokak') M.play(M.trackFor(3), 1.1);
+      else if (arena === 'kardes') M.play(kardesMuzik(), 1);
       else M.play(M.trackFor(fightLevel || 0), window.Fight && window.Fight.state && window.Fight.state.m.hp <= 30 ? 1.2 : 1);
     } else if (state === 'fightEnd') {
       M.play(null);
@@ -2371,7 +2372,7 @@
     if (!ctx) return;
     try {
       if (state === 'fight' || state === 'fightIntro' || state === 'fightEnd' || (state === 'paused' && pausedFrom === 'fight')) {
-        api(arena === 'sokak' ? 'Sokak' : 'Fight', 'draw', [ctx]);
+        api(arena === 'sokak' ? 'Sokak' : arena === 'kardes' ? 'Kardes' : 'Fight', 'draw', [ctx]);
         return;
       }
       if (run && run.world && (state === 'playing' || state === 'teacher' || state === 'news' || state === 'speech' || state === 'talk' || state === 'feedback' || state === 'paused' || state === 'levelEnd' || state === 'gameOver')) {
@@ -2393,10 +2394,17 @@
   // ---------- Kelime Canavarı (4. sınıf, js/fight.js) ----------
   // Seviyeler Fight.LEVELS; n. seviye ilk n ünitenin cümle ve kelimelerini kullanır. Sonuç kayitta `canavar` alanında.
   var fightLevel = null;
-  // fight durumlarını iki oyun paylaşır: 'fight' Kelime Canavarı (js/fight.js), 'sokak' Sokak Kahramanı (js/sokak.js)
+  // fight durumlarını üç oyun paylaşır: 'fight' Kelime Canavarı (js/fight.js), 'sokak' Sokak Kahramanı (js/sokak.js), 'kardes' Kayıp Kardeş (js/kardes.js)
   var arena = 'fight';
   // devam: yenilince Sokak Kahramanı ulaşılan kısımdan sürer (giden can yıldıza sayılır)
+  // Kayıp Kardeş: yenilince son fenerden (kontrol noktası) sürer; altın, iksir, halka ve öğrenilenler kontrol kaydındadır
   function arenaYeniden(devam) {
+    if (arena === 'kardes') {
+      var ks = window.Kardes && window.Kardes.state, ko = null;
+      if (devam && ks && kardesSonuc === 'lose') ko = { kontrol: ks.kontrol || null, olum: (ks.olum || 0) + 1, yanlis: ks.yanlis || 0 };
+      startKardes(kardesBolum, false, ko);
+      return;
+    }
     if (arena !== 'sokak') { startFight(fightLevel); return; }
     var f = window.Sokak.state, o = null;
     if (devam && f && f.over === 'lose') o = { kisim: f.kisim, kayip: f.kayip + f.p.maxLives - Math.max(0, f.p.lives), para: f.para, learned: f.learned };
@@ -2414,6 +2422,7 @@
     if (!fightAvailable()) return;
     if (timeLeftToday() <= 0) { timeUp(); return; }
     state = 'fightSelect';
+    secimArena = 'fight';
     run = null;
     var kayit = loadSave(), themes = window.THEMES || [];
     UI.showFightSelect(window.Fight.LEVELS.map(function (l, i) {
@@ -2480,23 +2489,118 @@
     UI.showFightIntro({ sokak: true, lives: window.Sokak.state.p.lives, color: SOKAK_RENK });
   }
 
+  // ---------- Kayıp Kardeş (4. sınıf, js/kardes.js) ----------
+  // 6 bölüm; bölüm -> yıldız kayıtta `kardes` alanında (1 tabanlı anahtar). window.Kardes yoksa düğme gizli, her şey atlanır.
+  var kardesBolum = 0;
+  var kardesSonuc = null; // son bölümün sonucu: 'win' | 'lose' (Tekrar Dene fenerden yalnız yenilince sürer)
+  var secimArena = 'fight'; // screen-fightsel hangi oyunun seçimi: 'fight' | 'kardes'
+  function kardesVar() { return fightAvailable() && !!(window.Kardes && window.Kardes.BOLUMLER && window.Kardes.BOLUMLER.length); }
+  function kardesRenk(i) { var b = kardesVar() && window.Kardes.BOLUMLER[i]; return (b && b.renk) || '#7E57C2'; }
+  function kardesMuzik() {
+    var M = window.Music, h = (window.KARDES_HARITA || [])[kardesBolum], ad = h && h.muzik;
+    return ad && M && (typeof M.has !== 'function' || M.has(ad)) ? ad : M ? M.trackFor(kardesBolum || 0) : null;
+  }
+  // 1. bölüm açık; n. bölüm önceki geçildiyse; Öğretmen'de hepsi açık
+  function kardesAcik(i, kayit) {
+    if (!kardesVar() || !window.Kardes.BOLUMLER[i]) return false;
+    return i === 0 || isOgretmen || ((kayit || loadSave()).kardes || {})[String(i)] > 0;
+  }
+  function openKardesSelect() {
+    if (!kardesVar()) { showMap(); return; }
+    if (timeLeftToday() <= 0) { timeUp(); return; }
+    state = 'fightSelect';
+    secimArena = 'kardes';
+    run = null;
+    var kayit = loadSave();
+    UI.showFightSelect(window.Kardes.BOLUMLER.map(function (b, i) {
+      var n = b.uniteSayisi || 0;
+      return { title: b.ad, titleEn: b.en, color: b.renk, goal: 0, alt: (b.en || '') + (n ? ' · ' + n + ' ünite' : ''),
+               stars: (kayit.kardes || {})[String(i + 1)] || 0, locked: !kardesAcik(i, kayit) };
+    }), { baslik: '🏰 Kayıp Kardeş', aciklama: 'Bir bölümü geçince sonraki açılır. Kardeşin Minik\'i Sus Kralı\'ndan kurtar!', kardes: true });
+  }
+  // intro: önce anlatım kartı; devam: { kontrol, olum, yanlis } (yenilince son fenerden)
+  function startKardes(i, intro, devam) {
+    i = i || 0;
+    if (!kardesVar() || !kardesAcik(i)) { showMap(); return; }
+    if (timeLeftToday() <= 0) { timeUp(); return; }
+    arena = 'kardes';
+    kardesBolum = i;
+    kardesSonuc = null;
+    run = null;
+    var o = { bolum: i, lives: isOgretmen ? Infinity : 100, name: displayName(currentStudent) };
+    for (var k in devam || {}) o[k] = devam[k];
+    window.Kardes.start(o);
+    inputReset();
+    UI.showScreen(null);
+    UI.showHUD(false);
+    if (!intro || !hasFn(UI, 'showFightIntro')) { beginFight(); return; }
+    state = 'fightIntro';
+    introTime = 0;
+    var b = window.Kardes.BOLUMLER[i] || {};
+    UI.showFightIntro({ kardes: true, bolum: i + 1, ad: b.ad, color: kardesRenk(i) });
+  }
+  function kardesYildiz(f) {
+    var olum = isOgretmen ? 0 : (f.olum || 0), yanlis = f.yanlis || 0;
+    return olum === 0 && yanlis <= 2 ? 3 : olum <= 1 && yanlis <= 6 ? 2 : 1;
+  }
+  function endKardes(result) {
+    var f = window.Kardes.state || {}, i = kardesBolum, renk = kardesRenk(i);
+    kardesSonuc = result === 'win' ? 'win' : 'lose';
+    state = 'fightEnd';
+    inputReset();
+    UI.setFightMode(false);
+    flushPlayTime();
+    if (result !== 'win') { syncNow(); UI.showGameOver({ reason: 'kardes', color: renk, kontrol: !!(f.kontrol && f.kontrol.fener >= 0) }); return; }
+    var stars = kardesYildiz(f), learned = (f.learned || []).slice();
+    if (hasFn(window.SaveData, 'setKardes')) window.SaveData.setKardes(i + 1, stars);
+    syncNow();
+    for (var si = 0; si < stars; si++) S('star', si);
+    var son = i >= window.Kardes.BOLUMLER.length - 1;
+    UI.showLevelEnd({
+      title: f.kurtarildi ? 'Minik\'i kurtardın! 🎉' : i + 1 + '. bölüm geçildi! 🏰',
+      stars: stars,
+      score: (f.altin || 0) * 5 + learned.length * 50,
+      words: learned,
+      hasNext: !son && kardesAcik(i + 1),
+      color: renk
+    });
+  }
+  // Kardes.update'e giden girdi (kickPressed = büyü)
+  function kardesGirdi(I) {
+    return { left: !!I.left, right: !!I.right, jump: !!I.jump, jumpPressed: !!I.jumpPressed, down: !!I.down, downPressed: !!I.downPressed,
+             punchPressed: !!I.punchPressed, kickPressed: !!I.kickPressed, hpPressed: !!I.hpPressed, mpPressed: !!I.mpPressed, ringPressed: !!I.ringPressed };
+  }
+  // Canvas'a dokunma: Kayıp Kardeş'te soru kartı, HUD şişesi ve halkası
+  function tapKardes(x, y) {
+    if (state !== 'fight' || arena !== 'kardes' || !window.Kardes || !hasFn(window.Kardes, 'tap')) return;
+    var p = hasFn(window.Engine, 'toLogical') ? window.Engine.toLogical(x, y) : null;
+    if (p) window.Kardes.tap(p.x, p.y);
+  }
+
   var introTime = 0;
   function beginFight() {
     inputReset();
     UI.showScreen(null);
     state = 'fight';
-    UI.setFightMode(true, arena === 'sokak');
+    UI.setFightMode(true, arena);
     UI.setPlaying(true);
   }
 
   var FIGHT_SOUNDS = { hit: 'stomp', smash: 'brick', thud: 'land', hurt: 'hurt', wrong: 'wrong', early: 'wrong', kick: 'stomp', right: 'correct', down: 'brick', coin: 'collect', heart: 'grow', throw: 'shoot', windup: 'tick', jump: 'jump', land: 'land' };
+  // Kayıp Kardeş olayı -> ses (say, gate, win, lose ortak dalda)
+  var KARDES_SOUNDS = { jump: 'jump', land: 'land', punch: 'stomp', hit: 'stomp', backhit: 'brick', hurt: 'hurt', coin: 'collect', chest: 'correct', key: 'grow', buy: 'collect',
+                        right: 'correct', wrong: 'wrong', spell: 'shoot', hide: 'tick', fire: 'hurt', checkpoint: 'collect', down: 'brick', click: 'click' };
   function updateFight(dt) {
     if (inputFlag('pausePressed')) { pause(); return; }
     var I = window.Input || {};
-    var A = arena === 'sokak' ? window.Sokak : window.Fight;
-    var r = A.update(dt, { left: !!I.left, right: !!I.right, jump: !!I.jump, jumpPressed: !!I.jumpPressed, punchPressed: !!I.punchPressed, kickPressed: !!I.kickPressed });
+    var kd = arena === 'kardes';
+    if (kd && !window.Kardes) { showMap(); return; }
+    var A = kd ? window.Kardes : arena === 'sokak' ? window.Sokak : window.Fight;
+    var r = A.update(dt, kd ? kardesGirdi(I) : { left: !!I.left, right: !!I.right, jump: !!I.jump, jumpPressed: !!I.jumpPressed, punchPressed: !!I.punchPressed, kickPressed: !!I.kickPressed });
     A.takeEvents().forEach(function (e) {
-      if (FIGHT_SOUNDS[e.type]) S(FIGHT_SOUNDS[e.type]);
+      if (kd && KARDES_SOUNDS[e.type]) S(KARDES_SOUNDS[e.type]);
+      else if (kd && e.type === 'ogren') return; // öğrenilen kelime Kardes.state.learned içindedir
+      else if (FIGHT_SOUNDS[e.type]) S(FIGHT_SOUNDS[e.type]);
       else if (e.type === 'kisim') { if (hasFn(window.SaveData, 'setSokak')) window.SaveData.setSokak(e.data, 0); S('gate'); }
       else if (e.type === 'gate') S('gate');
       else if (e.type === 'say') S('speak', e.data, 'en-US', 0.85);
@@ -2514,6 +2618,7 @@
 
   function endFight(result) {
     if (arena === 'sokak') { endSokak(result); return; }
+    if (arena === 'kardes') { endKardes(result); return; }
     var f = window.Fight.state, theme = (window.THEMES || [])[fightLevel] || {};
     state = 'fightEnd';
     inputReset();
@@ -2728,12 +2833,16 @@
     onDolapClose: function () { closeDolap(); },
     onDolapSec: function (id) { dolapSec(id); },
     onSokakOpen: function () { startSokak(true); },
+    onKardesOpen: function () { openKardesSelect(); },
     onFightOpen: function () { openFightSelect(); },
     onFightBack: function () { showMap(); },
-    onFightStart: function (i) { if (state === 'fightSelect') startFight(i, true); },
+    onFightStart: function (i) {
+      if (state !== 'fightSelect') return;
+      if (secimArena === 'kardes') startKardes(i, true); else startFight(i, true);
+    },
     onFightIntroClose: function () { if (state === 'fightIntro') beginFight(); },
     onNext: function () {
-      if (state === 'fightEnd') { startFight(fightLevel + 1); return; }
+      if (state === 'fightEnd') { if (arena === 'kardes') startKardes(kardesBolum + 1, true); else startFight(fightLevel + 1); return; }
       if (!run) return;
       var n = run.index + 1;
       if (isOpen((window.LEVELS || [])[n])) openDevam(n); else showMap();
@@ -2780,7 +2889,7 @@
     var canvas = document.getElementById('game');
     if (!canvas) err('#game canvas elemanı bulunamadı (index.html).');
     api('Engine', 'init', [canvas]);
-    if (canvas) canvas.addEventListener('pointerdown', function (e) { tapTeacher(e.clientX, e.clientY); });
+    if (canvas) canvas.addEventListener('pointerdown', function (e) { tapTeacher(e.clientX, e.clientY); tapKardes(e.clientX, e.clientY); });
 
     save = loadSave();
     S('setEnabled', save.sound !== false);
@@ -2816,7 +2925,7 @@
     closeNews: closeNews,
     closeFeedback: closeFeedback,
     removeOldNumbers: removeOldNumbers,
-    _test: { setupPhase: setupPhase, handleBubble: handleBubble, dogruBalon: dogruBalon, soruKey: soruKey, winLevel: winLevel,startFight: startFight, endFight: endFight, startSokak: startSokak, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, enterStudent: enterStudent, enterOgretmen: enterOgretmen, logout: logout, showMap: showMap, syncNow: syncNow, openDolap: openDolap, closeDolap: closeDolap, dolapSec: dolapSec, timeLeftToday: timeLeftToday, today: today },
+    _test: { setupPhase: setupPhase, handleBubble: handleBubble, dogruBalon: dogruBalon, soruKey: soruKey, winLevel: winLevel,startFight: startFight, endFight: endFight, startSokak: startSokak, startKardes: startKardes, openKardesSelect: openKardesSelect, endKardes: endKardes, openFightSelect: openFightSelect, openFlag: openFlag, findAvatar: findAvatar, showReport: showReport, enterStudent: enterStudent, enterOgretmen: enterOgretmen, logout: logout, showMap: showMap, syncNow: syncNow, openDolap: openDolap, closeDolap: closeDolap, dolapSec: dolapSec, timeLeftToday: timeLeftToday, today: today },
     get state() { return state; },
     get run() { return run; }   // test/hata ayıklama için salt okunur
   };

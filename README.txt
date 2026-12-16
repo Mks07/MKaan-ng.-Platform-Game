@@ -152,6 +152,23 @@ Sokak Kahramanı (yalnız 4. sınıf):
   koşarken başka hareketler çıkar. Rakipler de seri vurur; tekme kahramanı yere düşürür, sonra kalkar.
 - Raporda "Sokak Kahramanı" sütunu biten yeri (ör. 3/4) ve bölüm bitince yıldızı gösterir.
 
+Kayıp Kardeş (yalnız 4. sınıf):
+- Haritadaki "🏰 Kayıp Kardeş" butonuyla açılır. 6 bölüm vardır (Yeşil Tepeler, Kütük Kale,
+  Buz Mağaraları); her bölüm 1-2 ünitenin kelime ve cümlelerini sorar. Bir bölümü geçen sonrakini
+  açar ("Öğretmen" adıyla girince hepsi açıktır). Hikâye: Sus Kralı kardeş Minik'i kaçırmıştır;
+  6. bölümde öğrenci onu kurtarır. Bölümden önce kuralları anlatan bir kart çıkar.
+- Çok katlı bir haritada merdivenlerle (▲ / ⬇) dolaşılır. Sandıklar İngilizce soruyla açılır
+  (Türkçesinden İngilizcesini bul, resme bak, dinle ve bul); yanlışta sandık kapalı kalır, yeni soru gelir.
+  Göz mağarasında boşluk doldurma, çıkış kapısında harfleri doğru sıraya dizme sorusu vardır.
+- Düşmana arkasından sessizce yaklaşılırsa vuruş 3 kat güçlüdür; görünen öğrenci mağaraya saklanabilir.
+  Altınla, anahtarla açılan dükkândan iksir ve büyü yüzüğü alınır. Dükkândaki ürün adı ve fiyatı İngilizcedir.
+- 2., 4. ve 6. bölümde patron vardır: kalkanını kırmak için cümlenin boşluğuna uyan kelime küresine vurulur.
+- Klavye: oklar / A D yürü, Boşluk / W zıpla, S / ↓ aşağı ve gir, F yumruk, K büyü, Q / E iksir, R yüzük değiştir.
+- Can biterse "Tekrar Dene" son geçilen fenerden sürer; topladıkları kalır.
+- Yıldız: hiç yenilmeden ve en çok 2 yanlışla 3, en çok 1 yenilgi ve 6 yanlışla 2, yoksa 1.
+- Raporda "Kayıp Kardeş" sütunu yıldız alınan bölüm sayısını ve toplam yıldızı gösterir (ör. 🏰 2/6 · ★ 5);
+  CSV'de "Kayıp Kardeş (bölüm)" ve "Kayıp Kardeş (yıldız)" sütunları vardır. Oynanan süre günlük 1,5 saate sayılır.
+
 Dolabım (yalnız 4. sınıf; 5. sınıfta yoktur):
 - Bölüm haritasındaki "🎒 Dolabım" butonuyla açılır. Öğrenci topladığı yıldızlarla
   açılan kıyafetleri ve evcil hayvanları karakterine takar. Düğmedeki "5/14",

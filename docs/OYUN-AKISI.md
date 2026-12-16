@@ -5,7 +5,9 @@ Kural kodu `js/game.js`, gösterim `js/ui.js`. Fizik ve harita: `docs/HARITA-VE-
 ## Durumlar
 
 `boot`, `menu`, `login`, `report`, `map`, `settings`, `playing`, `paused`, `teacher`, `news`, `speech`, `talk`, `feedback`, `levelEnd`, `gameOver`;
-Yarım kalan bölüm sorusu (4. sınıf): `devamSor`; Dolabım (4. sınıf): `dolap`; Kelime Canavarı (4. sınıf): `fightSelect`, `fightIntro`, `fight`, `fightEnd` (`docs/KELIME-CANAVARI.md`). Duraklatınca `pausedFrom` nereye dönüleceğini tutar.
+Yarım kalan bölüm sorusu (4. sınıf): `devamSor`; Dolabım (4. sınıf): `dolap`; Kelime Canavarı (4. sınıf): `fightSelect`, `fightIntro`, `fight`, `fightEnd` (`docs/KELIME-CANAVARI.md`).
+Bu dört durumu üç oyun paylaşır; hangisi oynandığını `arena` tutar: 'fight' Kelime Canavarı, 'sokak' Sokak Kahramanı (`docs/SOKAK-KAHRAMANI.md`),
+'kardes' Kayıp Kardeş (`docs/KAYIP-KARDES.md`). Seçim ekranı (`fightSelect`) Kelime Canavarı ile Kayıp Kardeş'in ortağıdır (`secimArena`). Duraklatınca `pausedFrom` nereye dönüleceğini tutar.
 Okula giriş ayrı durum değildir: `playing` sürerken `world.entering` doludur.
 
 ```
@@ -35,7 +37,8 @@ playing -> levelEnd | gameOver -> tekrar / sonraki / map
   Kayıtta zaten ilerde olan öğrencide (`unlocked > after`) zor bölüm açıktır ve açık bölümleri kapanmaz.
   Alanlar (`id` 21-25, `label` "Z1".."Z5", `after`, `unlockTo`) ve zorluk: `docs/HARITA-VE-FIZIK.md`.
 - Harita kartında zor bölümün numarası yerine ⭐ rozet ve altın çerçeve vardır (`.level-card.hard`).
-- 4. sınıfta bölüm kartlarının üstünde "👊 Kelime Canavarı", "🥋 Sokak Kahramanı" (`docs/SOKAK-KAHRAMANI.md`) ve "🎒 Dolabım 5/14" düğmeleri vardır (`#map-fight-row`);
+- 4. sınıfta bölüm kartlarının üstünde "👊 Kelime Canavarı", "🥋 Sokak Kahramanı" (`docs/SOKAK-KAHRAMANI.md`), "🏰 Kayıp Kardeş"
+  (`docs/KAYIP-KARDES.md`) ve "🎒 Dolabım 5/14" düğmeleri vardır (`#map-fight-row`; dördü birden varken `.dort`);
   her biri ayrı gizlenebilir. Dolap: `docs/KIYAFET-VE-HAYVAN.md`, "Dolap ekranı".
 - Bölüm sonundaki "Sonraki" haritadaki sıradaki bölümü açar (`levels[run.index + 1]`); kilitliyse düğme gizlenir (`hasNext`),
   `onNext` de kilidi yeniden denetler ve kilitliyse haritaya döner.
@@ -249,12 +252,15 @@ sahne bitince ve `startLevel`'da geri açılır.
 | Zıpla (uzun basınca yüksek) | Boşluk, yukarı ok, W | `btn-jump` |
 | Duraklat | P, Esc (devam için de; dolabı da kapatır) | `btn-pause` |
 
+Dövüş oyunlarında ayrıca yumruk (F, X, J; `btn-punch`) ve tekme / büyü (K, C; `btn-kick`); yalnız Kayıp Kardeş'te aşağı / gir (↓, S; `btn-down`),
+iksirler (Q / 1, E / 2) ve halka değiştirme (R / 3). Tablo: `docs/KAYIP-KARDES.md`, "Kontroller"; imzalar `CONTRACT.md` (`Input`).
+
 - Form alanında ve Ctrl/Alt/Meta ile basışlar yok sayılır. Çoklu dokunma ve butondan butona kaydırma desteklenir.
 - `btn-pause` dokunmatik butonlar kapalıyken de görünür. Tercih anahtarı: `kelimeKosusu.touchButtons`.
 - Pencere odağı gidince ya da sekme gizlenince `Input.reset`; sekme gizlenirse oyun duraklar.
 - Takılı parmak (iOS Safari pointerup göndermeyebilir): ekranda başka parmak yokken (`isPrimary`) gelen dokunuş ve
-  parmaksız `touchend` eski dokunma kayıtlarını siler (`dropStale`). `btn-jump` / `btn-punch` / `btn-kick` her `pointerdown`'da
-  `jumpPressed` / `punchPressed` / `kickPressed` verir; birleşik durum takılı kalsa bile zıplama ölmez.
+  parmaksız `touchend` eski dokunma kayıtlarını siler (`dropStale`). `btn-jump` / `btn-punch` / `btn-kick` / `btn-down` her `pointerdown`'da
+  `jumpPressed` / `punchPressed` / `kickPressed` / `downPressed` verir; birleşik durum takılı kalsa bile zıplama ölmez.
 
 ## Ses
 

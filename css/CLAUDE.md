@@ -7,7 +7,7 @@ Tek dosya: `style.css`. Dış yazı tipi ve kaynak yok. Ekranların ne zaman aç
 | Öğe | Değer |
 |---|---|
 | `#hud` | 10 |
-| `#touch-controls` | 20 |
+| `#touch-controls` (içinde `#btn-down` de) | 20 |
 | `#btn-pause` | 25 |
 | `.screen` | 30 |
 
@@ -55,12 +55,20 @@ Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`
 - Dolap (`.panel-dolap`, dosya sonunda) dikey flex'tir: başlık ve önizleme durur, yalnız `.dolap-liste` kayar. Aşağıda eşya kaldıkça
   `.dolap-govde.devam` (solan kenar ve ▼; `dolapDevam`). Kart durumu sınıfla değil `aria-pressed` / `aria-disabled` ile boyanır.
   Tek eşyalı yuva (`.dolap-yuva.tek`) bir sütun kaplar, yan yana dizilir; `w-700`'de 4 yerine 3 sütun.
-- Seviye seçimi (`#fightsel-grid`) her boyutta 5 sütundur. Dövüş anlatımı (`#screen-fightintro`) `.panel-news` ve `.news-list` kullanır;
+- Seviye seçimi (`#fightsel-grid`) her boyutta 5 sütundur (Kayıp Kardeş'te 3; aşağıda). Dövüş anlatımı (`#screen-fightintro`) `.panel-news` ve `.news-list` kullanır;
   dikey flex: yalnız `.fight-rules` kayar, "Başla" hep görünür (640x320'de bak).
 - Rapor (`.panel-report`) dikey flex'tir. `h-520`'de (yatay telefon) düğmeler sıkışır, `.report-wrap` en çok 62 vh boyda kendi içinde kayar,
   sığmayan panel kayar. Rapora yeni satır ya da düğme eklersen 740x360 ve 640x320'de öğrenci satırlarının göründüğüne bak (`shot-1-report-cok`).
-- `#btn-kick` (🦶) yalnız Sokak Kahramanı'nda görünür (`UI.setFightMode(true, true)`), yumruğun solundadır. Konumu zıplama ve yumruk
+- `#btn-kick` (🦶) Sokak Kahramanı'nda (`UI.setFightMode(true, true)`) ve ✨ olarak Kayıp Kardeş'te görünür, yumruğun solundadır. Konumu zıplama ve yumruk
   düğmelerinin boyuyla hesaplanır: `.touch-btn` ya da `#btn-jump` boyunu değiştirirsen `#btn-kick`'in `right` değerini de değiştir.
+- `#btn-down` (⬇) yalnız Kayıp Kardeş'te görünür (`UI.setFightMode(true, 'kardes')`), sol kümede ▶'nin sağındadır. `left` değeri `.touch-btn`
+  boyundan (`clamp(84px, calc(11 * var(--vw)), 140px)`) ve `#btn-right` konumundan hesaplanır: bunları değiştirirsen `#btn-down`'u da değiştir.
+  `html.w-600 #btn-down` dar ekranda (≤ 600 px) altı düğme yan yana sığmadığı için ▶'nin üstüne çıkar. 568 genişlikte oyun alanına taşar (bilinen eksik).
+  Kayıp Kardeş'te `#btn-kick` ✨ (büyü) gösterir; konumu Sokak'takiyle aynıdır. Kahramanın düğmelerin altında kalmaması canvas'ın dikey kamerasıyla çözülür
+  (`docs/KAYIP-KARDES.md`), CSS'le değil.
+- Seviye seçimi Kayıp Kardeş'te `#fightsel-grid.kardes` alır: 6 kart, 3 sütun (`UI.showFightSelect` `opts.kardes`).
+- Haritadaki dövüş satırında dört düğme birden varken `.map-fight-row.dort` (`UI.showMap`): aralık ve yazı küçülür; 640x320'de Dolabım ikinci satıra iner.
+  `h-520` için ayrı `.dort` kuralı vardır.
 - Yeni kayan alan `html.rotated ... { touch-action: pan-x pan-y }` listesine de eklenir; yoksa dik telefonda kaymaz.
 - Sayfa genelinde metin seçimi ve `touch-action` kapalıdır; `.screen` kaydırma için `touch-action: pan-y` verir.
 

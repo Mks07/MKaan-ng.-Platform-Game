@@ -1511,6 +1511,300 @@
     finally { eski(); I.left = I.right = false; t.logout(); SaveData.removeUser(AD, 4); }
   }
 
+  // Kayıp Kardeş (js/kardes.js): harita, giriş, fizik, gizlilik, dövüş, büyü, iksir, kartlar, patron, kurtarma, kayıt, öğretmen
+  function kardesTests() {
+    var o = {}, I = window.Input, t = Game._test, AD = 'DENEME KARDES', $ = function (id) { return document.getElementById(id); }, eski = tohumla(11), KS = window.KardesSoru, rndEski = KS && KS.rnd, srvP = Promise.resolve();
+    function S() { return Kardes.state; }
+    function L(ad, a) { log('kardes ' + ad + ': ' + a.join(' ')); }
+    function gor(id) { return !$(id).classList.contains('hidden'); }
+    function git(c, r) { Kardes._git(c, r); }
+    function bos() { I.left = I.right = I.jump = I.down = false; }
+    function yumruk() { S().comboT = 0; S().p.punchCd = 0; I.punchPressed = true; step(1); step(22); }
+    function buyu() { I.kickPressed = true; step(1); }
+    function kartGirdi(hedef) { // açık seçim / rehber kartında ▶ ile hedefe gel, 👊 ile seç
+      for (var n = 0; n < 12 && KS.Kart.durum().sec !== hedef; n++) { I.right = true; step(1); I.right = false; step(1); }
+      I.punchPressed = true; step(1);
+    }
+    function harfDiz() { // harf kartı: doğru harfleri gerçek girdiyle sırayla seç
+      for (var n = 0; n < 40 && Kardes._kart() && Kardes._kart().tur === 'harf' && !KS.Kart.durum().bitti; n++) {
+        var st = KS.Kart.durum(), d = Kardes._kart().d, ist = st.hedef.charAt(st.girilen.length), j = -1;
+        for (var i = 0; i < d.harfler.length; i++) if (!st.kul[i] && d.harfler[i] === ist) { j = i; break; }
+        kartGirdi(j);
+      }
+    }
+    function yeni(b) { t.startKardes(b || 0, false); Kardes._calm(); S().dusman = []; S().p.invuln = 0; step(1); }
+    try {
+      if (KS) KS.rnd = function () { return Math.random(); };
+      // 1) Haritalar: KardesHarita.dogrula ve oyunun kurduğu dünya
+      (window.KARDES_HARITA || []).forEach(function (h, i) {
+        var d = KardesHarita.dogrula(i), y = d.sayac, w = Kardes.start({ bolum: i });
+        var uyum = w.sandiklar.length === y.K && w.gen === d.genislik && w.fenerler.length === y.c && (!h.patron || !!w.patron) && (i === 5) === !!w.kafes;
+        log('kardes harita B' + (i + 1) + ': ' + (d.ok ? 'ok' : 'HATA ' + d.hata.join('; ')) + ' genislik=' + d.genislik + ' sandik=' + y.K + ' anahtar=' + y.anahtar + ' dukkan=' + y.S +
+          ' gizlen=' + y.M + ' goz=' + y.E + ' ates=' + y.f + ' dusman=' + y.dusman + ' fener=' + y.c + ' rehber=' + y.rehber + ' ulasilan=' + d.ulasilan + '/' + d.toplam +
+          ' patron=' + (h.patron ? h.patron.tip : 'yok') + ' kafes=' + y.Q + ' oyun=' + (uyum ? 'ok' : 'HATA'));
+      });
+      // 2) Giriş: 5. sınıfta düğme yok; seçim, kilit, anlatım, başlangıç
+      SaveData.removeUser(AD, 4);
+      t.enterStudent('DENEME BES', 5);
+      var bes = !gor('map-kardes'), a = [];
+      t.logout(); t.enterStudent(AD, 4);
+      $('map-kardes').click();
+      var kartlar = [].slice.call(document.querySelectorAll('#fightsel-grid .level-card'));
+      a.push('5. sinif gizli=' + bes + ' secim=' + Game.state + '/' + kartlar.length + ' kartlar kilit=' + kartlar.map(function (c) { return c.disabled; }).join(','));
+      kartlar[0].click();
+      a.push('anlatim=' + Game.state + '/' + gor('rules-kardes'));
+      $('fightintro-start').click();
+      a.push('basla=' + Game.state + '/' + S().p.hp + '/' + S().p.mp + ' asagi butonu=' + gor('btn-down') + ' buyu=' + $('btn-kick').textContent + ' halka=' + S().halka.dalga + '/' + S().etkin);
+      L('giris', a);
+      // 3) Fizik: zıplama kata yetmez, merdiven, tepe, delik
+      yeni(); a = [];
+      git(20, 8); var y0 = S().p.y, enUst = y0; I.jumpPressed = true; I.jump = true;
+      for (var n = 0; n < 50; n++) { step(1); enUst = Math.min(enUst, S().p.y); }
+      bos(); step(10);
+      a.push('zipla<kat=' + (y0 - enUst < 3 * Kardes.SABIT.T && S().p.y === y0));
+      git(6, 8); I.jumpPressed = true; I.jump = true; step(1);
+      var tutundu = S().p.merdiven;
+      for (n = 0; n < 120 && S().p.merdiven; n++) step(1);
+      bos(); var ust = S().p.y; step(30);
+      a.push('merdiven yukari=' + (tutundu && ust < y0) + ' tepe=' + (S().p.y === ust && S().p.onGround));
+      I.down = true; I.downPressed = true; step(1);
+      for (n = 0; n < 120 && S().p.merdiven; n++) step(1);
+      bos(); step(5);
+      a.push('asagi=' + (S().p.y === y0));
+      var G = S().grid, delik = -1;
+      for (var c = 10; c < S().gen && delik < 0; c++) if (G[6][c] === '.' && G[6][c - 1] === '#' && G[5][c - 1] === '.' && G[5][c - 2] === '.') delik = c;
+      git(delik - 2, 5); var ustKat = S().p.y; I.right = true; step(60); bos(); step(20);
+      a.push('delik dus=' + (ustKat < y0 && S().p.y === y0));
+      L('fizik', a);
+      // 4) Gizlilik
+      yeni(); a = [];
+      var uy = Kardes._dusmanKur('asker', 20, 8, 'uyku');
+      git(17, 8); I.right = true; step(70); bos();
+      a.push('uyuyan uyanmaz=' + (uy.durum === 'uyku' && S().p.x > uy.x));
+      S().dusman = [];
+      git(22, 8); var dv = Kardes._dusmanKur('asker', 25, 8, 'devriye'); dv.face = -1; dv.uyuklaT = 99; dv.sol = dv.x - 2; dv.sag = dv.x + 2;
+      step(1); var d1 = dv.durum; step(Math.ceil(Kardes.SABIT.SUPHE * 60) + 2);
+      a.push('gorus=' + d1 + '>' + dv.durum);
+      S().dusman = [];
+      var mg = S().magaralar.filter(function (m) { return m.tip === 'M' && m.r === 8; })[0];
+      git(mg.c, mg.r); var fk = Kardes._dusmanKur('asker', mg.c + 2, 8, 'fark');
+      I.downPressed = true; step(1);
+      a.push('saklan=' + S().p.gizli + '/' + fk.durum);
+      step(Math.ceil(Kardes.SABIT.KAYIP * 60) + 5);
+      a.push('kayip>devriye=' + (fk.durum === 'devriye'));
+      S().calm = false; fk.x = S().p.x + 30; fk.face = -1; fk.durum = 'saldiri'; fk.dT = 0.01; var hp0 = S().p.hp; step(3); S().calm = true;
+      a.push('saklida hasar=' + (hp0 - S().p.hp) + ' cikis=' + (function () { I.right = true; step(2); bos(); return !S().p.gizli; })());
+      L('gizlilik', a);
+      // 5) Dövüş: önden, arkadan, uyuklayana, uyuyana
+      yeni(); a = [];
+      function vurus(durum, face) {
+        S().dusman = []; git(20, 8); S().p.face = 1;
+        var e = Kardes._dusmanKur('asker', 21, 8, durum); e.face = face; e.x = S().p.x + 40; e.uyuklaT = 99; e.sol = e.x - 1; e.sag = e.x + 1;
+        yumruk(); return e;
+      }
+      a.push('on=' + vurus('fark', -1).son + ' arka=' + vurus('devriye', 1).son + ' uyuklayan=' + vurus('uyuklama', -1).son);
+      var al0 = S().altin, ogr0 = S().learned.length, uyu = vurus('uyku', 1);
+      a.push('uyuyan=' + (uyu.olu && S().dusman.indexOf(uyu) < 0 ? 'oldu' : 'yasadi/' + uyu.hp) + ' kelime karti=' + !!S().kelimeKart + '/' + (S().learned.length - ogr0));
+      step(60);
+      a.push('altin>0=' + (S().altin > al0) + ' mp=' + S().p.mp);
+      L('dovus', a);
+      // 6) Büyü: kalkan, dalga (iki düşman), ateş, MP yetmez, hayalet
+      yeni(); a = [];
+      var P = S().p; S().halka = { kalkan: true, dalga: true, ates: true };
+      git(20, 8); P.face = 1; S().etkin = 'kalkan'; P.mp = 50; buyu();
+      var kl = P.kalkanT > 0, mpK = P.mp; S().calm = false; hp0 = P.hp;
+      var sl = Kardes._dusmanKur('asker', 21, 8, 'saldiri'); sl.x = P.x + 30; sl.face = -1; sl.dT = 0.01; step(3); S().calm = true;
+      a.push('kalkan=' + (hp0 - P.hp) + '/' + mpK + '/' + kl);
+      S().dusman = []; P.kalkanT = 0; P.mp = 50; git(20, 8); P.face = 1; S().etkin = 'dalga';
+      var d2 = [Kardes._dusmanKur('asker', 23, 8, 'uyku'), Kardes._dusmanKur('asker', 25, 8, 'uyku')];
+      buyu(); step(60);
+      a.push('dalga=' + d2[0].son + '/' + d2.filter(function (e) { return e.son === Kardes.SABIT.DALGA_HASAR; }).length + '/' + P.mp);
+      S().dusman = []; P.mp = 50; git(20, 8); P.face = 1; S().etkin = 'ates';
+      var at = Kardes._dusmanKur('asker', 25, 8, 'uyku'); buyu(); step(60);
+      a.push('ates=' + at.son + '/' + (at.olu ? 'oldu' : at.hp) + '/' + P.mp);
+      S().dusman = []; S().mermi = []; P.mp = 5; P.kalkanT = 0; S().events = [];
+      S().etkin = 'dalga'; buyu(); var yetmez = S().mermi.length === 0 && P.mp === 5;
+      a.push('mp yetmez=' + (yetmez ? 'yok' : 'cikti'));
+      git(20, 8); P.face = 1; P.mp = 50;
+      var hy = Kardes._dusmanKur('hayalet', 21, 8, 'fark'); hy.face = -1; hy.x = P.x + 40; hy.uyuklaT = 99; hy.sol = hy.x - 1; hy.sag = hy.x + 1;
+      yumruk(); var hyY = hy.son; git(20, 8); P.face = 1; hy.x = P.x + 70; buyu(); step(30);
+      a.push('hayalet yumruk=' + hyY + '/dalga=' + hy.son);
+      L('buyu', a);
+      // 7) İksir: kırmızı, mavi, boş, dolu; HUD'a dokunma
+      yeni(); a = []; P = S().p;
+      P.hp = 50; S().iksir = { k: 1, m: 1 }; I.hpPressed = true; step(1);
+      a.push('hp=50>' + P.hp);
+      P.mp = 10; I.mpPressed = true; step(1);
+      a.push('mp=10>' + P.mp + ' sayi=' + S().iksir.k + '/' + S().iksir.m);
+      P.hp = 50; I.hpPressed = true; step(1);
+      a.push('bos=' + (P.hp === 50 ? 'degismez' : P.hp));
+      S().iksir.k = 1; P.hp = P.maxHp; I.hpPressed = true; step(1);
+      a.push('dolu=' + S().iksir.k);
+      P.hp = 40; var HK = Kardes.tap(258, 30);
+      a.push('dokunma=' + HK + '/' + P.hp + '/' + S().iksir.k);
+      L('iksir', a);
+      // 8) Sandık: 3 seçenek, soru türleri, yanlışta kapalı ve yeni soru, doğruda açılır (gerçek girdiyle)
+      yeni(); a = [];
+      var k0 = S().sandiklar[0]; git(k0.c, k0.r); I.downPressed = true; step(1);
+      var kt = Kardes._kart(), tipler = {};
+      for (n = 0; n < 6; n++) tipler[KS.kelimeSorusu(S().uniteler).tip] = 1;
+      a.push('soru=' + (kt && kt.tur) + '/' + (kt && kt.d.secenekler.length) + ' tipler=' + Object.keys(tipler).sort().join(','));
+      var yan0 = S().yanlis; Kardes._cevapla(false);
+      var kt2 = Kardes._kart();
+      a.push('yanlis=' + (k0.acik ? 'acik' : 'kapali') + '/' + (S().yanlis - yan0) + '/' + (kt2 && kt2.d !== kt.d ? 'yeni' : 'ayni'));
+      var an0 = S().anahtar; step(1); kartGirdi(kt2.d.dogru); step(50);
+      a.push('dogru=' + (k0.acik ? 'acik' : 'kapali') + '/' + k0.icerik + '+' + (S().anahtar - an0) + ' kart=' + !!Kardes._kart());
+      L('sandik', a);
+      // 9) Dükkân: anahtarsız açılmaz; anahtarla açılır, fiyatlar, satın alma, yetmeyen altın, çıkış
+      a = [];
+      var dk = S().magaralar.filter(function (m) { return m.tip === 'S'; })[0];
+      S().anahtar = 0; git(dk.c, dk.r); I.downPressed = true; step(1);
+      a.push('anahtarsiz=' + (Kardes._kart() ? 'acik' : 'kapali') + '/' + (S().bant && S().bant.en));
+      S().anahtar = 1; S().altin = 40; I.downPressed = true; step(1);
+      var dd = Kardes._kart();
+      a.push('anahtarla=' + (dd && dd.tur === 'dukkan' ? 'acik' : 'kapali') + '/' + S().anahtar + ' fiyat=' + dd.d.urunler.map(function (u) { return u.fiyatEn.split(' ')[0]; }).join(','));
+      step(1); kartGirdi(2); step(1);
+      a.push('al=' + (S().halka.kalkan ? 'kalkan' : 'yok') + '/' + (S().altin - 40));
+      kartGirdi(3); step(1);
+      a.push('yetmez=' + S().halka.ates + '/' + S().altin);
+      I.downPressed = true; step(1);
+      a.push('cik=' + !Kardes._kart());
+      L('dukkan', a);
+      // 10) Ateş: hasar, dokunulmazlık, kalkan
+      yeni(); a = []; P = S().p;
+      var f0 = S().atesler[0]; git(f0.c, f0.r); hp0 = P.hp; step(1);
+      a.push('hasar=' + (hp0 - P.hp));
+      hp0 = P.hp; git(f0.c, f0.r); step(1);
+      a.push('tekrar=' + (hp0 - P.hp));
+      step(70); P.invuln = 0; P.kalkanT = 3; hp0 = P.hp; git(f0.c, f0.r); step(1);
+      a.push('kalkanla=' + (hp0 - P.hp));
+      L('ates', a);
+      // 11) Rehber: tetikleyicide kutu, oyun durur, Tamam, Geç, bir kez
+      yeni(); a = []; P = S().p; S().calm = false;
+      var tg = S().tetik.filter(function (x) { return x.n === 2; })[0];
+      git(tg.c - 2, Math.round(tg.y / Kardes.SABIT.T) - 1); I.right = true;
+      for (n = 0; n < 60 && !Kardes._kart(); n++) step(1);
+      var rk = Kardes._kart(), x0 = P.x; step(10); I.right = false; step(1);
+      a.push((rk && rk.tur === 'rehber' ? 'acildi' : 'yok') + '/durdu=' + (P.x === x0));
+      kartGirdi(0);
+      a.push('tamam=' + (KS.Kart.durum().i + 1) + '.satir');
+      kartGirdi(1);
+      a.push('gec=' + (Kardes._kart() ? 'acik' : 'kapandi'));
+      git(tg.c - 2, Math.round(tg.y / Kardes.SABIT.T) - 1); I.right = true; step(40); bos();
+      a.push('tekrar=' + (Kardes._kart() ? 'acildi' : 'acilmaz'));
+      var t5 = S().tetik.filter(function (x) { return x.n === 5; })[0], dalga0 = S().halka.dalga;
+      git(t5.c, Math.round(t5.y / Kardes.SABIT.T) - 1); step(1);
+      a.push('halka=' + dalga0 + '>' + S().halka.dalga + '/' + S().etkin);
+      Kardes._cevapla(false); S().calm = true;
+      L('rehber', a);
+      // 12) Yeniden: fener yanar, yenilince fenerden; altın, iksir korunur, can dolu
+      yeni(); a = []; P = S().p;
+      var fe = S().fenerler[0]; S().altin = 33; git(fe.c - 1, fe.r); I.right = true; step(20); bos();
+      var yandi = fe.yandi; P.hp = 5; S().calm = false;
+      var vu = Kardes._dusmanKur('asker', fe.c + 1, 8, 'saldiri'); vu.x = P.x + 30; vu.face = -1; vu.dT = 0.01;
+      for (n = 0; n < 200 && Game.state === 'fight'; n++) step(1);
+      a.push('kaybetti=' + Game.state + '/' + UI.currentScreen);
+      $('over-retry').click(); step(1);
+      a.push('fener=' + Math.floor(S().p.x / Kardes.SABIT.T) + '/' + fe.c + ' yandi=' + yandi + ' altin korundu=' + (S().altin === 33) + ' hp=' + S().p.hp + ' olum=' + S().olum + ' durum=' + Game.state);
+      L('yeniden', a);
+      // 13) Çıkış kapısı: yanlış harf sayılır, doğrular gerçek girdiyle; bölüm biter, yıldız kaydedilir
+      yeni(); a = [];
+      var kp = S().kapi; git(kp.c - 1, kp.r); I.downPressed = true; step(1);
+      var hk = Kardes._kart(); yan0 = S().yanlis; Kardes._cevapla(false);
+      a.push('kart=' + (hk && hk.tur) + ' yanlis harf=' + (S().yanlis - yan0));
+      step(1); harfDiz();
+      for (n = 0; n < 200 && Game.state === 'fight'; n++) step(1);
+      a.push('dogru=' + S().over + '/' + Game.state + '/' + UI.currentScreen + ' kapi=' + kp.acik);
+      var kayit1 = JSON.stringify(SaveData.load().kardes);
+      L('kapi', a);
+      // 14) Göz mağarası (2. bölüm): girince cümle sorusu; yanlış can götürür ve yeni soru, doğru altın verir; canı 1'in altına indirmez
+      yeni(1); a = []; P = S().p;
+      var gz = S().gozler[0]; git(gz.c, gz.r); step(1);
+      var gk = Kardes._kart(); hp0 = P.hp; Kardes._cevapla(false);
+      var gk2 = Kardes._kart();
+      a.push('soru=' + (gk && gk.tur) + '/' + (gk && gk.d.tip) + ' yanlis=-' + (hp0 - P.hp) + '/' + (gk2 && gk2.d !== gk.d ? 'ikinci' : 'yok'));
+      var gAl = S().altin; Kardes._cevapla(true); step(1);
+      a.push('dogru=+' + (S().altin - gAl) + '/' + (gz.temiz && !Kardes._kart() ? 'kayboldu' : 'duruyor'));
+      gz.temiz = false; P.hp = 5; git(gz.c, gz.r); step(1); Kardes._cevapla(false);
+      a.push('dusurmez=' + P.hp); Kardes._cevapla(true);
+      L('goz', a);
+      // 15) Patron (2. bölüm): kalkanlıyken vurulmaz, yanlış küre can götürür, doğru küre yorar, süre dolunca saldırı, yenilince bölüm biter
+      yeni(1); a = []; P = S().p;
+      var B = S().patron; S().kapi.acik = true; git(S().kapi.c + 2, 8); step(2);
+      a.push('oda=' + S().odaKilit + '/' + B.durum + '/' + B.tip);
+      B.durum = 'saldiri'; B.dT = 3; P.x = B.x - 40; P.face = 1; var bh = B.hp; yumruk();
+      a.push('kalkanli hasar=' + (bh - B.hp));
+      function soru() { B.durum = 'saldiri'; B.dT = 0.001; B.havada = false; B.ziplaT = 99; step(1); }
+      function kureyeVur(k) { P.x = k.x - 30; P.face = 1; P.vx = 0; yumruk(); }
+      soru(); var kr = B.kureler.length; hp0 = P.hp; yan0 = S().yanlis;
+      kureyeVur(B.kureler.filter(function (k) { return !k.dogru; })[0]);
+      a.push('soru=' + B.durum + '/' + kr + ' yanlis kure=-' + (hp0 - P.hp) + '/' + (S().yanlis - yan0));
+      kureyeVur(B.kureler.filter(function (k) { return k.dogru; })[0]);
+      a.push('dogru kure=' + (B.kalkan ? 'saglam' : 'kirik') + '/' + B.durum);
+      bh = B.hp; P.x = B.x - 40; P.face = 1; yumruk();
+      a.push('vurus=' + (bh - B.hp));
+      B.dT = 0.05; step(10);
+      a.push('sure doldu=' + B.durum);
+      soru(); kureyeVur(B.kureler.filter(function (k) { return k.dogru; })[0]);
+      B.hp = 5; P.x = B.x - 40; P.face = 1; yumruk();
+      for (n = 0; n < 200 && Game.state === 'fight'; n++) step(1);
+      a.push('bitti=' + S().over + '/' + Game.state + '/' + UI.currentScreen);
+      L('patron', a);
+      // 16) Kurtarma (6. bölüm): patron yenilince kafes açılır, Minik koşar, sonra bölüm biter
+      SaveData.setKardes(5, 1); yeni(5); a = []; P = S().p; B = S().patron;
+      S().kapi.acik = true; git(S().kapi.c + 2, 8); step(2);
+      B.durum = 'yorgun'; B.dT = 5; B.hp = 1; B.kalkan = false; P.x = B.x - 40; P.face = 1; yumruk(); P.x = S().kafes.x - 120;
+      var faz = S().kurtar && S().kurtar.faz;
+      for (n = 0; n < 120 && !S().kafes.acik; n++) step(1);
+      var kafes = S().kafes.acik;
+      for (n = 0; n < 900 && Game.state === 'fight'; n++) step(1);
+      a.push('kafes=' + faz + '>' + (kafes ? 'acik' : 'kapali') + ' kurtarildi=' + S().kurtarildi + ' son=' + Game.state + '/' + UI.currentScreen + ' baslik=' + $('end-title').textContent + ' sonraki=' + gor('end-next'));
+      L('kurtar', a);
+      // 17) Kayıt, birleştirme, rapor, CSV, sunucu
+      a = ['kayit=' + kayit1];
+      var Bi = Birlestir;
+      a.push('birlestir=' + JSON.stringify(Bi.merge({ kardes: { 1: 3 } }, { kardes: { 1: 1, 2: 1 } }).kardes) + ' temiz=' + JSON.stringify(Bi.sanitize({ kardes: { 1: 9, 2: 0, 7: 2, x: 1, 3: 2 } }).kardes) + JSON.stringify(Bi.sanitize({}).kardes));
+      var veri = { unlocked: 1, stars: {}, kardes: { 1: 3, 2: 1 } };
+      UI.showReport([5, 4].map(function (g) { return { grade: g, speech: g === 4, label: Grades.get(g).label, levels: Grades.get(g).levels, rows: g === 4 ? [{ name: 'DENEME KARDES', listed: false, data: veri }] : [] }; }));
+      if ($('report-tab4')) $('report-tab4').click();
+      var hucre = [].filter.call(document.querySelectorAll('#screen-report td'), function (x) { return /🏰/.test(x.textContent); })[0];
+      var csv = null, Blob0 = window.Blob, URL0 = URL.createObjectURL, tik = HTMLAnchorElement.prototype.click;
+      try {
+        window.Blob = function (p) { csv = p.join(''); }; URL.createObjectURL = function () { return 'about:blank'; }; HTMLAnchorElement.prototype.click = function () { };
+        $('report-csv').click();
+      } finally { window.Blob = Blob0; URL.createObjectURL = URL0; HTMLAnchorElement.prototype.click = tik; }
+      var sat = (csv || '').replace(/^﻿/, '').split('\r\n').map(function (x) { return x.split(';'); }), ci = sat[0].indexOf('Kayıp Kardeş (bölüm)');
+      var csvSat = sat.filter(function (x) { return x[1] === 'DENEME KARDES'; })[0] || [];
+      a.push('rapor=' + (hucre ? hucre.textContent : 'yok') + ' csv=' + (ci > 0 ? csvSat[ci] + '/' + csvSat[ci + 1] + '/' + (sat[0][ci + 1] === 'Kayıp Kardeş (yıldız)') : 'yok'));
+      var srv = window.__srv, sid = Bi.idFor(STUDENTS_4[STUDENTS_4.length - 1], 4);
+      var call = function (data) {
+        return new Promise(function (ok) {
+          var res = { setHeader: function () { }, end: function (x) { ok({ status: res.statusCode, body: JSON.parse(x) }); } };
+          srv.handler({ method: 'POST', headers: { 'x-real-ip': 'kk1' }, body: { op: 'sync', id: sid, data: data } }, res);
+        });
+      };
+      var kayitSat = a;
+      srvP = call({}).then(function (r) { return call({ epoch: r.body.data.epoch, kardes: { 1: 3, 2: 1 } }); })
+        .then(function (r) { return call({ epoch: r.body.data.epoch, kardes: { 1: 1, 3: 2, 9: 3 } }); })
+        .then(function (r) { return call({ epoch: r.body.data.epoch }); })
+        .then(function (r) { kayitSat.push('sunucu=' + r.status + '/' + JSON.stringify(r.body.data && r.body.data.kardes)); L('kayit', kayitSat); },
+              function (e) { kayitSat.push('sunucu=ISTISNA ' + e); L('kayit', kayitSat); });
+      // 18) Öğretmen: hepsi açık, can gitmez
+      t.logout(); t.enterOgretmen(4); t.openKardesSelect(); a = [];
+      var ac = [].filter.call(document.querySelectorAll('#fightsel-grid .level-card'), function (x) { return !x.disabled; }).length;
+      t.startKardes(3, false); Kardes._calm(); S().dusman = []; P = S().p; S().calm = false;
+      git(20, 8); var og = Kardes._dusmanKur('asker', 21, 8, 'saldiri'); og.x = P.x + 30; og.face = -1; og.dT = 0.01; step(3); S().calm = true;
+      a.push('hp sabit=' + (P.hp === 100 && S().ogretmen) + ' hepsi acik=' + (ac === 6) + ' bolum=' + (S().bolum + 1) + '/' + Game.state);
+      L('ogretmen', a);
+      // 19) Sonra Kelime Canavarı: ⬇ ve 🦶 gizli, 👊 eski haline döner
+      t.logout(); t.enterStudent(AD, 4); t.startKardes(0, false); step(2);
+      t.showMap(); t.startFight(0);
+      log('kardes sonrasi canavar: ' + Game.state + '/' + Fight.state.t + '/' + Fight.state.level + ' tekme butonu=' + gor('btn-kick') + ' asagi butonu=' + gor('btn-down') + ' buyu=' + ($('btn-kick').textContent === '✨'));
+    } catch (e) { log('ISTISNA kardes ' + e.stack); }
+    finally { eski(); if (KS) KS.rnd = rndEski; bos(); t.logout(); SaveData.removeUser(AD, 4); }
+    return srvP;
+  }
+
   // 10 seviye: hedef, cümle tekrarı, renk doğruluğu, manzara; her seviyeyi basit bir oyuncu gerçek girdiyle oynar
   function fightLevelTests(ad) {
     var t = Game._test, hedef = [], bg = {}, bad = [], oyun = [], eski = tohumla(11), kayit;
@@ -3639,7 +3933,7 @@
       Telaffuz._force(false); // bölüm testleri telaffuzsuz; aşama speechTests ile sınanır
       try { staticTests(); contentTests(); brickTests(); touchTests(); bubbleSpeedTests(); featureTests(); vineTests(); lockedTest(); LEVELS.forEach(function (_, i) { playLevel(i); }); sentenceSpanTests(5); gradeTests(); screenTests(); newsTests(); teacherTests(); fireTests(); difficultyTests(); hardLevelTests(); livesTests(); respawnTests(); reviewTests(); checkpointTests(); kapiKapanirTests(); streakTests(); efektTests(); animTests(); kiyafetTests(); hayvanTests(); levelEndFxTests(); Grades.set(4); contentTests(); LEVELS.forEach(function (_, i) { playLevel(i); }); oynaHayvan(); sentenceSpanTests(4); cumleYeriTest(); soruTurleriTests(); }
       catch (e) { log("ISTISNA " + e.stack); }
-      speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(dolapServerTest).then(fightTests).then(sokakTests).then(dolapTests).then(devamTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
+      speechTests().then(readTests).then(talkTests).then(cloudTests).then(deviceTests).then(hocaTests).then(dolapServerTest).then(fightTests).then(sokakTests).then(kardesTests).then(dolapTests).then(devamTests).then(talkServerTest).then(finish, function (e) { log("ISTISNA bulut " + e.stack); finish(); });
       return;
     }
     // ekran görüntüleri: shot-<bölüm>-<sahne>
@@ -3729,6 +4023,74 @@
         if (sc === "fightuyari") { F.early = 1; F.warnT = 3; }
       }
       window.__r(Engine.ctx);
+      return;
+    }
+    // Kayıp Kardeş: kardessec (shot4-N: ilk N-1 bölüm geçilmiş), kardesintro ve kardes (N. bölüm), kardesmerdiven, kardessaklan, kardesgizli (uyuyan,
+    // şüphelenen, fark eden), kardessandik, kardesdinle, kardesdukkan, kardesharf, kardesrehber, kardesgoz (N en az 2), kardesbuyu (N: 1 kalkan, 2 dalga, 3 ateş),
+    // kardesates, kardespatron (2. bölüm; N: 1 saldırı, 2 küreler, 3 yorgun), kardeskurtar (6. bölüm). Ad "Deneme"; kayıt görüntüden sonra silinir.
+    if (/^kardes/.test(sc)) {
+      var kAd = 'Deneme', Kt = Game._test, KI = window.Input;
+      SaveData.removeUser(kAd, 4); Kt.enterStudent(kAd, 4); Kiyafet.sec({ bas: 'cap' });
+      for (var kb = 1; kb <= (sc === 'kardessec' ? idx : 5); kb++) SaveData.setKardes(kb, 1 + kb % 3);
+      var kBol = sc === 'kardespatron' ? 1 : sc === 'kardeskurtar' ? 5 : sc === 'kardesgoz' ? Math.max(1, idx) : sc === 'kardes' || sc === 'kardesintro' ? Math.max(0, Math.min(5, idx)) : 0;
+      if (sc === 'kardessec') Kt.openKardesSelect();
+      else if (sc === 'kardesintro') Kt.startKardes(kBol, true);
+      else {
+        Kt.startKardes(kBol, false);
+        var Ks = Kardes.state, Kp = Ks.p, kgit = function (c, r) { Kardes._git(c, r); step(3); Kardes._git(c, r); };
+        var kvur = function () { Ks.comboT = 0; Kp.punchCd = 0; KI.punchPressed = true; step(1); step(22); };
+        var kkart = function (tip) { // seçim kartını belli türde aç
+          KardesSoru.Kart.kapat(); var q = KardesSoru.kelimeSorusu(Ks.uniteler, tip), cb = function () { };
+          KardesSoru.Kart.ac(q, cb); Ks.kart = { tur: 'secim', d: q, cb: cb };
+        };
+        Kardes._calm();
+        Ks.iksir = { k: 2, m: 1 }; Ks.altin = 47; Ks.anahtar = 1; Ks.halka.dalga = true; Ks.etkin = 'dalga';
+        if (sc === 'kardes') { KI.right = true; step(110); KI.right = false; step(4); }
+        else if (sc === 'kardesmerdiven') { kgit(6, 8); KI.jumpPressed = KI.jump = true; step(25); KI.jump = false; }
+        else if (sc === 'kardessaklan') {
+          var km = Ks.magaralar.filter(function (o) { return o.tip === 'M' && o.r === 8; })[0];
+          Ks.dusman = []; kgit(km.c, km.r); Kardes._dusmanKur('asker', km.c + 2, 8, 'fark'); KI.downPressed = true; step(1); step(20);
+        } else if (sc === 'kardesgizli') {
+          Ks.dusman = []; kgit(30, 8);
+          Kardes._dusmanKur('asker', 26, 8, 'uyku').face = -1; Kardes._dusmanKur('kukuleta', 34, 8, 'supheli').face = -1; Kardes._dusmanKur('hayalet', 37, 8, 'fark');
+          step(10);
+        } else if (sc === 'kardessandik' || sc === 'kardesdinle') {
+          var kk = Ks.sandiklar[0]; kgit(kk.c, kk.r); KI.downPressed = true; step(1);
+          kkart(sc === 'kardesdinle' ? 'dinle' : 'tr'); step(2); KI.right = true; step(1); KI.right = false; step(1);
+        } else if (sc === 'kardesdukkan') {
+          var kd = Ks.magaralar.filter(function (o) { return o.tip === 'S'; })[0];
+          kgit(kd.c, kd.r); KI.downPressed = true; step(3); KI.right = true; step(1); KI.right = false; step(2);
+        } else if (sc === 'kardesharf') {
+          kgit(Ks.kapi.c - 1, Ks.kapi.r); KI.downPressed = true; step(2);
+          var hd = Kardes._kart().d, hs = KardesSoru.Kart.durum(), hj = hd.harfler.indexOf(hs.hedef.charAt(0));
+          for (var hn = 0; hn < 12 && KardesSoru.Kart.durum().sec !== hj; hn++) { KI.right = true; step(1); KI.right = false; step(1); }
+          KI.punchPressed = true; step(2);
+        } else if (sc === 'kardesrehber') {
+          Ks.calm = false; Ks.dusman = []; kgit(1, 8); KI.right = true;
+          for (var rn = 0; rn < 60 && !Kardes._kart(); rn++) step(1);
+          KI.right = false; step(2);
+        } else if (sc === 'kardesgoz') { var kg = Ks.gozler[0]; kgit(kg.c, kg.r); step(2); }
+        else if (sc === 'kardesbuyu') {
+          Ks.dusman = []; Ks.halka.kalkan = Ks.halka.ates = true; kgit(20, 8); Kp.face = 1;
+          var kh = ['kalkan', 'dalga', 'ates'][Math.max(0, Math.min(2, idx))];
+          Kardes._dusmanKur('asker', kh === 'kalkan' ? 22 : 26, 8, kh === 'kalkan' ? 'fark' : 'uyku');
+          Ks.etkin = kh; KI.kickPressed = true; step(1); step(kh === 'kalkan' ? 8 : 12);
+        } else if (sc === 'kardesates') { var kf = Ks.atesler[0]; Ks.dusman = []; kgit(kf.c - 1, kf.r); KI.right = true; step(8); KI.right = false; step(4); }
+        else if (sc === 'kardespatron' || sc === 'kardeskurtar') {
+          var Kb = Ks.patron; Ks.kapi.acik = true; kgit(Ks.kapi.c + 2, 8); step(5);
+          if (sc === 'kardeskurtar') {
+            Kb.durum = 'yorgun'; Kb.dT = 5; Kb.hp = 1; Kb.kalkan = false; Kp.x = Kb.x - 40; Kp.face = 1; kvur(); Kp.x = Ks.kafes.x - 160;
+            for (var kn2 = 0; kn2 < 600 && !(Ks.kurtar && Ks.kurtar.faz === 'saril' && Ks.kurtar.t > 0.4); kn2++) step(1);
+          } else if (idx <= 0) { Kb.durum = 'giris'; Kb.dT = 0.01; step(70); }
+          else {
+            Kb.durum = 'saldiri'; Kb.dT = 0.001; Kb.havada = false; Kb.ziplaT = 99; step(1); step(40);
+            if (idx >= 2) { var kr = Kb.kureler.filter(function (k) { return k.dogru; })[0]; Kp.x = kr.x - 30; Kp.face = 1; kvur(); Kp.x = Kb.x - 120; step(20); }
+            else { Kp.x = Kb.kureler[0].x - 60; Kp.face = 1; step(2); }
+          }
+        }
+      }
+      window.__r(Engine.ctx);
+      SaveData.removeUser(kAd, 4);
       return;
     }
     // Sokak Kahramanı: sokakintro, sokak (N. tur), sokakyanlis, sokakpark (park turu N), sokakmarket, sokakbaslik (N. kısım başı),

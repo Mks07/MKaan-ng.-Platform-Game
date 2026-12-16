@@ -15,6 +15,7 @@
 
   var MAX_LEVEL = 40, MAX_DEV = 40, MAX_COUNT = 100000, MAX_SCORE = 1000000, MAX_DAY = 86400;
   var MAX_FIGHT = 10; // Kelime Canavarı seviyesi (js/fight.js LEVELS)
+  var MAX_KARDES = 6; // Kayıp Kardeş bölümü (js/kardes-harita.js)
   var MAX_WORDS = 30; // yanlış kelime listesinin en çok kaydı
 
   function toInt(v, lo, hi) {
@@ -37,6 +38,12 @@
   function fights(src) {
     var m = map(src, 3), out = {};
     Object.keys(m).forEach(function (k) { if (+k <= MAX_FIGHT && m[k] > 0) out[+k] = m[k]; });
+    return out;
+  }
+  // Kayıp Kardeş: bölüm (1-6) -> yıldız (1-3); eski kayıtta yoktur -> {}
+  function kardesMap(src) {
+    var m = map(src, 3), out = {};
+    Object.keys(m).forEach(function (k) { if (+k <= MAX_KARDES && m[k] > 0) out[+k] = m[k]; });
     return out;
   }
   // Sokak Kahramanı: { k: bitirilen kısım 0-4, y: yıldız 0-3 }
@@ -214,6 +221,7 @@
       konus: {},                                 // konuşma: bölüm -> 2 konuşarak, 1 dinleyerek geçti
       canavar: {},                               // Kelime Canavarı: seviye -> yıldız
       sokak: { k: 0, y: 0 },                     // Sokak Kahramanı: bitirilen kısım, yıldız
+      kardes: {},                                // Kayıp Kardeş: bölüm -> yıldız
       tries: {}, falls: {}, plays: 0, wins: 0, mistakes: 0, // dev'den hesaplanır
       yanlis: {},                                // yanlış yapılan kelimeler (words)
       lastPlayed: null, lastLogin: null,         // ISO tarih
@@ -236,6 +244,7 @@
     d.konus = map(obj.konus, 2);
     d.canavar = fights(obj.canavar);
     d.sokak = sokak(obj.sokak);
+    d.kardes = kardesMap(obj.kardes);
     d.lastPlayed = iso(obj.lastPlayed);
     d.lastLogin = iso(obj.lastLogin);
     d.epoch = toInt(obj.epoch, 0, MAX_COUNT);
@@ -265,6 +274,7 @@
     d.konus = maxMap(a.konus, b.konus);
     d.canavar = maxMap(a.canavar, b.canavar);
     d.sokak = { k: Math.max(a.sokak.k, b.sokak.k), y: Math.max(a.sokak.y, b.sokak.y) };
+    d.kardes = maxMap(a.kardes, b.kardes);
     d.lastPlayed = later(a.lastPlayed, b.lastPlayed);
     d.lastLogin = later(a.lastLogin, b.lastLogin);
     d.gun = mergeDay(a.gun, b.gun);

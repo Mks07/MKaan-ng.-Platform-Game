@@ -32,6 +32,7 @@
       <button id="btn-jump" class="touch-btn touch-jump" type="button" aria-label="Zıpla">&#9650;</button>
       <button id="btn-punch" class="touch-btn hidden" type="button" aria-label="Yumruk">👊</button>
       <button id="btn-kick" class="touch-btn hidden" type="button" aria-label="Tekme">🦶</button>
+      <button id="btn-down" class="touch-btn hidden" type="button" aria-label="Aşağı / gir">⬇</button>
     </div>
     <button id="btn-pause" class="touch-btn hidden" type="button" aria-label="Duraklat">&#10074;&#10074;</button>
 
@@ -135,6 +136,7 @@
         <div id="map-fight-row" class="map-fight-row hidden">
           <button id="map-fight" class="btn btn-orange" type="button">👊 Kelime Canavarı</button>
           <button id="map-sokak" class="btn btn-green" type="button">🥋 Sokak Kahramanı</button>
+          <button id="map-kardes" class="btn btn-orange hidden" type="button">🏰 Kayıp Kardeş</button>
           <button id="map-dolap" class="btn btn-blue" type="button">🎒 Dolabım</button>
         </div>
         <div id="map-grid" class="map-grid"></div>
@@ -161,10 +163,10 @@
       <div class="panel panel-wide">
         <div class="panel-head">
           <button id="fightsel-back" class="btn btn-small btn-gray" type="button">◀ Harita</button>
-          <h2 class="panel-title">👊 Kelime Canavarı</h2>
+          <h2 id="fightsel-title" class="panel-title">👊 Kelime Canavarı</h2>
           <span id="fightsel-total" class="map-total"></span>
         </div>
-        <p class="fight-howto">Bir seviyeyi geçince sonraki açılır. Her seviyede 2 cümle daha kurarsın!</p>
+        <p id="fightsel-howto" class="fight-howto">Bir seviyeyi geçince sonraki açılır. Her seviyede 2 cümle daha kurarsın!</p>
         <div id="fightsel-grid" class="map-grid"></div>
       </div>
     </section>
@@ -188,6 +190,16 @@
           <li>⚠️ Yanlış kişiye vurursan önce uyarı alırsın, <b>sonra her seferinde canın gider</b>.</li>
           <li>❗ Başında <b>ünlem</b> çıkan rakip vurmak üzeredir: zıpla ya da kaç!</li>
           <li>🪙 Paraları topla, markette yiyecek alıp can kazan. ❤️ <b id="sokak-lives">15 canın</b> var.</li>
+        </ul>
+        <ul id="rules-kardes" class="news-list fight-rules hidden">
+          <li>🤫 Sus Kralı kardeşin <b>Minik</b>'i kaçırdı, kelimeleri sandıklara kilitledi. Kelimeleri bul, Minik'i kurtar!</li>
+          <li>⬇ <b>(S / ↓)</b> ile merdivenden in, mağaraya saklan, sandığı ya da kapıyı aç. ▲ ile merdivene tırman.</li>
+          <li>👀 Düşmana <b>arkasından sessizce</b> yaklaş: arkadan vuruş <b>3 kat</b> güçlüdür. Uyuyanı uyandırma!</li>
+          <li>📦 Sandıkta İngilizce soru var. Doğru cevap verirsen sandık açılır.</li>
+          <li>✨ <b>(K / C)</b> ile büyü yap. Halkayı değiştirmek için halkaya dokun ya da <b>R</b>'ye bas.</li>
+          <li>🧪 Kırmızı iksir canını <b>(Q)</b>, mavi iksir büyü gücünü <b>(E)</b> doldurur.</li>
+          <li>🔑 Anahtar dükkânın kapısını açar. Altınla iksir ve halka alabilirsin.</li>
+          <li>🚪 Çıkış kapısında harfleri doğru sıraya diz. Patronun kalkanını <b>doğru kelime küresiyle</b> kır!</li>
         </ul>
         <div class="btn-row">
           <button id="fightintro-start" class="btn btn-big btn-green" type="button">Başla ▶</button>
@@ -440,6 +452,9 @@
   <script src="js/fight.js"></script>
   <script src="js/hareket.js"></script>
   <script src="js/sokak.js"></script>
+  <script src="js/kardes-harita.js"></script>
+  <script src="js/kardes-soru.js"></script>
+  <script src="js/kardes.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
 </body>

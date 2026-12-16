@@ -3,6 +3,7 @@
 5. ve 4. sınıf İngilizce dersi için 2D platform oyunu. Saf HTML/CSS/JS ve canvas; derleme adımı yok.
 `index.html` çift tıklanarak (`file://`) açılır. 5. sınıf: 8 tema, 16 bölüm; 4. sınıf: 10 ünite, 25 bölüm (20 + ünite 1-5'e birer zor bölüm). Her bölüm 3 aşamadır
 (Kelime Eşleştirme, Boşluk Doldurma, Cümle Kurma) ve okula girilerek biter.
+4. sınıfta haritadan ayrıca üç oyun açılır: Kelime Canavarı (10 seviye), Sokak Kahramanı (4 kısım), Kayıp Kardeş (6 bölüm).
 
 Bu dosya giriş kapısıdır. Sistemi anlamak için önce buradan ilgili belgeye git; kodu ancak
 belge yetmediğinde tara. Belge ile kod çelişirse kod doğrudur; belgeyi aynı işte düzelt.
@@ -51,6 +52,7 @@ Toplu içerik değişikliği tek kayıttır.
 | Sarmaşık | `docs/SARMASIK.md` | `js/vine.js`, `js/game.js` |
 | Kelime Canavarı dövüşü (4. sınıf) | `docs/KELIME-CANAVARI.md` | `js/fight.js`, `js/game.js` |
 | Sokak Kahramanı (4. sınıf) | `docs/SOKAK-KAHRAMANI.md` | `js/sokak.js`, `js/hareket.js`, `js/game.js` |
+| Kayıp Kardeş: katlı harita, gizlilik, büyü, sandık soruları, patron (4. sınıf) | `docs/KAYIP-KARDES.md` | `js/kardes.js`, `js/kardes-harita.js`, `js/kardes-soru.js`, `js/game.js` |
 | Arka plan sahnesi, ateş atan canavar (4. sınıf) | `docs/ARKAPLAN-VE-ATES.md` | `js/arkaplan.js`, `js/ates.js`, `js/grades.js` |
 | Görsel efekt, karakter canlandırması, bölüm sonu kutlaması (4. sınıf) | `docs/EFEKTLER.md` | `js/efekt.js`, `js/entities.js`, `js/ui.js` |
 | Kıyafet, evcil hayvan, hayvanın yardımı, Dolabım (4. sınıf) | `docs/KIYAFET-VE-HAYVAN.md` | `js/kiyafet.js`, `js/hayvan.js`, `js/entities.js`, `js/game.js`, `js/ui.js` |
@@ -90,6 +92,9 @@ Toplu içerik değişikliği tek kayıttır.
 | `js/fight.js` | Kelime Canavarı: 10 seviyeli çöp adam dövüşü (`Fight`) |
 | `js/sokak.js` | Sokak Kahramanı: sokak, park, market, patron (`Sokak`) |
 | `js/hareket.js` | Sokak Kahramanı'nın dövüş hareketleri ve eklemli iskeleti (`Hareket`); iki sınıf oyununda aynı dosya |
+| `js/kardes-harita.js` | Kayıp Kardeş: 6 bölümün 10 satırlık haritası ve denetimi (`KARDES_HARITA`, `KardesHarita`) |
+| `js/kardes-soru.js` | Kayıp Kardeş: soru üretimi ve canvas kartları (`KardesSoru`) |
+| `js/kardes.js` | Kayıp Kardeş: kurallar, fizik, düşman, patron, çizim, HUD (`Kardes`) |
 | `js/ui.js` | DOM ekranları, HUD, rapor (`UI`) |
 | `js/game.js` | Durum makinesi ve oyun kuralları (`Game`) |
 | `data/words.js`, `data/sentences.js` | 5. sınıf içeriği |

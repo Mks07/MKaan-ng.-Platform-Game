@@ -99,6 +99,19 @@ Varsayılan çıktı: `%TEMP%/kelime-kosusu-test`. Görüntülerde ad etiketi ol
   `tekme butonu=` 🦶 ve 👊 görünür; `hareket=` art arda yumruk, tekme, karışık, havada tekme, havada yumruk, koşarken tekme; `kaldir=` yumruk3 doğru kişiyi
   havaya kaldırır, yere düşünce kalkar; `yere=` rakibin tekmesi: giden can / yerdeyken kımıldamaz / kalktı; `birlikte=` 3 ve 4 kişilik turda en çok saldıran.
   Görüntü: `shot4-N-sokak` (N. tur), `sokakyanlis`, `sokakintro`, `sokakbaslik` (N. kısım), `sokakpark` (N. tur), `sokakmarket` (2: yanlış), `sokakpatron` (1-6), `sokakhareket` (1-8 kahramanın vuruşları, 9 yere düştü, 10 rakip havada ve yenildi).
+- `kardesTests`: Kayıp Kardeş (uydurma ad `DENEME KARDES`; `tohumla` ve `KardesSoru.rnd` ile belirlenimli; `Kardes._calm`, `_git`, `_kart`, `_cevapla`, `_dusmanKur` ile ışınlar,
+  kartların bir kısmını gerçek girdiyle ◀▶ / 👊 cevaplar). Satırların hepsi `kardes ...` ile başlar, beklenen değerler `degerlendir.pl`de tam metindir:
+  - `kardes harita B1`..`B6`: `KardesHarita.dogrula` sayaçları (harita değişirse `degerlendir.pl`deki `%kh` de değişir); `oyun=ok` `Kardes.start`'ın kurduğu dünya sayaçlarla aynı.
+  - `giris` 5. sınıfta düğme yok, seçim 6 kart ve kilitler, anlatım, başlangıç can/MP, ⬇ ve ✨ düğmesi; `fizik` zıplama kata yetmez, merdiven yukarı / tepe / aşağı, delikten düşme;
+    `gizlilik` uyuyan uyanmaz, görüş `supheli>fark`, saklanma `kayip`, sonra devriye, saklıyken hasar 0; `dovus` önden / arkadan / uyuklayana / uyuyana hasar, kelime kartı, altın.
+  - `buyu=` kalkan (hasar/MP), dalga (hasar/değen/MP), ateş, MP yetmez, hayalet (yumruk 1/3); `iksir` kırmızı, mavi, boş, dolu, HUD'a dokunma (`Kardes.tap`).
+  - `sandik` soru türleri, yanlışta kapalı ve yeni soru, doğruda içerik; `dukkan` anahtarsız / anahtarla, fiyatlar, satın alma, yetmeyen altın, çıkış; `ates` hasar, dokunulmazlık, kalkan;
+    `rehber` oyun durur, Tamam, Geç, bir kez, 5. tetikleyicide dalga halkası; `yeniden` yenilince "Tekrar dene" son fenerden; `kapi` harf dizme ve bölüm sonu; `goz` (2. bölüm) yanlış / ikinci soru / doğru / can 1'in altına inmez.
+  - `patron` (2. bölüm) kalkan, küreler, yorgunluk, süre, bitiş; `kurtar` (6. bölüm) kafes, Minik, başlık; `kayit` kayıt, birleştirme, `sanitize`, rapor hücresi, CSV iki sütun, gerçek `api/kayit.js`;
+    `ogretmen` hepsi açık, can gitmez; `kardes sonrasi canavar`: Kelime Canavarı'nda ⬇ ve 🦶 gizli.
+  Görüntü (ad "Deneme", kayıt çekimden sonra silinir): `shot4-N-kardessec` (ilk N-1 bölüm geçilmiş), `kardesintro` ve `kardes` (N. bölüm), `kardesmerdiven`, `kardessaklan`, `kardesgizli`,
+  `kardessandik`, `kardesdinle`, `kardesdukkan`, `kardesharf`, `kardesrehber`, `kardesgoz` (N en az 2), `kardesbuyu` (1 kalkan, 2 dalga, 3 ateş), `kardesates`,
+  `kardespatron` (2. bölüm; 1 saldırı, 2 küreler, 3 yorgun), `kardeskurtar` (6. bölüm). Telefonda `kardessandik`, `kardesdukkan`, `kardes` 740x360 ve 640x320'de; dik: `shot4-1-kardes-dik`.
 - `fightTests`: Kelime Canavarı. `kelime canavari` kurallar ve akış (`uyari=havada/basış/can/uyarı/kurulan/yerde`), `kelime canavari seviye` 10 seviyenin hedefi, manzarası,
   kaydı, `kelime canavari hoca` açık seviye. `kelime canavari oyun`: basit oyuncu her seviyeyi oynar; `3:win/90sn/-4-0` = süre, kırmızıdan giden can, sıra hatasından giden can
   (ölçü için 60 canla başlar; toplam 15'i aşıyorsa seviye öğrenciye zordur). Görüntü: `shot4-N-fight` (N. seviye), `fightintro`, `fightuyari`, `fightsel`, `fightmap`.

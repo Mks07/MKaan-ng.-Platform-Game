@@ -45,6 +45,9 @@
 | 15d | `js/fight.js` | `Fight` |
 | - | `js/hareket.js` | `Hareket`; `sokak.js`'ten önce |
 | - | `js/sokak.js` | `Sokak`; `fight.js`'ten hemen sonra, `game.js`'ten önce |
+| - | `js/kardes-harita.js` | `KARDES_HARITA`, `KardesHarita`; yüklenirken 6 haritayı denetler (`docs/KAYIP-KARDES.md`) |
+| - | `js/kardes-soru.js` | `KardesSoru` (`THEMES_4`, `SENTENCES_4`'ü çalışma anında okur) |
+| - | `js/kardes.js` | `Kardes`; `sokak.js`'ten sonra, `ui.js`'ten önce |
 | 16 | `js/ui.js` | `UI` |
 | 17 | `js/game.js` | `Game`; `DOMContentLoaded`'da `Game.boot` |
 
@@ -56,6 +59,8 @@ yoksa oyun onlarsız sürer (okul yoksa bayrağa değmek bölümü bitirir).
 önce gelmelidir. Bölümde `bg` / `fire` alanı yoksa (5. sınıf) eski işleve dönerler (`docs/ARKAPLAN-VE-ATES.md`).
 `js/efekt.js` üçünden de sonra gelir; `REQUIRED` içinde değildir, yoksa oyun efektsiz sürer.
 `js/kiyafet.js` ve `js/hayvan.js` ondan sonra gelir; onlar da `REQUIRED` içinde değildir, yoksa oyun kıyafetsiz ve hayvansız sürer.
+Kayıp Kardeş'in üç dosyası da `REQUIRED` içinde değildir: `Kardes` yoksa harita düğmesi gizlenir (`kardesVar`); `KARDES_HARITA` ya da `KardesSoru`
+yoksa `Kardes` düz bir yedek haritayla ve sorusuz (kart açılmaz, cevap doğru sayılır) kilitlenmeden sürer. `Kardes`, `Hareket` ve `Kiyafet`'i çalışma anında arar.
 
 ## Veri akışı
 
