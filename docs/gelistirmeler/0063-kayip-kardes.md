@@ -65,6 +65,6 @@ Yeni `docs/KAYIP-KARDES.md`; `CONTRACT.md`, `docs/MIMARI.md`, `docs/OYUN-AKISI.m
 kök `CLAUDE.md`, `README.txt`.
 
 ## Açık kalanlar
-- 640x320 ve daha küçük ekranda kahraman zemindeyken en üst kat HUD'un altına girebilir; 568 genişlikte ⬇ oyun alanına taşar.
+- 640x320 ve daha küçük ekranda kahraman zemindeyken en üst kat HUD'un altına girebilir; 568 genişlikte ⬇ oyun alanına taşar. (Düzeltildi: 0064)
 - Patron soru kutusunda yanlış kürede Türkçe iki yerde görünür.
 - `data/words4.js`'te "clean" 🧹 emojisiyle (içerik, dokunulmadı).

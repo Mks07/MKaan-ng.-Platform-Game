@@ -846,7 +846,11 @@
     s._du = Math.max(300, v);
     return s._du;
   }
-  function kameraYHedef() { return Math.max(0, Math.min(110, s.p.y + OY - (dugmeUst() - 12))); }
+  // Üst sınır: en üst katın (3. satır) yüzeyi HUD şeridinin altında kalır (küçük ekranda HUD büyür, hudKutu)
+  function kameraYHedef() {
+    var tavan = Math.min(110, 3 * T + OY - hudKutu().boy - 6);
+    return Math.max(0, Math.min(tavan, s.p.y + OY - (dugmeUst() - 12)));
+  }
 
   function efektler(dt) {
     s.popups.forEach(function (x) { x.t -= dt; x.y -= 30 * dt; });

@@ -63,7 +63,9 @@ Kırılımlar media query değil, `html` sınıfıdır (`js/ekran.js`): `w-1100`
   düğmelerinin boyuyla hesaplanır: `.touch-btn` ya da `#btn-jump` boyunu değiştirirsen `#btn-kick`'in `right` değerini de değiştir.
 - `#btn-down` (⬇) yalnız Kayıp Kardeş'te görünür (`UI.setFightMode(true, 'kardes')`), sol kümede ▶'nin sağındadır. `left` değeri `.touch-btn`
   boyundan (`clamp(84px, calc(11 * var(--vw)), 140px)`) ve `#btn-right` konumundan hesaplanır: bunları değiştirirsen `#btn-down`'u da değiştir.
-  `html.w-600 #btn-down` dar ekranda (≤ 600 px) altı düğme yan yana sığmadığı için ▶'nin üstüne çıkar. 568 genişlikte oyun alanına taşar (bilinen eksik).
+  `html.w-600 #btn-down` dar ekranda (≤ 600 px) altı düğme yan yana sığmadığı için ▶'nin üstüne çıkar.
+  Kayıp Kardeş'te yatay telefonda (`h-520`) bu kural geçersizdir: `#touch-controls.kardes` (`UI` `applyTouchVisibility` verir) bütün düğmeleri küçültür
+  (düğme 64, zıplama 72, aralık 10 px) ve ⬇ sırada kalır; `#btn-right`, `#btn-down`, `#btn-punch`, `#btn-kick` konumları bu boylardan elle hesaplanmıştır, boyu değiştirirsen hepsini değiştir.
   Kayıp Kardeş'te `#btn-kick` ✨ (büyü) gösterir; konumu Sokak'takiyle aynıdır. Kahramanın düğmelerin altında kalmaması canvas'ın dikey kamerasıyla çözülür
   (`docs/KAYIP-KARDES.md`), CSS'le değil.
 - Seviye seçimi Kayıp Kardeş'te `#fightsel-grid.kardes` alır: 6 kart, 3 sütun (`UI.showFightSelect` `opts.kardes`).

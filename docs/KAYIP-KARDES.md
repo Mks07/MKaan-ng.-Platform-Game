@@ -104,6 +104,8 @@ Zemine fazladan altın konmuştur: zeminden giden öğrenci de dükkânda iksir 
 - Kamera yatay kahramanı izler (`kameraHedef`); patron odası kilitliyken (`odaKilit`) odaya sabitlenir: oda 20 karo, ekranın eni kadar, üç küre de görünür.
   Soru başlayınca (`soruBasla`) patronun söz balonu kapanır, soru kutusuyla çakışmaz. Dikey kamera (`camY`, `kameraYHedef`): dokunmatik düğmeler görünürken kahramanın ayağı
   düğmelerin üstünde kalsın diye harita en çok 110 px yukarı kayar (`dugmeUst`, `btn-left`'in ekrandaki yerinden); bilgisayarda kaymaz.
+  Kayma en üst katın yüzeyini HUD şeridinin (`hudKutu().boy`) altına sokmaz; bu sınır düğmeye yer bırakmaktan önce gelir.
+  Yatay telefonda (`h-520`) Kayıp Kardeş'in düğmeleri küçüktür (`#touch-controls.kardes`, `css/CLAUDE.md`): kayma azalır, düğmeler soru kartına binmez.
 - Kapalı çıkış kapısı ve kilitli patron odası her katta görünmez duvardır (`engel`).
 
 ### Gizlilik ve görüş
@@ -283,7 +285,6 @@ Olaylar (`Kardes.takeEvents`) `KARDES_SOUNDS` ile var olan seslere eşlenir (ör
 
 ## Bilinen eksikler
 
-- 640x320 ve daha küçük ekranda kahraman zemindeyken en üst kat HUD'un altına girebilir; 568 genişlikte ⬇ düğmesi oyun alanına taşar.
 - Patron soru kutusunda yanlış küreye vurunca cümlenin Türkçesi iki yerde (soru kutusu ve üst bant) görünür.
 - `data/words4.js`'te "clean" kelimesi 🧹 emojisiyle gelir (içerik; dokunulmadı).
 

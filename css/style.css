@@ -724,6 +724,14 @@ html.w-600 #btn-down {
   left: calc(max(16px, var(--sal)) + clamp(84px, calc(11 * var(--vw)), 140px) + 18px);
   bottom: calc(16px + clamp(84px, calc(11 * var(--vw)), 140px) + 12px);
 }
+/* Kayıp Kardeş, yatay telefon (h-520): düğmeler küçülür; üst kat HUD altına, düğmeler soru kartına binmez, 568 genişlikte de altı düğme yan yana sığar.
+   Boylar: düğme 64, zıplama 72, aralık 10 px; konumlar bu boylardan hesaplanır (değiştirirsen hepsini birlikte değiştir) */
+html.h-520 #touch-controls.kardes .touch-btn { width: 64px; height: 64px; min-height: 0; bottom: 10px; font-size: 28px; border-width: 3px; }
+html.h-520 #touch-controls.kardes #btn-right { left: calc(max(16px, var(--sal)) + 74px); }
+html.h-520 #touch-controls.kardes #btn-down { left: calc(max(16px, var(--sal)) + 148px); bottom: 10px; }
+html.h-520 #touch-controls.kardes #btn-jump { width: 72px; height: 72px; font-size: 32px; }
+html.h-520 #touch-controls.kardes #btn-punch { right: calc(max(16px, var(--sar)) + 82px); }
+html.h-520 #touch-controls.kardes #btn-kick { right: calc(max(16px, var(--sar)) + 156px); }
 .map-fight-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; margin: 0 0 12px; }
 .map-fight-row .btn { font-size: clamp(18px, calc(2 * var(--vw)), 24px); }
 /* Dört düğme (Kayıp Kardeş de varken; UI.showMap .dort verir): tek satıra sığsın */

@@ -789,6 +789,7 @@
     var showMove = playing && touchEnabled;
     var tc = $('touch-controls');
     if (tc) tc.classList.toggle('hidden', !showMove);
+    if (tc) tc.classList.toggle('kardes', kardesMod); // küçük ekranda daha küçük düğmeler (css: #touch-controls.kardes)
     ['btn-left', 'btn-right', 'btn-jump'].forEach(function (id) {
       var b = $(id);
       if (b) b.classList.toggle('hidden', !showMove);

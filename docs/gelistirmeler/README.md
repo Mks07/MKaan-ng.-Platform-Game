@@ -81,3 +81,4 @@ Eski kaydın içeriği sonradan değiştirilmez; geçersiz kaldıysa durumuna "Y
 | [0061](0061-sokak-dovus-hareketleri.md) | 2026-12-15 | Sokak Kahramanı: yumruk ve tekme serileri, havaya kaldırma, rakiplerin birlikte saldırması, yere düşme (`js/hareket.js`) | Tamamlandı |
 | [0062](0062-rapor-telefonda-kaymiyor.md) | 2026-12-15 | Öğrenci raporu yatay telefonda kaymıyordu: tabloya yer kalmıyordu | Tamamlandı |
 | [0063](0063-kayip-kardes.md) | 2026-12-16 | 4. sınıfta yeni oyun Kayıp Kardeş: katlı harita, merdiven, gizlilik ve arkadan vuruş, büyü halkaları, sandık ve kapı soruları, dükkân, patron, kayıt ve rapor | Tamamlandı |
+| [0064](0064-kardes-kucuk-ekran.md) | 2026-12-16 | Kayıp Kardeş küçük telefonda: düğmeler küçüldü, üst kat HUD altına girmiyor, ⬇ dar ekranda sığıyor | Tamamlandı |
